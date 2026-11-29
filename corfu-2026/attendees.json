@@ -2,7 +2,7 @@
   "event": "Τακτική Μεγάλη Συνέλευση Κέρκυρα — 19 Δεκεμβρίου 2026",
   "source_mailbox": "grand.secretary@nglgreece.gr",
   "mode": "automatic",
-  "last_sync": "2026-11-29T07:11:25.194Z",
+  "last_sync": "2026-11-29T08:11:26.041Z",
   "refresh_hours": 2,
   "attendees": [
     {
@@ -213,6 +213,17 @@
       "hotel_status": "Εκκρεμεί",
       "declaration_date": "2026-11-19",
       "comments": "Ζήτησε θέση στο πούλμαν. Μέγας Επιμελητής. Συγκατοίκηση σε δίκλινο με τον Κ. Αδαμάκο, κατά τη δήλωση του Αδαμάκου (21/11)."
+    },
+    {
+      "name": "ΛΙΟΥΛΙΑΣ ΔΗΜΗΤΡΙΟΣ",
+      "email": "dimitris.lioulias@gmail.com",
+      "title": "Προς επαλήθευση",
+      "officer_status": "Δεν έχει επαληθευθεί",
+      "travel": "18–20/12/2026",
+      "room": "Δίκλινο",
+      "hotel_status": "Εκκρεμεί",
+      "declaration_date": "2026-11-29",
+      "comments": ""
     },
     {
       "name": "ΝΙΚΟΛΑΟΣ ΑΣΠΙΩΤΗΣ",

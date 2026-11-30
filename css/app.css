@@ -812,3 +812,8 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .gala-category>summary{cursor:pointer;font-weight:700}
 .gala-export-code{display:grid;gap:4px;margin:7px 0;font-size:.875rem}
 .gala-export-code input{box-sizing:border-box;width:100%;min-width:0;background:white}
+
+.gl-quick{margin:6px 0}
+.gl-quick>summary{display:list-item;list-style-position:inside;width:fit-content;cursor:pointer}
+.gl-quick-totals{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:7px 0 3px}
+.gl-quick-totals dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}

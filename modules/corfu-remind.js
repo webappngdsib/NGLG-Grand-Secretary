@@ -10,6 +10,7 @@ import { esc, fmtDate } from '../core/util.js';
 import { identify, person } from '../core/people.js';
 import { senderFor } from '../core/mail.js';
 import { publicOfficers } from './visits.js';
+import { applyLogisticsOverrides, summarizeLogistics } from '../core/corfu-logistics.js';
 import { galaCategoryHtml } from './home.js';
 
 export const REMIND_SUBJECT = 'Ευγενική Υπενθύμιση — Δήλωση Συμμετοχής σε Μετακίνηση & Διαμονή Μεγάλων Αξιωματικών';
@@ -162,8 +163,28 @@ ${err ? `<p class="warn">${esc(err)}</p>` : ''}
 
 // Πλακίδιο Αρχικής (17ο): Μεγάλη Συνέλευση 19 Δεκεμβρίου 2026 — δηλώσεις, Πινάκια, υπενθύμιση (οι αριθμοί φορτώνονται ζωντανά)
 async function glRefresh() {
-  const box = document.querySelector('[data-tile="grand-lodge-2026"] .gl-live');
-  if (!box) return;
+  const tile = document.querySelector('[data-tile="grand-lodge-2026"]');
+  if (!tile) return;
+  const quick = tile.querySelector('.gl-quick');
+  quick.addEventListener('toggle', async () => {
+    if (!quick.open) return;
+    const output = quick.querySelector('[role="status"]');
+    output.textContent = 'Φόρτωση δηλώσεων…';
+    try {
+      const [data, settings] = await Promise.all([
+        getJson('corfu-2026/attendees.json'), getJson('corfu-2026/overrides.json')
+      ]);
+      const summary = summarizeLogistics(applyLogisticsOverrides(data.attendees, settings.overrides));
+      output.innerHTML = `<dl class="gl-quick-totals">
+<dt>Άτομα για το λεωφορείο της ΕΜΣΤΕ</dt><dd>${summary.bus}</dd>
+<dt>Άτομα που ζήτησαν δικό τους δωμάτιο</dt><dd>${summary.privateRoom}</dd>
+<dt>Δωρεάν δίκλινα ΕΜΣΤΕ</dt><dd>${summary.shared}</dd>
+</dl><small>${summary.sharedBeds} αδελφοί · έως δύο ανά δωμάτιο${summary.sharedBeds % 2 ? ' · 1 κενή κλίνη' : ''}</small>`;
+    } catch {
+      output.textContent = 'Δεν φορτώθηκε η σύνοψη. Κλείστε τη και ανοίξτε τη ξανά.';
+    }
+  });
+  const box = tile.querySelector('.gl-live');
   try {
     const [a, o, x] = await Promise.all(['corfu-2026/attendees.json', 'corfu-2026/active-officers.json', 'corfu-2026/excused.json'].map((u) => getJson(u).catch(() => ({}))));
     const rows = remindRows(a.attendees || [], o.officers || [], x.excused || []), c = (s) => rows.filter((r) => r.status === s).length;
@@ -189,6 +210,7 @@ ${relatedLetters()}
 <section class="gl-section gl-travel" aria-label="Ξενοδοχείο και λεωφορείο">
 <b>Ξενοδοχείο και λεωφορείο</b>
 <div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>
+<details class="gl-quick"><summary class="btn">Γρήγορη σύνοψη</summary><div role="status"></div></details>
 <div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div></section>
 ${galaCategoryHtml()}</div>`; };
 

@@ -3,6 +3,7 @@
  "overrides": [
   {
    "name": "ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ",
+   "private_room": true,
    "price_label": "Ιδιοκτήτης Ξενοδοχείου"
   },
   {

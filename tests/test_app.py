@@ -5197,6 +5197,11 @@ def test_decree_dress_page_single_brother(app):
     assert gala.get_by_role('link', name='Φόρμα συμμετοχής').is_visible()
     assert assembly.evaluate('tile => tile.open')
     assert assembly.get_by_role('link', name='Σύνοψη μετακίνησης και διαμονής').get_attribute('href') == 'corfu-2026/#synopsi'
+    quick = assembly.locator('.gl-quick')
+    quick.get_by_text('Γρήγορη σύνοψη', exact=True).click()
+    quick.locator('dd').first.wait_for()
+    assert quick.locator('dd').count() == 3
+    assert assembly.evaluate('tile => tile.open')
     assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/"]').count() >= 1
     assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/builder.html"]').count() == 1 and 'Builder' in tiles.nth(15).text_content()
     # μενού και Πύλη: σύνδεσμος στον Οδηγό Ενδυμασίας (νέα καρτέλα)
@@ -5583,7 +5588,7 @@ def test_corfu_bus_seats_counter(browser, base_url):
       render();
       return logisticsSummary();
     }""")
-    assert summary == {'bus': 2, 'sharedBeds': 2, 'shared': 1, 'paid': 1, 'special': 1}
+    assert summary == {'bus': 2, 'privateRoom': 1, 'sharedBeds': 2, 'shared': 1, 'paid': 1, 'special': 1}
     assert page.locator('#nShared').inner_text() == '1'
     assert page.locator('#nPaid').inner_text() == '1'
     assert page.locator('#mainTable .price').all_text_contents() == ['45€']

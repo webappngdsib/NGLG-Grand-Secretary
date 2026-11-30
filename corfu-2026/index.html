@@ -144,25 +144,8 @@ const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const dateFmt=value=>{if(!value)return "—";const d=new Date(value);return isNaN(d.getTime())?"—":new Intl.DateTimeFormat("el-GR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Athens"}).format(d)};
 // Δίκλινο: δίπλα το κόστος 45€ με έντονα και λίγο μεγαλύτερο μέγεθος
 const DOUBLE_PRICE="45€";
-const isDouble=r=>/^Δίκλινο/.test(r.room||"");
-// no_charge: true (overrides.json) → χωρίς 45€, π.χ. δύο Μεγάλοι Αξιωματικοί που μοιράζονται το δίκλινο (μία κλίνη ο καθένας)
-// Δίπλα στο όνομα: «45€» για δίκλινο — ή η ένδειξη της Γραμματείας (overrides.json → price_label), π.χ. «Ιδιοκτήτης Ξενοδοχείου»
-const isResident=r=>/Κάτοικος/i.test(r.travel||"");
-// Μέσο μετακίνησης: «Δεν δηλώθηκε» (overrides.json) → ούτε λεωφορείο ούτε ιδιωτικό· αλλιώς ό,τι δεν είναι ιδιωτικό/κάτοικος = λεωφορείο
-const isUnknownTravel=r=>!String(r.travel||"").trim()||/Δεν δηλώθηκε/i.test(r.travel);
-const isPrivate=r=>!isResident(r)&&/Ιδιωτικ/i.test(r.travel||"");
-const isBus=r=>!isResident(r)&&!isPrivate(r)&&!isUnknownTravel(r);
-const roomCategory=r=>{
- if(!isDouble(r))return "";
- if(r.no_charge===true)return "shared";
- if(r.shared_room_pending || r.price_label || /φιλοξενουμενος/.test(plain(r.room)))return "special";
- return "paid";
-};
-function logisticsSummary(){
- const sharedBeds=records.filter(r=>roomCategory(r)==="shared").length;
- return {bus:records.filter(isBus).length,sharedBeds,shared:Math.ceil(sharedBeds/2),
-  paid:records.filter(r=>roomCategory(r)==="paid").length,special:records.filter(r=>roomCategory(r)==="special").length};
-}
+let isResident,isUnknownTravel,isPrivate,roomCategory,applyLogisticsOverrides,summarizeLogistics;
+const logisticsSummary=()=>summarizeLogistics(records);
 const roomNotes={
  shared:"Δωρεάν δίκλινο με συγκατοίκηση",
  paid:"45€ · συνοδός ή ιδιωτικότητα",
@@ -297,8 +280,7 @@ async function load(){
   const resp=await fetch("./attendees.json?fresh="+Date.now(),{cache:"no-store"});if(!resp.ok)throw Error("HTTP "+resp.status);
   const data=await resp.json();if(!Array.isArray(data.attendees))throw Error("Μη έγκυρο αρχείο");
   let ov=[];try{const o=await fetch("./overrides.json?fresh="+Date.now(),{cache:"no-store"});if(o.ok)ov=(await o.json()).overrides||[]}catch(e){}
-  const okey=n=>plain(n).replace(/\s+/g," ").trim();
-  lastPayload=data;records=data.attendees.filter(x=>x&&typeof x.name==="string").map(x=>{const o=ov.find(v=>okey(v.name)===okey(x.name));return o?{...x,...o,name:x.name}:x}).sort((a,b)=>a.name.localeCompare(b.name,"el"));
+  lastPayload=data;records=applyLogisticsOverrides(data.attendees,ov).sort((a,b)=>a.name.localeCompare(b.name,"el"));
   el("lastUpdate").textContent="Τελευταίος συγχρονισμός: "+dateFmt(data.last_sync)+" · Πηγή: "+(data.mode==="automatic"?"Gmail (αυτόματα)":"ελεγμένες καταχωρίσεις");
   const banner=el("syncBanner");const active=data.mode==="automatic";
   banner.className="notice"+(active?" live":"");
@@ -433,6 +415,9 @@ el("maxBtn").addEventListener("click",()=>toggleMax());el("maxCloseBtn").addEven
 document.querySelectorAll(".filters button").forEach(b=>b.addEventListener("click",()=>{maxFilter=b.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderMax()}));
 el("maxPdfBtn").addEventListener("click",exportMaxPDF);el("pdfBtn").addEventListener("click",exportPDF);
 el("searchBox").addEventListener("input",render);el("refreshBtn").addEventListener("click",load);el("syncBtn").addEventListener("click",requestGmailSync);el("csvBtn").addEventListener("click",exportCSV);el("printBtn").addEventListener("click",()=>window.print());
-load();loadSyncConfig();loadOfficers();setInterval(load,5*60*1000);
-if(location.hash==="#max")toggleMax(true);
+import("../core/corfu-logistics.js").then(logistics=>{
+ ({isResident,isUnknownTravel,isPrivate,roomCategory,applyLogisticsOverrides,summarizeLogistics}=logistics);
+ load();loadSyncConfig();loadOfficers();setInterval(load,5*60*1000);
+ if(location.hash==="#max")toggleMax(true);
+}).catch(()=>{el("syncBanner").textContent="Δεν φορτώθηκαν οι υπολογισμοί μετακίνησης και διαμονής."});
 </script></body></html>

@@ -1,7 +1,12 @@
 // Αρχική σελίδα (πλακίδια όλων των ενοτήτων), επιλογή Υπογράφοντος και το κεντρικό μενού της εφαρμογής.
 // Το μενού ορίζεται μόνο εδώ, ώστε να φαίνεται και να αλλάζει σε ένα σημείο.
-import { module, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash } from '../core/app.js';
+import { module, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash, toast } from '../core/app.js';
 import { esc } from '../core/util.js';
+import { copyText } from '../core/mail.js';
+
+const GALA_REPO = 'webappngdsib/NGLG-GALA-REGISTRATIONS';
+const GALA_CLONE = `gh repo clone ${GALA_REPO}`;
+let galaExportCode = '';
 
 // Στοιχείο μενού: [ετικέτα, href, εξωτερικό] · ['-'] διαχωριστικό · ['# Τίτλος ενότητας'] επικεφαλίδα ενότητας (στήλη)
 const M = (title, order, items, cls) => ({ title, order, cls, items: items.map(([label, href, external]) => (label === '-' ? { sep: true } : label.startsWith('# ') ? { head: label.slice(2) } : { label, href, external: !!external })) });
@@ -40,6 +45,30 @@ module({
       title: 'Αρχική',
       html: `<div class="hero home-hero"><div><h1>Μεγάλη Γραμματεία</h1><p>Όλη η δουλειά της Γραμματείας σε ένα σημείο — τι εκκρεμεί σε κάθε ενότητα και οι συχνές ενέργειες.</p></div>
 <div class="toolbar"><a class="btn primary" href="#/letters/new">+ Νέα Επιστολή</a><details class="archdrop"><summary class="btn">ΑΡΧΕΙΟ ΕΠΙΣΤΟΛΩΝ <span class="caret">▾</span></summary><div class="archdrop-menu"><a href="#/decrees">ΔΙΑΤΑΓΜΑΤΑ</a><a href="#/letters">ΕΠΙΣΤΟΛΕΣ</a></div></details><a class="btn" href="#/decrees/new">+ Νέο Διάταγμα</a><a class="btn" href="#/members/diploma">🎓 + Δίπλωμα Διδασκάλου Τέκτονος</a></div></div>${bannersHtml()}${tilesHtml()}`,
+      mount(el) {
+        const input = el.querySelector('#gala-export-code');
+        input.value = galaExportCode;
+        input.addEventListener('input', () => { galaExportCode = input.value; });
+        bind(el, {
+          async 'copy-gala-code'() {
+            const code = input.value.trim();
+            if (!code) {
+              input.focus();
+              return;
+            }
+            try {
+              await navigator.clipboard.writeText(code);
+              toast('Ο κωδικός αντιγράφηκε.');
+            } catch {
+              input.select();
+              toast('Ο κωδικός επιλέχθηκε. Πατήστε Ctrl+C ή ⌘C για αντιγραφή.');
+            }
+          },
+          async 'copy-gala-clone'() {
+            if (await copyText(GALA_CLONE)) toast('Η εντολή αντιγράφηκε.');
+          },
+        });
+      },
     }),
     '/identity': () => ({
       title: 'Υπογράφων',
@@ -75,6 +104,16 @@ const SGY_DEFAULT = {
 let sgyLatest = null, sgyFetched = 0;
 const safeUrl = (u, d) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : d);
 const ext = (href, label, cls = 'btn', title = '') => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ''}>${esc(label)} ↗</a>`;
+module({
+  id: 'gala-registrations-tile',
+  tile: { order: 17, render: () => `<div class="dtile"><h3>ΔΗΛΩΣΕΙΣ ΜΕΓΑΛΗ ΣΥΝΕΛΕΥΣΗ</h3>
+<div class="acts">${ext('https://nglg-gala-registrations.dskiad.workers.dev/export', 'Εξαγωγή δηλώσεων', 'btn primary')}</div>
+<div class="acts"><input id="gala-export-code" type="password" aria-label="Κωδικός εξαγωγής" placeholder="Κωδικός εξαγωγής" autocomplete="off"><button type="button" class="btn" data-act="copy-gala-code">Αντιγραφή κωδικού</button></div>
+<div class="acts">${ext('https://webappngdsib.github.io/NGLG-GALA-REGISTRATIONS/', 'Φόρμα συμμετοχής')}</div>
+<div class="acts">${ext(`https://github.com/${GALA_REPO}`, 'GitHub')}<button type="button" class="btn" data-act="copy-gala-clone">Αντιγραφή εντολής clone</button></div>
+<code>${esc(GALA_CLONE)}</code></div>` },
+});
+
 function sgyTileHtml() {
   const L = sgyLatest || {}, D = SGY_DEFAULT, u = (k) => safeUrl(L[k], D[k]);
   const title = typeof L.title === 'string' ? L.title : D.title, summary = typeof L.summary === 'string' ? L.summary : D.summary;

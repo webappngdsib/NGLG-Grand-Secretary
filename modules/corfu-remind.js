@@ -10,6 +10,7 @@ import { esc, fmtDate } from '../core/util.js';
 import { identify, person } from '../core/people.js';
 import { senderFor } from '../core/mail.js';
 import { publicOfficers } from './visits.js';
+import { galaCategoryHtml } from './home.js';
 
 export const REMIND_SUBJECT = 'Ευγενική Υπενθύμιση — Δήλωση Συμμετοχής σε Μετακίνηση & Διαμονή Μεγάλων Αξιωματικών';
 export const REMIND_BODY = `Αγαπητοί Σεβτ., Πσεβ., Λίαν Σεβ., Σεβ. Αδ.,
@@ -185,6 +186,7 @@ function relatedLetters() {
 }
 const glTile = () => { setTimeout(glRefresh, 0); return `<div class="dtile gold" data-tile="grand-lodge-2026"><h3><a href="corfu-2026/" target="_blank" rel="noopener">🏛 Μεγάλη Συνέλευση 19 Δεκεμβρίου 2026</a></h3>
 <div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>${relatedLetters()}
-<div class="acts"><a class="btn primary" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div></div>`; };
+<div class="acts"><a class="btn primary" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div>
+${galaCategoryHtml()}</div>`; };
 
 module({ id: 'corfu-remind', routes: { '/corfu': page }, tile: { order: 96, render: glTile } });

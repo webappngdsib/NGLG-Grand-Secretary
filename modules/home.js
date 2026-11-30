@@ -104,15 +104,14 @@ const SGY_DEFAULT = {
 let sgyLatest = null, sgyFetched = 0;
 const safeUrl = (u, d) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : d);
 const ext = (href, label, cls = 'btn', title = '') => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ''}>${esc(label)} ↗</a>`;
-module({
-  id: 'gala-registrations-tile',
-  tile: { order: 17, render: () => `<div class="dtile"><h3>ΔΗΛΩΣΕΙΣ ΜΕΓΑΛΗ ΣΥΝΕΛΕΥΣΗ</h3>
+export function galaCategoryHtml() {
+  return `<details class="gala-category"><summary>ΔΗΛΩΣΗ GALA</summary>
 <div class="acts">${ext('https://nglg-gala-registrations.dskiad.workers.dev/export', 'Εξαγωγή δηλώσεων', 'btn primary')}</div>
 <div class="acts"><input id="gala-export-code" type="password" aria-label="Κωδικός εξαγωγής" placeholder="Κωδικός εξαγωγής" autocomplete="off"><button type="button" class="btn" data-act="copy-gala-code">Αντιγραφή κωδικού</button></div>
 <div class="acts">${ext('https://webappngdsib.github.io/NGLG-GALA-REGISTRATIONS/', 'Φόρμα συμμετοχής')}</div>
 <div class="acts">${ext(`https://github.com/${GALA_REPO}`, 'GitHub')}<button type="button" class="btn" data-act="copy-gala-clone">Αντιγραφή εντολής clone</button></div>
-<code>${esc(GALA_CLONE)}</code></div>` },
-});
+<code>${esc(GALA_CLONE)}</code></details>`;
+}
 
 function sgyTileHtml() {
   const L = sgyLatest || {}, D = SGY_DEFAULT, u = (k) => safeUrl(L[k], D[k]);

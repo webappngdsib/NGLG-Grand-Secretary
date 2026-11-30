@@ -5188,6 +5188,14 @@ def test_decree_dress_page_single_brother(app):
     app.go('/')
     tiles = app.page.locator('.dash > .dtile, .dash > details.dtile')
     assert tiles.count() == 17 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'Μεγάλη Συνέλευση 19 Δεκεμβρίου 2026' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
+    assembly = tiles.nth(16)
+    assembly.locator(':scope > summary').click()
+    gala = assembly.locator('details.gala-category')
+    assert gala.locator('summary').inner_text() == 'ΔΗΛΩΣΗ GALA'
+    gala.locator('summary').click()
+    assert gala.get_by_role('link', name='Εξαγωγή δηλώσεων').is_visible()
+    assert gala.get_by_role('link', name='Φόρμα συμμετοχής').is_visible()
+    assert assembly.evaluate('tile => tile.open')
     assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/"]').count() >= 1
     assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/builder.html"]').count() == 1 and 'Builder' in tiles.nth(15).text_content()
     # μενού και Πύλη: σύνδεσμος στον Οδηγό Ενδυμασίας (νέα καρτέλα)
@@ -5406,7 +5414,7 @@ def test_grand_lodge_tile_related_letters(app):
       await db.save('δοκιμή', (tx) => { tx.insert('letters', { subject: 'Μετακίνηση ΜΑΞ Κέρκυρα', protocol_no: '20599', protocol_seq: 20599, letter_date: '2026-11-17', status: 'ready' }); }); }""")
     app.go('/')
     tile = app.page.locator('[data-tile="grand-lodge-2026"]')
-    tile.locator('summary').click()
+    tile.locator(':scope > summary').click()
     links = tile.locator('.gl-letters a')
     assert links.count() == 2, tile.inner_text()
     first = links.nth(0)

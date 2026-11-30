@@ -800,3 +800,9 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .decbody .dec-form-art{display:inline-block;max-width:100%;vertical-align:middle}
 .decbody .dec-form-art img{display:block;max-width:100%;height:auto;margin:auto}
 .decree-characterization{display:block;margin:0 auto;text-align:center;overflow-wrap:anywhere}
+
+/* Κατηγορία GALA στο πλακίδιο της Μεγάλης Συνέλευσης */
+.gala-category{margin-top:8px;padding:8px;border:1px solid #d8deea;border-radius:8px}
+.gala-category>summary{cursor:pointer;font-weight:700;color:#123b7a}
+.gala-category input{min-width:0;max-width:100%}
+.gala-category code{overflow-wrap:anywhere}

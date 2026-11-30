@@ -5187,7 +5187,7 @@ def test_decree_dress_page_single_brother(app):
     # αρχική: πλακίδιο 15 «👔 Ενδυμασία» με τον Οδηγό Ενδυμασίας
     app.go('/')
     tiles = app.page.locator('.dash > .dtile, .dash > details.dtile')
-    assert tiles.count() == 17 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'Μεγάλη Συνέλευση 19 Δεκεμβρίου 2026' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
+    assert tiles.count() == 17 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
     assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()
     gala = assembly.locator('details.gala-category')
@@ -5196,6 +5196,7 @@ def test_decree_dress_page_single_brother(app):
     assert gala.get_by_role('link', name='Εξαγωγή δηλώσεων').is_visible()
     assert gala.get_by_role('link', name='Φόρμα συμμετοχής').is_visible()
     assert assembly.evaluate('tile => tile.open')
+    assert assembly.get_by_role('link', name='Σύνοψη μετακίνησης και διαμονής').get_attribute('href') == 'corfu-2026/#synopsi'
     assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/"]').count() >= 1
     assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/builder.html"]').count() == 1 and 'Builder' in tiles.nth(15).text_content()
     # μενού και Πύλη: σύνδεσμος στον Οδηγό Ενδυμασίας (νέα καρτέλα)
@@ -5515,8 +5516,6 @@ def test_corfu_check_member_reports_epeteirida_registry_and_stewards(tmp_path):
 
 def test_corfu_shared_double_without_charge_hides_45():
     """Δίκλινο που μοιράζονται δύο Μεγάλοι Αξιωματικοί (no_charge) — χωρίς «45€» δίπλα στο όνομα."""
-    html = (Path(__file__).resolve().parent.parent / 'corfu-2026/index.html').read_text(encoding='utf-8')
-    assert "isDouble(r)&&!r.no_charge" in html
     ov = json.loads((Path(__file__).resolve().parent.parent / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
     shared = {x['name'] for x in ov['overrides'] if x.get('no_charge')}
     assert {'ΛΑΓΙΟΣ ΦΩΤΗΣ', 'ΚΩΝΣΤΑΝΤΙΝΟΣ ΑΔΑΜΑΚΟΣ'} <= shared
@@ -5576,6 +5575,19 @@ def test_corfu_bus_seats_counter(browser, base_url):
               document.querySelector('#mUnknown').hidden, [...document.querySelectorAll('#mainTable td.tr')].map(td => td.textContent)] }""")
     assert r[:4] == ['2', '1', '1', False], r
     assert '❓ Δεν δηλώθηκε' in r[4] and r[4].count('🚌 Λεωφορείο') == 2, r
+    summary = page.evaluate("""() => {
+      records[0] = {...records[0], room: 'Δίκλινο', no_charge: true};
+      records[1] = {...records[1], room: 'Δίκλινο', no_charge: true};
+      records[2] = {...records[2], room: 'Δίκλινο — μόνος'};
+      records[3] = {...records[3], room: 'Δίκλινο — με αδελφό', shared_room_pending: true};
+      render();
+      return logisticsSummary();
+    }""")
+    assert summary == {'bus': 2, 'sharedBeds': 2, 'shared': 1, 'paid': 1, 'special': 1}
+    assert page.locator('#nShared').inner_text() == '1'
+    assert page.locator('#nPaid').inner_text() == '1'
+    assert page.locator('#mainTable .price').all_text_contents() == ['45€']
+
     assert not errors, errors
     page.close()
 

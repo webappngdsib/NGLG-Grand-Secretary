@@ -184,9 +184,9 @@ function relatedLetters() {
   });
   return `<div class="gl-letters" style="margin:8px 0 4px"><b>📎 Σχετικές επιστολές</b><ul style="margin:4px 0 0;padding-left:18px">${items.join('')}</ul></div>`;
 }
-const glTile = () => { setTimeout(glRefresh, 0); return `<div class="dtile gold" data-tile="grand-lodge-2026"><h3><a href="corfu-2026/" target="_blank" rel="noopener">🏛 Μεγάλη Συνέλευση 19 Δεκεμβρίου 2026</a></h3>
+const glTile = () => { setTimeout(glRefresh, 0); return `<div class="dtile gold" data-tile="grand-lodge-2026"><h3><a href="corfu-2026/" target="_blank" rel="noopener">ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ</a></h3>
 <div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>${relatedLetters()}
-<div class="acts"><a class="btn primary" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div>
+<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div>
 ${galaCategoryHtml()}</div>`; };
 
 module({ id: 'corfu-remind', routes: { '/corfu': page }, tile: { order: 96, render: glTile } });

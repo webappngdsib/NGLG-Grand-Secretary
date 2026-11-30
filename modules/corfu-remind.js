@@ -182,11 +182,14 @@ function relatedLetters() {
     const name = `Επιστολή ${no}${l.letter_date ? ' — ' + fmtDate(l.letter_date) : ''}${l.subject ? ' — ' + l.subject : ''}`;
     return `<li><a href="#/letters/${l.id}" title="Άνοιγμα επιστολής (προβολή · PDF · εκτύπωση)">📄 ${esc(name)}</a></li>`;
   });
-  return `<div class="gl-letters" style="margin:8px 0 4px"><b>📎 Σχετικές επιστολές</b><ul style="margin:4px 0 0;padding-left:18px">${items.join('')}</ul></div>`;
+  return `<section class="gl-section gl-letters" aria-label="Σχετικές επιστολές"><b>📎 Σχετικές επιστολές</b><ul>${items.join('')}</ul></section>`;
 }
 const glTile = () => { setTimeout(glRefresh, 0); return `<div class="dtile gold" data-tile="grand-lodge-2026"><h3><a href="corfu-2026/" target="_blank" rel="noopener">ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ</a></h3>
-<div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>${relatedLetters()}
-<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div>
+${relatedLetters()}
+<section class="gl-section gl-travel" aria-label="Ξενοδοχείο και λεωφορείο">
+<b>Ξενοδοχείο και λεωφορείο</b>
+<div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>
+<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div></section>
 ${galaCategoryHtml()}</div>`; };
 
 module({ id: 'corfu-remind', routes: { '/corfu': page }, tile: { order: 96, render: glTile } });

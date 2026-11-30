@@ -1,11 +1,7 @@
 // Αρχική σελίδα (πλακίδια όλων των ενοτήτων), επιλογή Υπογράφοντος και το κεντρικό μενού της εφαρμογής.
 // Το μενού ορίζεται μόνο εδώ, ώστε να φαίνεται και να αλλάζει σε ένα σημείο.
-import { module, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash, toast } from '../core/app.js';
+import { module, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash } from '../core/app.js';
 import { esc } from '../core/util.js';
-import { copyText } from '../core/mail.js';
-
-const GALA_REPO = 'webappngdsib/NGLG-GALA-REGISTRATIONS';
-const GALA_CLONE = `gh repo clone ${GALA_REPO}`;
 let galaExportCode = '';
 
 // Στοιχείο μενού: [ετικέτα, href, εξωτερικό] · ['-'] διαχωριστικό · ['# Τίτλος ενότητας'] επικεφαλίδα ενότητας (στήλη)
@@ -49,25 +45,6 @@ module({
         const input = el.querySelector('#gala-export-code');
         input.value = galaExportCode;
         input.addEventListener('input', () => { galaExportCode = input.value; });
-        bind(el, {
-          async 'copy-gala-code'() {
-            const code = input.value.trim();
-            if (!code) {
-              input.focus();
-              return;
-            }
-            try {
-              await navigator.clipboard.writeText(code);
-              toast('Ο κωδικός αντιγράφηκε.');
-            } catch {
-              input.select();
-              toast('Ο κωδικός επιλέχθηκε. Πατήστε Ctrl+C ή ⌘C για αντιγραφή.');
-            }
-          },
-          async 'copy-gala-clone'() {
-            if (await copyText(GALA_CLONE)) toast('Η εντολή αντιγράφηκε.');
-          },
-        });
       },
     }),
     '/identity': () => ({
@@ -105,12 +82,11 @@ let sgyLatest = null, sgyFetched = 0;
 const safeUrl = (u, d) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : d);
 const ext = (href, label, cls = 'btn', title = '') => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ''}>${esc(label)} ↗</a>`;
 export function galaCategoryHtml() {
-  return `<details class="gala-category"><summary>ΔΗΛΩΣΗ GALA</summary>
+  return `<details class="gl-section gala-category"><summary>ΔΗΛΩΣΗ GALA</summary>
 <div class="acts">${ext('https://nglg-gala-registrations.dskiad.workers.dev/export', 'Εξαγωγή δηλώσεων', 'btn primary')}</div>
-<div class="acts"><input id="gala-export-code" type="password" aria-label="Κωδικός εξαγωγής" placeholder="Κωδικός εξαγωγής" autocomplete="off"><button type="button" class="btn" data-act="copy-gala-code">Αντιγραφή κωδικού</button></div>
-<div class="acts">${ext('https://webappngdsib.github.io/NGLG-GALA-REGISTRATIONS/', 'Φόρμα συμμετοχής')}</div>
-<div class="acts">${ext(`https://github.com/${GALA_REPO}`, 'GitHub')}<button type="button" class="btn" data-act="copy-gala-clone">Αντιγραφή εντολής clone</button></div>
-<code>${esc(GALA_CLONE)}</code></details>`;
+<label class="gala-export-code">Κωδικός εξαγωγής
+<input id="gala-export-code" type="text" placeholder="Επικολλήστε τον κωδικό σας" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+<div class="acts">${ext('https://webappngdsib.github.io/NGLG-GALA-REGISTRATIONS/', 'Φόρμα συμμετοχής')}</div></details>`;
 }
 
 function sgyTileHtml() {

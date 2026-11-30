@@ -801,8 +801,14 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .decbody .dec-form-art img{display:block;max-width:100%;height:auto;margin:auto}
 .decree-characterization{display:block;margin:0 auto;text-align:center;overflow-wrap:anywhere}
 
-/* Κατηγορία GALA στο πλακίδιο της Μεγάλης Συνέλευσης */
-.gala-category{margin-top:8px;padding:8px;border:1px solid #d8deea;border-radius:8px}
-.gala-category>summary{cursor:pointer;font-weight:700;color:#123b7a}
-.gala-category input{min-width:0;max-width:100%}
-.gala-category code{overflow-wrap:anywhere}
+/* Ενότητες στο πλακίδιο της Μεγάλης Συνέλευσης */
+.gl-section{margin-top:8px;padding:9px;border:1px solid var(--section-border);border-radius:8px;background:var(--section-bg);color:var(--section-ink)}
+.gl-letters{--section-bg:#e9f6ed;--section-border:#afd7ba;--section-ink:#195432}
+.gl-travel{--section-bg:#fff1e4;--section-border:#edc097;--section-ink:#783912}
+.gala-category{--section-bg:#e9f4ff;--section-border:#abcce9;--section-ink:#164878}
+.gl-letters ul{margin:4px 0 0;padding-inline-start:18px}
+.gl-letters a{color:inherit}
+.gl-travel .gl-live{margin:4px 0}
+.gala-category>summary{cursor:pointer;font-weight:700}
+.gala-export-code{display:grid;gap:4px;margin:7px 0;font-size:.875rem}
+.gala-export-code input{box-sizing:border-box;width:100%;min-width:0;background:white}

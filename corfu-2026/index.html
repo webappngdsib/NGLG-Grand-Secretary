@@ -143,7 +143,8 @@ const plain=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLocaleLow
 const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dateFmt=value=>{if(!value)return "—";const d=new Date(value);return isNaN(d.getTime())?"—":new Intl.DateTimeFormat("el-GR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Athens"}).format(d)};
 // Δίκλινο: δίπλα το κόστος 45€ με έντονα και λίγο μεγαλύτερο μέγεθος
-const DOUBLE_PRICE="45€";
+const DOUBLE_RATE=45,HOSTED_DOUBLE_RATE=90;
+const DOUBLE_PRICE=DOUBLE_RATE+"€";
 let isResident,isUnknownTravel,isPrivate,roomCategory,applyLogisticsOverrides,summarizeLogistics;
 const logisticsSummary=()=>summarizeLogistics(records);
 const roomNotes={
@@ -233,8 +234,9 @@ function render(){
  el("nShared").textContent=summary.shared;
  el("nPaid").textContent=summary.paid;
  el("nSpecial").textContent=summary.special;el("mSpecial").hidden=!summary.special;
- el("roomNote").textContent=summary.sharedBeds+" αδελφοί σε δωρεάν δίκλινα με συγκατοίκηση"
-  +(summary.sharedBeds%2?" · 1 ελεύθερη κλίνη στο τελευταίο δωμάτιο.":".");
+ el("roomNote").textContent=summary.sharedBeds+" αδελφοί σε δίκλινα φιλοξενίας"
+  +(summary.sharedBeds%2?" · 1 διαθέσιμη κλίνη":"")
+  +" · Χρέωση ΕΜΣΤΕ "+(summary.shared*HOSTED_DOUBLE_RATE)+" € · Χρέωση δηλούντων "+(summary.paid*DOUBLE_RATE)+" €.";
  el("nCar").textContent=records.filter(isPrivate).length;
  const unk=records.filter(isUnknownTravel).length;el("nUnknown").textContent=unk;el("mUnknown").hidden=!unk;
  el("nPending").textContent=records.filter(x=>!isResident(x)&&x.hotel_status!=="Επιβεβαιωμένη κράτηση").length;
@@ -397,7 +399,7 @@ function pdfReady(btn,blob,filename,error){
 }
 function exportPDF(){
  const summary=logisticsSummary();
- const s=`<div class="sum"><span>Θέσεις λεωφορείου: <b>${summary.bus}</b></span><span>Δωρεάν δίκλινα: <b>${summary.shared}</b> (${summary.sharedBeds} αδελφοί)</span><span>Δίκλινα 45€: <b>${summary.paid}</b></span>${summary.special?`<span>Ειδικές ή εκκρεμείς δηλώσεις δίκλινου: <b>${summary.special}</b></span>`:""}<span>Εκκρεμείς κρατήσεις: <b>${records.filter(x=>!isResident(x)&&x.hotel_status!=="Επιβεβαιωμένη κράτηση").length}</b></span><span>Τελευταίος συγχρονισμός: <b>${esc(dateFmt(lastPayload&&lastPayload.last_sync))}</b></span></div>`;
+ const s=`<div class="sum"><span>Θέσεις λεωφορείου: <b>${summary.bus}</b></span><span>Δωρεάν δίκλινα: <b>${summary.shared}</b> (${summary.sharedBeds} αδελφοί${summary.sharedBeds%2?" · 1 διαθέσιμη κλίνη":""} · ${summary.shared*HOSTED_DOUBLE_RATE} € στην ΕΜΣΤΕ)</span><span>Δίκλινα 45€: <b>${summary.paid}</b> · ${summary.paid*DOUBLE_RATE} €</span>${summary.special?`<span>Ειδικές ή εκκρεμείς δηλώσεις δίκλινου: <b>${summary.special}</b></span>`:""}<span>Εκκρεμείς κρατήσεις: <b>${records.filter(x=>!isResident(x)&&x.hotel_status!=="Επιβεβαιωμένη κράτηση").length}</b></span><span>Τελευταίος συγχρονισμός: <b>${esc(dateFmt(lastPayload&&lastPayload.last_sync))}</b></span></div>`;
  return makePdf({btn:el("pdfBtn"),title:"ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ 19 ΔΕΚΕΜΒΡΙΟΥ ΜΣΥΝ 2026",sum:s,filename:"Kerkyra-2026-Metakinisi-Diamoni.pdf",
   cols:[["Α/Α",4],["Ονοματεπώνυμο",23],["Αξίωμα (Επετηρίδα)",22],["Μετακίνηση",11],["Δωμάτιο",13],["Ξενοδοχείο",9],["Email",18]],
   items:records.map((r,i)=>{const v=view(r);return {cells:[i+1,nameHtml(r),(v.verified?"✓ ":"")+esc(v.title)+(v.lodge?" · Στ. "+esc(v.lodge):""),esc(travelShort(r).replace(/^\S+\s/,"")),esc([r.room||"Δεν δηλώθηκε",roomNote(r)].filter(Boolean).join(" · ")),esc(r.hotel_status||"Εκκρεμεί"),esc(r.email||"—")],comment:r.comments||""}})});

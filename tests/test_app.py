@@ -2845,7 +2845,7 @@ def test_decree_diorizomen_builder_and_appoint_matter(app):
       return { cx: ((a.left + a.right) / 2 - p.left) / mm, w: a.width / mm, h: a.height / mm, top: (a.top - p.top) / mm }; }"""
     g0 = app.page.evaluate(geo)
     assert abs(g0['w'] - 45) < 0.6 and abs(g0['h'] - 20.7) < 0.6 and abs(g0['cx'] - 105) < 2, g0
-    assert 'Ελλάδος,\nλαβόντες υπ’ όψιν τας διατάξεις' in app.text('#dzp .decbody')  # χωρίς κενή γραμμή ανάμεσα
+    assert 'Ελλάδος, λαβόντες υπ’ όψιν τας διατάξεις' in app.text('#dzp .decbody')  # μία παράγραφος, χωρίς κενό ανάμεσα
     app.page.fill('[data-a=w]', '60')
     g1 = app.page.evaluate(geo)
     assert abs(g1['w'] - 60) < 0.6 and abs(g1['h'] - 60 * 0.4608) < 0.6 and abs(g1['cx'] - 105) < 2, g1
@@ -5941,7 +5941,7 @@ def test_decree_body_honorific_and_period_only_for_active_officers(app):
       const gs = m.decreeBody('Διορισμού', p, '2026-12-02', 'appoint', '', '2026 - 2027').body;
       const sgy = m.decreeBody('Διορισμού', [{ ...p[0], office: 'Μέλος Συμβουλίου Γενικών Υποθέσεων' }], '2026-12-02', 'appoint', '', '2026 - 2027').body;
       return { award, gs, sgy }; }""")
-    for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,\nλαβόντες υπ’ όψιν',
+    for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν',
                  'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,',
                  '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n\n\nΕγένετο']:
         assert line in r['award'], (line, r['award'])
@@ -6013,7 +6013,7 @@ def test_decree_appoint_preamble_justified(app):
     app.pick('.registry-search', 'Παπαδ')
     app.page.wait_for_selector('#dprev .dec-just')
     app.page.wait_for_function("() => document.querySelector('#dprev .decbody').innerText.includes('Κανόνος 22')")
-    assert app.page.locator('#dprev .dec-just').count() == 2
+    assert app.page.locator('#dprev .dec-just').count() == 1  # μία παράγραφος
     assert app.page.evaluate("() => getComputedStyle(document.querySelector('#dprev .dec-just')).textAlign") == 'justify'
     t = app.page.inner_text('#dprev .decbody')
     assert 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος' in t and 'τας διατάξεις του Κανόνος 22' in t and 'περί ' not in t, t

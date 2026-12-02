@@ -44,9 +44,10 @@ export const fillGeneral = (text, { matter = '', date = today(), no = '' } = {})
   .replace(/\{\s*Περί\s*\}/g, matter || '……').replace(/\{\s*ημερομηνία\s*\}/g, gdate(date)).replace(/\{\s*Μέγας Διδάσκαλος\s*\}/g, gmName()).replace(/\{\s*Αρ\. Διατάγματος\s*\}/g, no || '……');
 
 // Προοίμιο ΔΙΟΡΙΖΟΜΕΝ / ΑΠΟΝΕΜΟΜΕΝ: δύο παράγραφοι με πλήρη στοίχιση (σε όλο το πλάτος), χωρίς κενή γραμμή ανάμεσα
-const PREAMBLE = (rules) => ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
-  `λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`];
+const PREAMBLE = (rules) => [`Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`]; // μία παράγραφος, χωρίς αλλαγή γραμμής
 const JUSTIFY_RE = /^(Ο Σεβασμιώτατος Αδελφός [^\n]*|λαβόντες υπ’ όψιν τας διατάξεις [^\n]*)\n?/gm;
+// Και στα ήδη εκδομένα: «… της Ελλάδος,» και «λαβόντες υπ’ όψιν τας διατάξεις …» ενώνονται σε μία παράγραφο (χωρίς κενό ανάμεσα)
+const joinPreamble = (t) => String(t || '').replace(/(Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,)[ \t]*\n(?:[ \t]*\n)?[ \t]*(λαβόντες υπ’ όψιν τας διατάξεις)/, '$1 $2');
 export const withPeriod = (office) => !!(DEC_MAP[office] && DEC_MAP[office].precedence != null);
 export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = '', period = '') {
   const rules = action === 'appoint' ? [...new Set(apps.map((a) => a.rule || (DEC_MAP[a.office] || {}).rule).filter(Boolean))] : ['19'];
@@ -167,7 +168,7 @@ function characterizeBody(body, sentence = '', previous = sentence) {
   return [text.slice(0, index), 'ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ', sentence, remainder].filter(Boolean).join('\n\n');
 }
 function artworkBody(body, art) {
-  let text = String(body || '');
+  let text = joinPreamble(body);
   if (art.hmeis) text = 'ΗΜΕΙΣ\n\n' + text.replace(OPENING_WORD, '').trimStart();
   return art.characterize && !CHARACTERIZATION_MARK.test(text) ? characterizeBody(text) : text;
 }

@@ -68,7 +68,7 @@ ${t === 'emails' || t === 'textarea' ? `<textarea name="${k}" class="short">${es
           if (t === 'emails' && splitEmails(v).some((e) => !EMAIL_RE.test(e))) throw new Error(`Μη έγκυρο email στο «${l}».`);
           if (t === 'int' && v && !/^\d+$/.test(v.replace(/\./g, ''))) throw new Error(`Το «${l}» πρέπει να είναι αριθμός.`);
         }
-        await db.save('Ρυθμίσεις', (tx) => { for (const [, fs] of GROUPS) for (const [k, , t] of fs) { let v = String(d[k] ?? '').trim(); if (t === 'emails') v = splitEmails(v).join(', '); tx.setting(k, v || (MAIL_SENDERS[k] || {}).def || ''); // κενό = διαγραφή (π.χ. IBAN), εκτός από τους λογαριασμούς αποστολής } });
+        await db.save('Ρυθμίσεις', (tx) => { for (const [, fs] of GROUPS) for (const [k, , t] of fs) { let v = String(d[k] ?? '').trim(); if (t === 'emails') v = splitEmails(v).join(', '); tx.setting(k, v || (MAIL_SENDERS[k] || {}).def || ''); /* κενό = διαγραφή (π.χ. IBAN), εκτός από τους λογαριασμούς αποστολής */ } });
         flash('Οι ρυθμίσεις αποθηκεύτηκαν.'); go('/settings');
       });
       onSubmit(el.querySelector('#invForm'), async (d) => {

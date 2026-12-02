@@ -7,7 +7,7 @@ import { module, go, flash, bind, toast, table } from '../core/app.js';
 import { esc, today, safeFileName } from '../core/util.js';
 import { letterPaper, printPaper } from '../core/paper.js';
 import { mailButtons } from '../core/mail.js';
-import { AWARD_MAP, OFFICE_FORMS } from './decree-catalog.js';
+import { AWARD_MAP, DEC_MAP, officeHonShort } from './decree-catalog.js';
 import { decreeMeta, decreePeople } from './decree-sync.js';
 import { gmName } from './letter-fill.js';
 import { identify } from '../core/people.js';
@@ -86,17 +86,15 @@ export const intentLabel = (t) => (isThanks(t) ? 'Ευχαριστίες' : INTE
 
 // Προσφώνηση της Πρόθεσης κατά τον Κανόνα 6: ο τίτλος του αξιώματος που διορίζεται / απονέμεται (εν ενεργεία ή Πρώην — ίδια προσφώνηση),
 // π.χ. Πρώην Πρώτος Μέγας Διάκονος → «Σεβ. Αδ.» / «Σεβάσμιε Αδελφέ»· αξίωμα χωρίς προσφώνηση (π.χ. ΤΜΔ, Μέλος ΣΓΥ) → ο τίτλος του Αδελφού
-const EXTRA_HON = { 'Μέγας Διδάσκαλος': 'Σεβτ. Αδ.', 'Αντικαταστάτης Επαρχιακός Μέγας Διδάσκαλος': 'Πσεβ. Αδ.', 'Αντικαταστάτης Περιφερειακός Μέγας Διδάσκαλος': 'Πσεβ. Αδ.',
-  'Μέγας Θησαυροφύλαξ': 'ΛΣεβ. Αδ.', 'Μέγας Επιθεωρητής': 'ΛΣεβ. Αδ.', 'Σεβάσμιος Διδάσκαλος': 'Σεβ. Αδ.' };
 export function officeHonorific(d, a) {
   const m = decreeMeta(d);
   const o = m.action === 'award' ? m.award_office : m.action === 'appoint' ? a.office || m.decree_office : '';
-  return (o && ((OFFICE_FORMS[o] && OFFICE_FORMS[o][2]) || EXTRA_HON[o])) || a.honorific || '';
+  return officeHonShort(o) || a.honorific || '';
 }
 // Η επιστολή (θέμα + κείμενο) για τον Αδελφό a (θέση i) του Διατάγματος d
 export function intentLetter(d, a, i) {
   const m = decreeMeta(d), t = intentType(d, a, i), T = INTENT_TYPES[t], off = officeOf(d, a), who = name(a);
-  const hon = officeHonorific(d, a), yr = m.action === 'appoint' ? year(d) : '';
+  const ao = a.office || m.decree_office, hon = officeHonorific(d, a), yr = m.action === 'appoint' && DEC_MAP[ao] && DEC_MAP[ao].precedence != null ? year(d) : ''; // τεκτονικό έτος μόνο σε διορισμό εν ενεργεία Μεγάλου Αξιωματικού
   const recipient = `${hon ? hon + ' ' : ''}${who}`.trim();
   const greet = (VOC[hon] || 'Αγαπητέ Αδελφέ') + ',';
   if (isThanks(t)) {

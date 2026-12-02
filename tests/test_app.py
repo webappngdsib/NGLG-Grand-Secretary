@@ -5930,3 +5930,29 @@ def test_intent_salutation_follows_awarded_office(app):
       const w = m.intentLetter({ ...d, rules: JSON.stringify({ action: 'award', award_office: 'Σεβάσμιος Διδάσκαλος' }) }, a, 0);
       return [x.recipient, x.body.split('\\n')[0], w.body.split('\\n')[0]]; }""")
     assert r[0].startswith('Σεβ. Αδ. ') and r[1] == 'Σεβάσμιε Αδελφέ,' and r[2] == 'Σεβάσμιε Αδελφέ,', r
+
+
+def test_decree_body_honorific_and_period_only_for_active_officers(app):
+    # ΑΠΟΝΕΜΕΙ: προσφώνηση του τίτλου (Κανόνας 6)· «δια την Τεκτονικήν Περίοδον» μόνο σε διορισμό εν ενεργεία Μεγάλου Αξιωματικού,
+    # αλλού η γραμμή παραλείπεται (το κείμενο ανεβαίνει μία γραμμή)
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const m = await import('./modules/decrees.js');
+      const p = [{ first_name: 'Σταύρος', last_name: 'Παπασταύρου', office: 'Μέγας Γραμματεύς' }];
+      const award = m.decreeBody('Απονομής', p, '2026-12-02', 'award', 'Μέγας Ξιφοφόρος').body;
+      const gs = m.decreeBody('Διορισμού', p, '2026-12-02', 'appoint', '', '2026 - 2027').body;
+      const sgy = m.decreeBody('Διορισμού', [{ ...p[0], office: 'Μέλος Συμβουλίου Γενικών Υποθέσεων' }], '2026-12-02', 'appoint', '', '2026 - 2027').body;
+      return { award, gs, sgy }; }""")
+    assert 'τον Τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nμετά της προσφωνήσεως «Λίαν Σεβάσμιος»\nτον κάτωθι Αδελφόν:' in r['award'], r['award']
+    assert 'Περίοδον' not in r['award']
+    assert 'τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\nδια την Τεκτονικήν Περίοδον 2026 - 2027.' in r['gs'], r['gs']
+    assert 'Περίοδον' not in r['sgy'] and 'Σταύρον Παπασταύρου.\n\nΕγένετο' in r['sgy'], r['sgy']
+
+
+def test_decree_hmeis_centered_on_page(app):
+    # «ΗΜΕΙΣ» στο κέντρο της σελίδας (ίδιο κέντρο με τον τίτλο «ΔΙΑΤΑΓΜΑ» και τη σελίδα)
+    app.connect_local()
+    app.go('/decrees/new')
+    app.page.wait_for_selector('#dprev .paper img[src*="hmeis"]')
+    c = app.page.evaluate("""() => { const p = document.querySelector('#dprev .paper').getBoundingClientRect(), i = document.querySelector('#dprev .paper img[src*="hmeis"]').getBoundingClientRect();
+      return [(p.left + p.right) / 2, (i.left + i.right) / 2]; }""")
+    assert abs(c[0] - c[1]) < 2, c

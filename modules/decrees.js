@@ -18,7 +18,7 @@ import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtoc
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
 import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
-import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf } from './decree-catalog.js';
+import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513' });
 const SECRETARY_TITLE = 'Ο ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ';
@@ -42,6 +42,7 @@ const gdate = (iso) => { const d = parseIso(iso || today()); return `${d.getDate
 export const fillGeneral = (text, { matter = '', date = today(), no = '' } = {}) => String(text || '')
   .replace(/\{\s*Περί\s*\}/g, matter || '……').replace(/\{\s*ημερομηνία\s*\}/g, gdate(date)).replace(/\{\s*Μέγας Διδάσκαλος\s*\}/g, gmName()).replace(/\{\s*Αρ\. Διατάγματος\s*\}/g, no || '……');
 
+export const withPeriod = (office) => !!(DEC_MAP[office] && DEC_MAP[office].precedence != null);
 export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = '', period = '') {
   const rules = action === 'appoint' ? [...new Set(apps.map((a) => a.rule).filter(Boolean))] : ['19'];
   const end = 'Εγένετο εν τω Τεκτονικώ Μεγάρω της πόλεως των Αθηνών, την ' + gdate(iso) + '.';
@@ -53,12 +54,15 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
   const out = ['ΗΜΕΙΣ', 'Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', 'Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος,', 'λαβόντες υπ’ όψιν ' + (rules.length === 1 ? 'τον Κανόνα ' : 'τους Κανόνας ') + rules.join(' και '),
     'του Βιβλίου των Γενικών Νόμων και Κανονισμών,', `περί ${matter},`, ''];
   if (action === 'award') {
-    out.push('ΑΠΟΝΕΜΕΙ', '', 'τον Τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), apps.length === 1 ? 'τον κάτωθι Αδελφόν:' : 'τους κάτωθι Αδελφούς:', '', ...apps.map((a) => '• ' + displayName(a)));
+    // Κανόνας 6: η προσφώνηση του τίτλου που απονέμεται (ίδια με του εν ενεργεία αξιώματος)
+    const hon = HON_NOM_BY_SHORT[officeHonShort(awardOffice)];
+    out.push('ΑΠΟΝΕΜΕΙ', '', 'τον Τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), ...(hon ? [`μετά της προσφωνήσεως «${hon}»`] : []), apps.length === 1 ? 'τον κάτωθι Αδελφόν:' : 'τους κάτωθι Αδελφούς:', '', ...apps.map((a) => '• ' + displayName(a)));
   } else {
     out.push('ΔΙΟΡΙΖΟΜΕΝ', '');
     for (const a of apps) {
       const m = DEC_MAP[a.office] || {}, hon = m.hon_acc || HON_ACC_BY_SHORT[a.honorific] || '';
-      out.push('ως', m.acc || String(a.office || '').toUpperCase(), hon ? `τον ${hon} Αδελφόν` : 'τον Αδελφόν', displayName(a), 'δια την Τεκτονικήν Περίοδον ' + period + '.', '');
+      // «δια την Τεκτονικήν Περίοδον …» μόνο στον διορισμό εν ενεργεία Μεγάλου Αξιωματικού (με θέση προβαδίσματος)· αλλιώς η γραμμή παραλείπεται
+      out.push('ως', m.acc || String(a.office || '').toUpperCase(), hon ? `τον ${hon} Αδελφόν` : 'τον Αδελφόν', ...(withPeriod(a.office) ? [displayName(a), 'δια την Τεκτονικήν Περίοδον ' + period + '.'] : [displayName(a) + '.']), '');
     }
   }
   out.push(end);
@@ -783,7 +787,7 @@ function mountDecreeForm(el, d, m0) {
     mode = mk;
     el.querySelector('#officeCard').hidden = service;
     el.querySelector('#officeLabel').textContent = award ? 'Πρώην Μέγας Αξιωματικός' : 'Ενεργός Μέγας Αξιωματικός';
-    el.querySelector('#periodCard').hidden = a !== 'appoint';
+    el.querySelector('#periodCard').hidden = a !== 'appoint' || (!!sel.value && !withPeriod(sel.value));
     el.querySelector('#matterWrap').hidden = service;
     const mt = f.querySelector('[name=matter]'); // ΔΙΟΡΙΖΟΜΕΝ → «περί Διορισμού Μεγάλων Αξιωματικών»
     // «Περί» ανά πράξη: ΔΙΟΡΙΖΟΜΕΝ → «Διορισμού Μεγάλων Αξιωματικών» · ΑΠΟΝΕΜΕΙ (Πρώην) → «Απονομής Αξιώματος Πρώην Μεγάλου Αξιωματικού»
@@ -813,6 +817,7 @@ function mountDecreeForm(el, d, m0) {
     syncKind();
   });
   sel.addEventListener('change', syncHon);
+  sel.addEventListener('change', () => { el.querySelector('#periodCard').hidden = act.value !== 'appoint' || (!!sel.value && !withPeriod(sel.value)); });
   // Είδος Διατάγματος: Γενικό (ελεύθερο κείμενο) ή Διορισμού ΜΑΞ (πρόσωπα)
   const isGen = () => profileNow() === 'decree-general';
   // Είδος (πρότυπο) → επιτρεπτές πράξεις και αξιώματα
@@ -928,7 +933,7 @@ function mountDecreeForm(el, d, m0) {
     if (!service && !matter) throw new Error('Συμπληρώστε το «Περί».');
     if (action === 'award' && !AWARD_MAP[office]) throw new Error('Επιλέξτε Πρώην Αξίωμα.');
     if (action === 'appoint' && !DEC_MAP[office]) throw new Error('Επιλέξτε ενεργό Αξίωμα.');
-    if (action === 'appoint' && !period) throw new Error('Συμπληρώστε την Τεκτονική Περίοδο.');
+    if (action === 'appoint' && withPeriod(office) && !period) throw new Error('Συμπληρώστε την Τεκτονική Περίοδο.');
     const people = [...el.querySelectorAll('.dec-person')].map((r) => {
       const q = (c) => String(r.querySelector(c).value || '').trim();
       const fn = proper(q('.fn')), ln = proper(q('.ln')), em = q('.em'), mo = q('.mob');

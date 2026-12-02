@@ -18,6 +18,7 @@ import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtoc
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
 import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
+import { officeGen } from './decree-intent.js';
 import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, intentTrack } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
@@ -44,12 +45,37 @@ export const fillGeneral = (text, { matter = '', date = today(), no = '' } = {})
   .replace(/\{\s*Περί\s*\}/g, matter || '……').replace(/\{\s*ημερομηνία\s*\}/g, gdate(date)).replace(/\{\s*Μέγας Διδάσκαλος\s*\}/g, gmName()).replace(/\{\s*Αρ\. Διατάγματος\s*\}/g, no || '……');
 
 // Προοίμιο ΔΙΟΡΙΖΟΜΕΝ / ΑΠΟΝΕΜΟΜΕΝ: δύο παράγραφοι με πλήρη στοίχιση (σε όλο το πλάτος), χωρίς κενή γραμμή ανάμεσα
-const PREAMBLE = (rules) => [`Ο Σεβασμιώτατος Αδελφός ${gmName()}, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`]; // μία παράγραφος, χωρίς αλλαγή γραμμής
+const PREAMBLE = (rules, prev = '') => [`Ο Σεβασμιώτατος Αδελφός ${gmName()}, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών${prev} και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`]; // μία παράγραφος, χωρίς αλλαγή γραμμής
 const JUSTIFY_RE = /^(Ο Σεβασμιώτατος Αδελφός [^\n]*|λαβόντες υπ’ όψιν τας διατάξεις [^\n]*)\n?/gm;
 // Και στα ήδη εκδομένα: «… της Ελλάδος,» και «λαβόντες υπ’ όψιν τας διατάξεις …» ενώνονται σε μία παράγραφο (χωρίς κενό ανάμεσα)
 const joinPreamble = (t) => String(t || '').replace(/(Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,)[ \t]*\n(?:[ \t]*\n)?[ \t]*(λαβόντες υπ’ όψιν τας διατάξεις)/, '$1 $2');
 export const withPeriod = (office) => !!(DEC_MAP[office] && DEC_MAP[office].precedence != null);
-export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = '', period = '') {
+// Το τελευταίο Διάταγμα του Αδελφού πριν από το παρόν (Διατάγματα / Επετηρίδα) και ο τίτλος του σε γενική:
+// «και το Διάταγμα 504/2026, ημερ. 12/03/2026, με τον τίτλον του Πρώην Πρώτου Μεγάλου Διακόνου» — ώστε να φαίνεται τι είχε και τι γίνεται
+const titleGen = (o) => { const t = String(o || '').trim(), p = t.replace(/^Πρώην\s+/, ''); return /^Πρώην\s/.test(t) ? AWARD_MAP[p] || 'Πρώην ' + officeGen(p) : officeGen(t); };
+export function previousDecree(a, self = {}) {
+  let mid = a.member_id && db.get('member_registry', a.member_id) ? a.member_id : null;
+  if (!mid && a.last_name && !/…/.test(a.last_name)) { try { mid = identify({ surname: a.last_name, first_name: a.first_name, email: a.email, mobile: a.mobile }, db); } catch { mid = null; } }
+  if (!mid) return null;
+  const sd = self.id != null ? db.get('decree_documents', self.id) : null;
+  const isSelf = (no, yr) => (Number(no) === Number(self.no) && Number(yr) === Number(self.year)) || (sd && Number(no) === Number(sd.decree_no) && Number(yr) === Number(sd.decree_year));
+  const xs = db.all('member_degrees_offices').filter((o) => o.member_id === mid && o.decree_no && o.office && !/Τάξις του Μεγάλου Διδασκάλου/.test(o.office)
+    && (self.id == null || o.decree_id !== self.id) && !isSelf(o.decree_no, o.decree_year));
+  const ep = db.all('epeteirida').find((e) => e.member_id === mid && e.decree_no && e.rank);
+  if (ep && !isSelf(ep.decree_no, ep.decree_year)) xs.push({ office: ep.rank, decree_no: ep.decree_no, decree_year: ep.decree_year });
+  const last = sortBy(xs, (o) => Number(o.decree_year) || 0, (o) => Number(o.decree_no) || 0).pop();
+  if (!last) return null;
+  const doc = (last.decree_id && db.get('decree_documents', last.decree_id)) || db.all('decree_documents').find((x) => Number(x.decree_no) === Number(last.decree_no) && Number(x.decree_year) === Number(last.decree_year));
+  return { no: last.decree_no, year: last.decree_year, date: doc ? doc.decree_date : '', office: last.office, gen: titleGen(last.office) };
+}
+const prevClause = (apps, self) => {
+  const ps = apps.map((a) => ({ a, p: previousDecree(a, self) })).filter((x) => x.p);
+  const one = (p) => `το Διάταγμα ${p.no}/${p.year}${p.date ? `, ημερ. ${fmtDate(p.date)}` : ''}, με τον τίτλον του ${p.gen}`;
+  if (!ps.length) return '';
+  if (apps.length === 1) return ` και ${one(ps[0].p)}`;
+  return ` και ${ps.length === 1 ? '' : 'τα Διατάγματα: '}${ps.map((x) => `${one(x.p)} (Αδελφός ${displayName(x.a)})`).join('· ')}`;
+};
+export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = '', period = '', self = {}) {
   const rules = action === 'appoint' ? [...new Set(apps.map((a) => a.rule || (DEC_MAP[a.office] || {}).rule).filter(Boolean))] : ['19'];
   const end = 'Εγένετο εν τω Τεκτονικώ Μεγάρω της πόλεως των Αθηνών, την ' + gdate(iso) + '.';
   if (action === 'service_award') {
@@ -57,12 +83,12 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
       'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ', '', 'την Τάξιν του Μεγάλου Διδασκάλου', '', 'δι’ Υπηρεσίας προς την Τεκτονικήν, ' + (apps.length === 1 ? 'στον Αδελφόν:' : 'στους Αδελφούς:'), '',
       ...apps.map((a) => '• ' + displayName(a)), '', end].join('\n').trim() };
   }
-  const out = ['ΗΜΕΙΣ', ...PREAMBLE(rules), ''];
+  const out = ['ΗΜΕΙΣ', ...PREAMBLE(rules, prevClause(apps, self)), ''];
   if (action === 'award') {
     // ΑΠΟΝΕΜΟΜΕΝ (Πρώην): «εις τον <προσφώνηση κατά τον Κανόνα 6 του τίτλου> Αδελφόν …» και «τον τίτλον του Πρώην … της Εθνικής Μεγάλης Στοάς της Ελλάδος.»
     const hon = (a) => HON_ACC_BY_SHORT[officeHonShort(awardOffice) || a.honorific] || '';
     const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν\n${displayName(a)}`; // το όνομα σε νέα γραμμή, έντονο, στο κέντρο
-    return { rules, body: ['ΗΜΕΙΣ', ...PREAMBLE(rules), '',
+    return { rules, body: ['ΗΜΕΙΣ', ...PREAMBLE(rules, prevClause(apps, self)), '',
       'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', ...apps.map(who)]), '',
       'τον τίτλον του', (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', '', end].join('\n').trim() }; // μία κενή γραμμή παραπάνω, να μην ακουμπά το κόσμημα
   } else {
@@ -900,7 +926,7 @@ function mountDecreeForm(el, d, m0) {
     });
     const date = data.decree_date || (d ? d.decree_date : today()), year = Number(data.decree_year) || (d ? d.decree_year : new Date().getFullYear());
     const no = Number(data.decree_no) || (d ? d.decree_no : suggestDecreeNo());
-    const { body } = decreeBody(matter, people.length ? people : [{ first_name: DOTS, last_name: DOTS }], date, action, action === 'award' ? office || DOTS : '', period);
+    const { body } = decreeBody(matter, people.length ? people : [{ first_name: DOTS, last_name: DOTS }], date, action, action === 'award' ? office || DOTS : '', period, { id: d && d.id ? d.id : null, no, year });
     return { template_key: kindNow(), decree_no: no, decree_year: year, decree_date: date, protocol_seq: Number(data.protocol_seq) || 0, body, rules: JSON.stringify({ action }) };
   };
   // αλλαγή ημερομηνίας → το έτος του αριθμού ακολουθεί (αλλάζει και χωριστά)
@@ -977,7 +1003,7 @@ function mountDecreeForm(el, d, m0) {
         honorific: service ? '' : hon, former_office: service ? '' : q('.former'), email: em, mobile: mo, office: action === 'appoint' ? office : '', rule: action === 'appoint' ? DEC_MAP[office].rule : '19' };
     });
     if (!people.length) throw new Error('Συμπληρώστε τουλάχιστον έναν Αδελφό.');
-    const sample = decreeBody(matter, people, data.decree_date || today(), action, action === 'award' ? office : '', period);
+    const sample = decreeBody(matter, people, data.decree_date || today(), action, action === 'award' ? office : '', period, { id: d && d.id ? d.id : null, no: data.decree_no, year: data.decree_year });
     const art = await artwork.prepare(sample.body, false, data.hmeis_width, data.hmeis_offset);
     const proto = askFormProtocol(data, d);
     if (proto === null) return;
@@ -988,7 +1014,7 @@ function mountDecreeForm(el, d, m0) {
     const id = await db.save(d ? `Διάταγμα ${decreeNo(d)}: ενημέρωση` : `Νέο Διάταγμα: ${matter}`, (tx) => {
       if (d && doSync) revertDecreeSync(tx, tx.get('decree_documents', d.id) || d); // οι προηγούμενες αλλαγές του ίδιου Διατάγματος, πριν από τις νέες
       const date = formDecreeDate(data, d), { no, year } = formDecreeNo(tx, data, d);
-      const { body, rules } = decreeBody(matter, people, date, action, action === 'award' ? office : '', period);
+      const { body, rules } = decreeBody(matter, people, date, action, action === 'award' ? office : '', period, { id: d && d.id ? d.id : null, no: data.decree_no, year: data.decree_year });
       const row = { template_key: template, decree_no: no, decree_year: year, decree_date: date, subject: `ΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${no}/${year} – ${matter}`, body, matter,
         rules: JSON.stringify({ rules, action, award_office: action === 'award' ? office : '', decree_office: action === 'appoint' ? office : '', period: action === 'appoint' ? period : '' }),
         appointments: JSON.stringify(people), recipient_name: people.map((a) => a.full_name).join(', '), recipient_email: [...new Set(people.map((a) => a.email.toLowerCase()))].join(', ') };

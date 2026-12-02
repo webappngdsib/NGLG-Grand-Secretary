@@ -6057,3 +6057,20 @@ def test_decree_not_sent_before_final_and_archive_status(app):
     app.go('/intents')
     app.page.wait_for_selector('.intent-track')
     assert app.page.locator('.intent-track a:has-text("📤 Email Πρόθεσης")').count() >= 1 and 'δεν έχει σταλεί' in app.text('.intent-track')
+
+
+def test_decree_preamble_mentions_previous_decree_and_title(app):
+    # «… Κανονισμών και το Διάταγμα 504/2026, ημερ. …, με τον τίτλον του Πρώην Πρώτου Μεγάλου Διακόνου και ενασκούντες …»
+    app.connect_local()
+    add_member(app)
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => {
+        const m = tx.all('member_registry').find((x) => x.surname === 'Παπαδόπουλος');
+        tx.insert('decree_documents', { decree_no: 504, decree_year: 2026, decree_date: '2026-03-12', matter: 'Απονομής', body: 'x', template_key: 'decree-provincial', final_at: '2026-03-12',
+          rules: JSON.stringify({ action: 'award', award_office: 'Πρώτος Μέγας Διάκονος' }), appointments: JSON.stringify([{ first_name: 'Γεώργιος', last_name: 'Παπαδόπουλος', member_id: m.id }]) });
+        tx.insert('member_degrees_offices', { member_id: m.id, record_type: 'award', office: 'Πρώην Πρώτος Μέγας Διάκονος', decree_no: 504, decree_year: 2026, is_current: 1 }); }); }""")
+    app.go('/decrees/new')
+    app.page.select_option('#dOffice', 'Δεύτερος Μέγας Διάκονος')
+    app.pick('.registry-search', 'Παπαδ')
+    app.page.wait_for_function("() => document.querySelector('#dprev .decbody').innerText.includes('504/2026')")
+    t = app.page.inner_text('#dprev .decbody')
+    assert 'Κανονισμών και το Διάταγμα 504/2026, ημερ. 12/03/2026, με τον τίτλον του Πρώην Πρώτου Μεγάλου Διακόνου και ενασκούντες' in t, t

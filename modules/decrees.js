@@ -7,7 +7,7 @@ import { makeDocx, letterBlocks } from '../core/docx.js';
 import { richHtml } from '../core/rich.js';
 import { docTitle, driveBox, saveDocToDrive } from '../core/drive.js';
 import { letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
-import { senderBanner, mailButtons } from '../core/mail.js';
+import { senderBanner } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
 import { DECREE_KINDS, DECREE_PLACEHOLDERS, GENERAL_BODY, PROVINCIAL_OFFICES, keyFor, decreeKey, decreeTemplate, layoutOf, decreeChoices, templateKey, decreeProfile, isAffiliation, isGeneralDecree, hasDecreeTitle } from './decree-templates.js';
@@ -18,7 +18,7 @@ import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtoc
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
 import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
-import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, intentTrack, watchIntentSent } from './decree-intent.js';
+import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, intentTrack } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513', decree_open_intent: 'ναι' });
@@ -1032,7 +1032,7 @@ function intentPanel(d) {
     const st = r.due > 0 ? (r.paid >= r.due ? `<span class="vok">✓ εξοφλήθηκε ${r.paid}€${r.paid_at ? ' · ' + esc(fmtDate(r.paid_at)) : ''}</span>` : `<span class="vwarn">οφείλει ${r.due - r.paid}€</span>`) : r.free ? '<span class="vok">επί τιμή ΜΔ (0€)</span>' : '';
     const ans = r.answer === 'yes' ? '<span class="vok">✓ αποδέχθηκε</span>' : r.answer === 'no' ? '<span class="vwarn">✗ αρνήθηκε</span>' : '<span class="muted">αναμένεται απάντηση</span>';
     return `<li><b>${esc(x.recipient)}</b> — ${ans} · ${st}${r.sent_at ? ` · <small class="muted">Πρόθεση στάλθηκε ${esc(fmtDate(r.sent_at))}</small>` : ''}<br>
-${intentMail(d, a, i).to.length ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email Πρόθεσης')}</span>` : '<span class="vwarn">χωρίς email</span>'}
+${intentMail(d, a, i).to.length ? `<a class="btn small primary" href="#/decrees/${d.id}/intent?p=${i}">📤 Αποστολή Πρόθεσης με PDF</a>` : '<span class="vwarn">χωρίς email</span>'}
 ${r.answer !== 'yes' ? ` <button type="button" class="btn small" data-act="intentYes" data-i="${i}">✓ Αποδέχθηκε</button>` : ''}${r.due > 0 && r.paid < r.due ? ` <button type="button" class="btn small primary" data-act="intentPaid" data-i="${i}" data-due="${r.due}" title="Επιβεβαίωση από τον Μεγάλο Θησαυροφύλακα ότι κατατέθηκε το ποσό">💶 Εξοφλήθηκε ${r.due}€ (επιβεβαίωση Μ. Θησαυροφύλακα)</button>` : ''}</li>`;
   }).join('');
   return `<section class="card noprint intent-panel"><h3>📨 Πορεία Διατάγματος — ${stage === 'final' ? '<span class="vok">✓ ΤΕΛΙΚΟ — έτοιμο για εκτύπωση και αποστολή</span>' : `<span class="vwarn">${STAGE_BAND[stage]}</span>`}</h3>
@@ -1056,7 +1056,6 @@ function viewDecree({ params }) {
 <div class="toolbar noprint">${!isGeneralDecree(d) && apps(d).length ? `<a class="btn" href="#/decrees/${d.id}/intent">📨 Πρόθεση Διορισμού – Απονομής</a>` : ''}${!isGeneralDecree(d) && apps(d).length === 1 ? `<a class="btn" href="#/decrees/${d.id}/dress">👔 Ενδυμασία</a>` : ''}<a class="btn" href="#/decrees/${d.id}/edit">Επεξεργασία Διατάγματος</a><a class="btn" href="#/decrees/new?copy_from=${d.id}">Νέο πάνω σε αυτό</a><a class="btn" href="#/decrees">Αρχείο Διαταγμάτων</a>
 <button class="btn danger" data-act="del">Διαγραφή</button></div>${syncCard(d)}<div class="print-area">${decreePaper(d)}</div>`,
     mount(el) {
-      watchIntentSent(el, d);
       // Αποστολή email με το PDF του Διατάγματος: μετά την αποστολή σημειώνεται «✓ Στάλθηκε» (φαίνεται και στο Αρχείο Διαταγμάτων)
       mailSheet(el, { kind: 'official', pdfName: fileName(d), onSent: () => markDecreeSent(d),
         getMsg: () => ({ to: to.join(', '), cc: db.setting('decree_cc'), bcc: '', subject: d.subject, body: d.body }),

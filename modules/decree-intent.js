@@ -6,7 +6,7 @@ import { db } from '../core/store.js';
 import { module, go, flash, bind, toast, table } from '../core/app.js';
 import { esc, today, safeFileName, splitEmails } from '../core/util.js';
 import { letterPaper, printPaper } from '../core/paper.js';
-import { mailButtons } from '../core/mail.js';
+import { mailSheet } from '../core/gmail.js';
 import { AWARD_MAP, DEC_MAP, officeHonShort } from './decree-catalog.js';
 import { decreeMeta, decreePeople } from './decree-sync.js';
 import { gmName } from './letter-fill.js';
@@ -122,13 +122,6 @@ export function decreeStage(d) {
   if (rows.some((r) => r.due > 0 && r.paid < r.due)) return 'pay';
   return 'final';
 }
-// Πάτημα «✉ Email Πρόθεσης» → καταγράφεται η ημερομηνία αποστολής στον Αδελφό (βήμα 2 της ροής)
-export function watchIntentSent(el, d) {
-  el.querySelectorAll('[data-intent-sent] a').forEach((x) => x.addEventListener('click', () => {
-    const i = Number(x.closest('[data-intent-sent]').dataset.intentSent);
-    db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: στάλθηκε Πρόθεση`, (tx) => setTrack(tx, d, i, { sent_at: today() })).catch(console.warn);
-  }));
-}
 export const STAGE_BAND = { accept: 'ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ', pay: 'ΕΚΚΡΕΜΕΙ ΕΞΟΦΛΗΣΗ' };
 export const pendingAcceptance = (d) => decreeStage(d) !== 'final';
 export function officeHonorific(d, a) {
@@ -197,6 +190,7 @@ function intentPage({ params, query }) {
 <div class="toolbar"><button class="btn primary" data-act="pdf">⬇ PDF / Εκτύπωση${only == null ? ' όλων' : ''}</button>${only == null ? '' : `<a class="btn" href="#/decrees/${d.id}/intent">Όλες οι προθέσεις</a>`}<a class="btn" href="#/decrees/${d.id}">Το Διάταγμα</a><a class="btn" href="#/decrees">Αρχείο Διαταγμάτων</a></div></div>
 <div class="noprint intent-list">${intentTable(xs, opts, d)}</div>
 <details class="card fold noprint" open><summary><b>📋 Καταγραφή: απάντηση · κατάθεση · υπόλοιπο</b> <small class="muted">— ίδια με τη σελίδα <a href="#/intents">ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ</a></small></summary>${trackTable(d)}</details>
+${only != null && intentMail(d, xs[only].a, only).to.length ? `<section class="card noprint intent-send"><h3>📤 Αποστολή της Πρόθεσης με email — με συνημμένο PDF «${esc(fileName(d, xs[only].a, xs[only].x))}»</h3><div class="mailsheet"></div></section>` : ''}
 <div class="print-area">${shown.map(paper).join('')}</div>`,
     mount(el) {
       el.querySelectorAll('input.intent-free').forEach((c) => c.addEventListener('change', async () => {
@@ -207,7 +201,13 @@ function intentPage({ params, query }) {
         await db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: είδος πρόθεσης`, (tx) => tx.update('decree_documents', d.id, { intent: JSON.stringify({ ...intentChoices(tx.get('decree_documents', d.id) || d), [s.dataset.i]: Number(s.value) }) }));
         toast('Αποθηκεύτηκε το είδος της πρόθεσης.'); go(`/decrees/${d.id}/intent`, query);
       }));
-      watchIntentSent(el, d);
+      // Μία Πρόθεση (?p=i): αποστολή από το info@ με το PDF της επιστολής συνημμένο· η αποστολή καταγράφεται (βήμα 2 της ροής)
+      if (only != null && el.querySelector('.mailsheet')) {
+        const { a, x } = xs[only], name = fileName(d, a, x);
+        mailSheet(el, { kind: 'official', pdfName: name, getMsg: () => intentMail(d, a, only),
+          onSent: () => db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: στάλθηκε Πρόθεση`, (tx) => setTrack(tx, d, only, { sent_at: today() })),
+          getPdf: async () => ({ blob: await (await import('../core/pdf.js')).paperPdf(el.querySelector('.print-area .paper'), { title: name }), name: name + '.pdf' }) });
+      }
       bind(el, {
         pdf: () => printPaper(only == null ? safeFileName(`${intentProtocol(d) ? intentProtocol(d) + ' - ' : ''}ΠΡΟΘΕΣΕΙΣ ΔΙΑΤΑΓΜΑΤΟΣ ${d.decree_no}-${d.decree_year}`) : fileName(d, xs[only].a, xs[only].x)),
         async saveRow(_, b) { await saveTrackRow(b.closest('tr')); go(`/decrees/${d.id}/intent`, query); },
@@ -223,7 +223,7 @@ function intentTable(xs, opts, d) {
     return [`<b>${esc(x.recipient)}</b>${a.email ? `<br><small>${esc(a.email)}</small>` : ''}`, esc(officeOf(d, a).nom),
       `<select class="intent-type" data-i="${i}">${opts(x.type)}</select>${chosen[i] ? '' : '<br><small class="muted">αυτόματα από την Επετηρίδα</small>'}`, T.fee ? (free ? `<s class="vwarn">${T.fee}€</s> <b>0€</b><br><small>επί τιμή από ΜΔ</small>` : `<b>${T.fee}€</b><br><small>${esc(T.rule)}</small>`) : '—',
       T.fee ? `<label class="chk"><input type="checkbox" class="intent-free" data-i="${i}"${free ? ' checked' : ''}> 0€ — επί τιμή</label>` : '—',
-      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${intentMail(d, a, i).to.length ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email')}</span>` : ''}`];
+      `<a class="btn small primary" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή: PDF / 📤 αποστολή με συνημμένο</a>`];
   })) + `<div class="toolbar"><button type="button" class="btn small" data-act="reset">↺ Αυτόματα είδη από την Επετηρίδα</button><small class="muted">Το «Είδος πρόθεσης» αποθηκεύεται στο Διάταγμα· κάθε αλλαγή του Διατάγματος (αξίωμα, Αδελφοί, έτος) αλλάζει αυτόματα και το κείμενο.</small></div>`;
 }
 

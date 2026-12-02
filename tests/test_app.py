@@ -5976,11 +5976,14 @@ def test_decree_pending_acceptance_band_and_intent_email_cc(app):
     assert app.page.inner_text('.paper .dec-pending') == 'ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ'
     h = app.page.evaluate("() => document.querySelector('.paper .dec-pending').getBoundingClientRect().height")  # περιστραμμένη ταινία 40 mm
     assert h > 100, h
-    href = app.page.get_attribute('.intent-panel a.btn.primary', 'href')
-    from urllib.parse import urlparse, parse_qs
-    q = parse_qs(urlparse(href).query)
-    assert q['to'] == ['g@example.com'] and q['cc'] == ['treasurer@example.com'], q
-    body = q['body'][0]
+    # «📤 Αποστολή Πρόθεσης με PDF» → σελίδα της Πρόθεσης του Αδελφού με email (Προς, Κοιν. Μ. Θησαυροφύλαξ) και συνημμένο το PDF της επιστολής
+    app.page.click('.intent-panel a:has-text("Αποστολή Πρόθεσης με PDF")')
+    app.page.wait_for_selector('.intent-send .mailsheet .ms-input[data-f=to]')
+    assert app.page.input_value('.mailsheet .ms-input[data-f=to]') == 'g@example.com' and app.page.input_value('.mailsheet .ms-input[data-f=cc]') == 'treasurer@example.com'
+    assert '20700 ΠΡΟΘΕΣΗ' in app.page.inner_text('.mailsheet .mchip.att') and app.page.locator('.mailsheet [data-ms=send]').count() == 1
+    body = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const m = await import('./modules/decree-intent.js'); const d = db.get('decree_documents', {did}); return m.intentMail(d, JSON.parse(d.appointments)[0], 0).body; }}")
+    app.go(f'/decrees/{did}')
+    app.page.wait_for_selector('.paper')
     assert 'Τράπεζα Δοκιμής' in body and 'GR00 0000 0000 0000 0000 0000 000' in body and 'ΣΥΛΛΟΓΟΣ ΔΟΚΙΜΗΣ' in body and '«Γεώργιος Νικολάου ΠρΑΜΔιάκονος»' in body, body
     # «✓ Αποδέχθηκε» → η ταινία γίνεται «ΕΚΚΡΕΜΕΙ ΕΞΟΦΛΗΣΗ»· «💶 Εξοφλήθηκε» (επιβεβαίωση Μ. Θησαυροφύλακα) → ΤΕΛΙΚΟ, χωρίς ταινία
     app.page.click('.intent-panel [data-act=intentYes]')

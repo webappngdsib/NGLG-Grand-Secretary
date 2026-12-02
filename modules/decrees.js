@@ -64,7 +64,7 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
     const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν\n${displayName(a)}`; // το όνομα σε νέα γραμμή, έντονο, στο κέντρο
     return { rules, body: ['ΗΜΕΙΣ', ...PREAMBLE(rules), '',
       'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', ...apps.map(who)]), '',
-      'τον τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', '', end].join('\n').trim() }; // μία κενή γραμμή παραπάνω, να μην ακουμπά το κόσμημα
+      'τον τίτλον του', (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', '', end].join('\n').trim() }; // μία κενή γραμμή παραπάνω, να μην ακουμπά το κόσμημα
   } else {
     out.push('ΔΙΟΡΙΖΟΜΕΝ', '');
     for (const a of apps) {
@@ -91,6 +91,9 @@ const protoPhrase = (d) => (d.protocol_seq ? ` και με αριθμ. πρωτ.
 const NAME_AFTER = /^((?:εις )?τον [^\n]*Αδελφόν\n)([^\n]+)$/gm, NAME_BULLET = /^(• )(?!τον )([^\n]+)$/gm, NAME_INLINE = /^((?:εις |• )τον [^\n]*?Αδελφόν )([^\n]+)$/gm;
 // Χωρίς κενή γραμμή ανάμεσα στο «… Κανονισμών,» και στο «περί …» (και στα ήδη αποθηκευμένα Διατάγματα)
 const tightPeri = (t) => String(t || '').replace(/(Γενικών Νόμων και Κανονισμών,)[ \t]*\n\s*\n(\s*περί )/, '$1\n$2');
+// ο τίτλος της απονομής (η γραμμή μετά το «τον τίτλον του»): έντονα, ένα μέγεθος μεγαλύτερο από το όνομα
+const TITLE_AFTER = /^((?:<[^>]+>|[ \t])*τον τίτλον του(?:<\/[^>]+>|[ \t])*\n)([^\n]+)$/gm;
+const markTitle = (text, wrap) => String(text || '').replace(TITLE_AFTER, (_, a, t) => a + wrap(t));
 const markNames = (text, wrap) => String(text || '').replace(NAME_AFTER, (_, a, n) => a + wrap(n)).replace(NAME_BULLET, (_, a, n) => a + wrap(n)).replace(NAME_INLINE, (_, a, n) => a + wrap(n));
 // Όνομα αρχείου: «20575 - ΔΙΑΤΑΓΜΑ 518 2026 ΕΥΘΥΜΙΟΣ ΤΣΙΓΚΑΣ ΠΡΩΤΟΣ ΜΕΓΑΣ ΕΠΟΠΤΗΣ» — Αδελφοί + Αξίωμα (Γενικό Διάταγμα: το «Περί»)
 const capsGr = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('el');
@@ -234,7 +237,7 @@ async function decreeDocxBlob(d) {
   const form = storedForm(d), layout = form.preamble, PT = 72 / 25.4, MARGIN_TOP = 1000 / 1440 * 25.4;
   const sections = section ? [[section.before], [section.text, width], [section.after]] : [[body]];
   const paragraphs = sections.flatMap(([text, narrow], i) => {
-    const formatted = isGeneralDecree(d) ? text : markNames(tightPeri(text), (n) => `[b][size=15]${n}[/size][/b]`);
+    const formatted = isGeneralDecree(d) ? text : markTitle(markNames(tightPeri(text), (n) => `[b][size=15]${n}[/size][/b]`), (t) => `[b][size=16]${t}[/size][/b]`);
     const indent = narrow ? (210 - 2 * (1250 / 1440 * 25.4) - narrow) / 2 : 0;
     if (layout && i === 0) {
       const intro = preambleSection(formatted), position = preambleLayout(layout);
@@ -281,7 +284,7 @@ export function decreePaper(d, opts = {}) {
   const L = opts.layout || layoutOf(decreeTemplate(decreeKey(d))), urls = opts.urls || {}, layers = pageLayers(L, urls), top = layoutTop(L, urls);
   const art = decreeArtwork(d, urls.formArtwork), body = artworkBody(d.body, art);
   const toHtml = (text) => general ? richHtml(text, { links: false }).replace(/^([Α-ΩΆ-Ώ][Α-ΩΆ-ΏΪΫ ’'΄-]{3,})$/gm, '<b>$1</b>')
-    : markNames(richHtml(tightPeri(text), { links: false }).replace(/^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ)$/gm, '<b>$1</b>'), (n) => `<span class="dec-name">${n}</span>`);
+    : markTitle(markNames(richHtml(tightPeri(text), { links: false }).replace(/^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ)$/gm, '<b>$1</b>'), (n) => `<span class="dec-name">${n}</span>`), (t) => `<span class="dec-titlename">${t}</span>`);
   const logo = storedForm(d).logo;
   const section = characterizationSection(d, body);
   const width = characterizationWidth(logo?.file || urls.lodgeLogo ? logo : null);
@@ -322,10 +325,10 @@ const officeStyle = (px, x, dy, w = 1) => `width:${Math.round(px * w)}px;height:
 // Κοσμήματα αξιωμάτων/τίτλων της εφαρμογής: μπαίνουν αυτόματα δίπλα στη γραμμή τους, όταν το πρότυπο δεν έχει δική του εικόνα αξιώματος
 export const JEWELS = [{ text: 'την Τάξιν του Μεγάλου Διδασκάλου', src: 'img/jewels/taxis-md-metallio.jpg', label: 'Κόσμημα Τάξεως Μεγάλου Διδασκάλου', size: 180 },
   // Πρώτος / Δεύτερος Μέγας Διάκονος — απονομή «Πρώην» και διορισμός εν ενεργεία: το κόσμημα του Διακόνου (περιστέρι με κλαδί ελαίας)
-  { text: 'τον [Ττ]ίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
+  { text: '(?:τον [Ττ]ίτλον του )?Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
   { text: '(?:ΠΡΩΤΟΝ|ΔΕΥΤΕΡΟΝ) ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150 },
   // Σεβάσμιος / Πρώην Σεβάσμιος Διδάσκαλος: το κόσμημα του Πρώην Σεβασμίου (γνώμων με το 47ο πρόβλημα του Ευκλείδη) — ΑΣΗΜΕΝΙΟ (κόσμημα Στοάς, όχι Μεγάλης Στοάς)
-  { text: 'τον [Ττ]ίτλον του (?:Πρώην )?Σεβασμίου Διδασκάλου', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Πρώην Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145, shift: 3 }, // w: πλατύτερο πλαίσιο (το κόσμημα είναι οριζόντιο)· x: λίγο αριστερότερα, να χωρά ολόκληρο
+  { text: '(?:τον [Ττ]ίτλον του )?(?:Πρώην )?Σεβασμίου Διδασκάλου', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Πρώην Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145, shift: 3 }, // w: πλατύτερο πλαίσιο (το κόσμημα είναι οριζόντιο)· x: λίγο αριστερότερα, να χωρά ολόκληρο
   { text: 'ΣΕΒΑΣΜΙΟΝ ΔΙΔΑΣΚΑΛΟΝ', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145 },
   // Όλα τα υπόλοιπα αξιώματα / τίτλοι «Πρώην …» με κόσμημα στον κατάλογο (modules/jewel-catalog.js — αντιστοίχιση από τον φάκελο Drive):
   // διορισμός → η γραμμή του αξιώματος σε αιτιατική (π.χ. ΜΕΓΑΝ ΞΙΦΟΦΟΡΟΝ)· απονομή → «τον Τίτλον του Πρώην Μεγάλου Ξιφοφόρου»
@@ -339,7 +342,7 @@ function catalogJewels() {
     out.push({ text, src: j.file, label: 'Κόσμημα ' + office, size: 120, ...extra });
   };
   // απονομή: το κόσμημα στο ύψος των δύο γραμμών του τίτλου («τον τίτλον του …» / «της Εθνικής Μεγάλης Στοάς …»), όχι πάνω στο όνομα
-  for (const [o, gen] of AWARD_OFFICES) add('τον [Ττ]ίτλον του ' + re(gen), o, { dy: 3, size: 110 });
+  for (const [o, gen] of AWARD_OFFICES) { add(re(gen), o, { size: 110 }); add('τον [Ττ]ίτλον του ' + re(gen), o, { dy: 3, size: 110 }); } // νέα μορφή (τίτλος σε δική του γραμμή) και παλαιά
   for (const [, o] of DEC_OFFICES) if (OFFICE_FORMS[o]) add(re(OFFICE_FORMS[o][0]), o);
   return out;
 }

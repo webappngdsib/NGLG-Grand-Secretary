@@ -833,3 +833,5 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .dec-steps li{border:1px solid #c9d2e3;border-radius:999px;padding:4px 10px;background:#fff;font-size:.92em}
 .dec-steps li.done{background:#e6f4ea;border-color:#7cb98b}.dec-steps li.cur{background:#fdecea;border-color:#d9534f;font-weight:600}
 .intent-mails{padding-left:18px}.intent-mails li{margin:6px 0}
+/* Τίτλος της απονομής («Πρώην Μεγάλου Ξιφοφόρου»): έντονα, ένα μέγεθος μεγαλύτερο από το ονοματεπώνυμο (20px) */
+.decbody .dec-titlename{display:inline-block;font-weight:700;font-size:22px;line-height:1.35;margin:1mm 0}

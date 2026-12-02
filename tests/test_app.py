@@ -5905,7 +5905,7 @@ def test_award_former_sword_bearer_jewel_offset_and_tables(app):
     app.page.wait_for_function("() => (document.querySelector('#dprev .decbody').style.marginTop || '') === '-8mm'")
     app.go(f'/decrees/{did}')
     app.page.wait_for_selector('.paper img.dec-jewel')
-    assert '26.45' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm της φόρμας + 3 mm (θέση κοσμήματος απονομής), αποθηκευμένο στο Διάταγμα
+    assert '37.79' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm της φόρμας, αποθηκευμένο στο Διάταγμα (κόσμημα δίπλα στη γραμμή του τίτλου)
     app.go('/decrees/new')
     app.page.click('summary:has-text("Προσφωνήσεις ανά βαθμό")')
     t = app.text('#dec-addresses')
@@ -5944,7 +5944,7 @@ def test_decree_body_honorific_and_period_only_for_active_officers(app):
       return { award, gs, sgy }; }""")
     for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν',
                  'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,',
-                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n\n\nΕγένετο']:
+                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\n\nτον τίτλον του\nΠρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n\n\nΕγένετο']:
         assert line in r['award'], (line, r['award'])
     assert 'ΑΠΟΝΕΜΕΙ' not in r['award'] and 'κάτωθι' not in r['award']
     assert 'Περίοδον' not in r['award']

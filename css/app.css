@@ -417,7 +417,7 @@ input[type=file]{max-width:100%;min-width:0}
 .dz-box.dz-office{outline-color:#15803d;background:rgba(21,128,61,.06)}
 .dz-box.dz-office .dz-tag{background:#15803d}.dz-box.dz-office .dz-h{background:#15803d}
 /* Όνομα του Αδελφού στο Διάταγμα: έντονα 20px, με αρκετό διάστιχο ώστε να μην ακουμπά τις διπλανές γραμμές */
-.decbody .dec-name{display:inline-block;font-weight:700;font-size:20px;line-height:1.35;margin:1mm 0}
+.decbody .dec-name{display:inline-block;font-weight:700;font-size:22px;line-height:1.35;margin:1mm 0}
 /* ΔΙΟΡΙΖΟΜΕΝ (εικόνα της πράξης): μέγεθος/θέση από τη Σχεδίαση σελίδας, πάντα στο κέντρο */
 .decbody .act-art{display:inline-block;position:relative;vertical-align:bottom}
 .decbody .act-art img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
@@ -821,8 +821,6 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .gl-quick-totals{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:7px 0 3px}
 .gl-quick-totals dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 
-/* Κοσμήματα αξιωμάτων: το λευκό φόντο των φωτογραφιών γίνεται διάφανο πάνω στο χαρτί */
-.decbody img.dec-jewel{mix-blend-mode:multiply}
 /* «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ»: κόκκινη διάφανη διαγώνια ταινία πλάτους 4 εκ. με λευκά γράμματα πάνω στο Διάταγμα */
 .paper.decree{overflow:hidden}
 .paper .dec-pending{position:absolute;left:50%;top:50%;width:160%;height:40mm;transform:translate(-50%,-50%) rotate(-35deg);background:rgba(200,16,32,.45);display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -833,5 +831,5 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .dec-steps li{border:1px solid #c9d2e3;border-radius:999px;padding:4px 10px;background:#fff;font-size:.92em}
 .dec-steps li.done{background:#e6f4ea;border-color:#7cb98b}.dec-steps li.cur{background:#fdecea;border-color:#d9534f;font-weight:600}
 .intent-mails{padding-left:18px}.intent-mails li{margin:6px 0}
-/* Τίτλος της απονομής («Πρώην Μεγάλου Ξιφοφόρου»): έντονα, ένα μέγεθος μεγαλύτερο από το ονοματεπώνυμο (20px) */
+/* Τίτλος της απονομής («Πρώην Μεγάλου Ξιφοφόρου»): έντονα, ίδιο μέγεθος με το ονοματεπώνυμο (22px) */
 .decbody .dec-titlename{display:inline-block;font-weight:700;font-size:22px;line-height:1.35;margin:1mm 0}

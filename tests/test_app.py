@@ -2806,7 +2806,7 @@ def test_decree_design_header_builder_and_office_image(app):
     st = app.page.evaluate("""() => { const p = document.querySelector('#dzp .paper').getBoundingClientRect(), mm = p.width / 210, g = (s) => document.querySelector('#dzp ' + s).getBoundingClientRect(),
       n = getComputedStyle(document.querySelector('#dzp .dec-name')); return { name: document.querySelector('#dzp .dec-name').textContent, w: n.fontWeight, fs: n.fontSize,
       gap: (g('.hmeis img').top - g('.dec-no').bottom) / mm, no: document.querySelector('#dzp .dec-no').textContent, dio: g('.diorizomen img').width / g('.diorizomen img').height }; }""")
-    assert st['name'] == 'Ιωάννην Παπαδόπουλον' and st['w'] == '700' and st['fs'] == '20px' and st['gap'] > 1.5 and ', ημερ. ' in st['no'] and 1.8 < st['dio'] < 2.6, st
+    assert st['name'] == 'Ιωάννην Παπαδόπουλον' and st['w'] == '700' and st['fs'] == '22px' and st['gap'] > 1.5 and ', ημερ. ' in st['no'] and 1.8 < st['dio'] < 2.6, st
     head = app.text('#dzp .head-custom')
     assert 'ΚΕΦΑΛΙΔΑ ΔΟΚΙΜΗΣ' in head and 'Γραμμή χρυσή' in head
     b = app.page.evaluate("""() => { const p = document.querySelector('#dzp .paper').getBoundingClientRect(), mm = p.width / 210,
@@ -3201,12 +3201,12 @@ def test_taxis_md_decree_shows_jewel_automatically(app):
     add_member(app)
     app.go('/decrees/new?kind=decree-service')
     app.pick('.registry-search', 'Παπαδ')
-    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/taxis-md-metallio.jpg"]')
+    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/taxis-md-metallio.png"]')
     app.click('Έκδοση Διατάγματος')
     app.page.wait_for_url('**/#/decrees/*')
     app.page.wait_for_selector('.paper img.dec-jewel')
     assert app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').naturalWidth > 0")
-    assert app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.width") == '180px'  # διπλάσιο
+    assert app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.width") == '150px'  # προεπιλεγμένο μέγεθος κοσμήματος
     assert app.page.evaluate("() => !!document.querySelector('.paper .evarest img[src=\"img/evarestoumetha.png\"]')")
     t = app.text('.paper')
     assert 'στον Αδελφόν:' in t and 'κάτωθι' not in t and 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ' not in t, t
@@ -4864,24 +4864,24 @@ def test_award_former_deacon_shows_dove_jewel(app):
     app.pick('.registry-search', 'Παπαδ')
     for office in ['Πρώτος Μέγας Διάκονος', 'Δεύτερος Μέγας Διάκονος']:
         app.page.select_option('#dOffice', office)
-        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.jpg"]')
+        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.png"]')
         # η φράση «τον Τίτλον του Πρώην … Μεγάλου Διακόνου» 4 χαρακτήρες αριστερά, ώστε το περιστέρι να μην κρύβει το τέλος της
         assert app.page.evaluate("() => document.querySelector('#dprev .dec-office').style.left") == '-4ch'
         gap = app.page.evaluate("() => { const t = document.querySelector('#dprev .dec-office').getBoundingClientRect(), i = document.querySelector('#dprev img.dec-jewel').getBoundingClientRect(); return [Math.round(t.right), Math.round(i.left)]; }")
         assert gap[0] <= gap[1], gap  # το κείμενο τελειώνει πριν από το περιστέρι
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.page.wait_for_timeout(400)
-    assert app.page.locator('#dprev img[src="img/jewels/diakonos-peristeri.jpg"]').count() == 0
+    assert app.page.locator('#dprev img[src="img/jewels/diakonos-peristeri.png"]').count() == 0
     # και στον διορισμό εν ενεργεία Πρώτου / Δευτέρου Μεγάλου Διακόνου (στο live preview)
     app.page.select_option('#dAction', 'appoint')
     app.page.select_option('#dTemplate', 'decree-appoint')
     for office in ['Πρώτος Μέγας Διάκονος', 'Δεύτερος Μέγας Διάκονος']:
         app.page.select_option('#dOffice', office)
-        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.jpg"]')
+        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.png"]')
         assert 'ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ' in app.page.inner_text('#dprev .dec-office')
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.page.wait_for_timeout(400)
-    assert app.page.locator('#dprev img[src="img/jewels/diakonos-peristeri.jpg"]').count() == 0
+    assert app.page.locator('#dprev img[src="img/jewels/diakonos-peristeri.png"]').count() == 0
 
 
 def test_award_former_worshipful_master(app):
@@ -4896,7 +4896,7 @@ def test_award_former_worshipful_master(app):
     app.page.select_option('#dOffice', 'Σεβάσμιος Διδάσκαλος')
     app.page.wait_for_function("document.querySelector('#dprev') && document.querySelector('#dprev').innerText.includes('Πρώην Σεβασμίου Διδασκάλου')")
     # το κόσμημα του Πρώην Σεβασμίου δίπλα στον τίτλο, χωρίς να κρύβει το κείμενο
-    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/sevasmios-proin-asimi.jpg"]')
+    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/sevasmios-proin-asimi.png"]')
     assert app.page.evaluate("() => document.querySelector('#dprev img.dec-jewel').naturalWidth") > 0
     gap = app.page.evaluate("() => { const t = document.querySelector('#dprev .dec-office').getBoundingClientRect(), i = document.querySelector('#dprev img.dec-jewel').getBoundingClientRect(); return [Math.round(t.right), Math.round(i.left)]; }")
     assert gap[0] <= gap[1], gap
@@ -4905,7 +4905,7 @@ def test_award_former_worshipful_master(app):
     assert wh[0] > 1.15 and wh[1] >= 0, wh
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.page.wait_for_timeout(400)
-    assert app.page.locator('#dprev img[src="img/jewels/sevasmios-proin-asimi.jpg"]').count() == 0
+    assert app.page.locator('#dprev img[src="img/jewels/sevasmios-proin-asimi.png"]').count() == 0
 
 
 def test_member_page_sets_epeteirida_honorific_everywhere(app):
@@ -4990,14 +4990,14 @@ def test_deacon_dove_wins_over_template_office_image(app):
     app.page.select_option('#dTemplate', 'decree-appoint')
     app.pick('.registry-search', 'Παπαδ')
     app.page.select_option('#dOffice', 'Πρώτος Μέγας Διάκονος')
-    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.jpg"]')
+    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.png"]')
     assert app.page.locator('#dprev img.dec-office-img').count() == 1  # μόνο το κόσμημα, όχι και η εικόνα του προτύπου
     app.page.select_option('#dOffice', 'Αντικαταστάτης Μέγας Διδάσκαλος')  # αξίωμα χωρίς κόσμημα στον κατάλογο
     app.page.wait_for_function("!document.querySelector('#dprev img.dec-jewel') && !!document.querySelector('#dprev img.dec-office-img[data-dfile]')")
     # εκδομένο Διάταγμα με μορφοποιημένη γραμμή αξιώματος
     html = app.page.evaluate("""async () => { const m = await import('./modules/decrees.js');
       return m.officeImage('ως\\n<b>ΔΕΥΤΕΡΟΝ ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ</b> \\nτον Αδελφόν', {}, {}); }""")
-    assert 'diakonos-peristeri.jpg' in html and '<span class="dec-office">ΔΕΥΤΕΡΟΝ ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ</span>' in html, html
+    assert 'diakonos-peristeri.png' in html and '<span class="dec-office">ΔΕΥΤΕΡΟΝ ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ</span>' in html, html
 
 
 def test_all_mail_from_info(app):
@@ -5887,16 +5887,17 @@ def test_award_former_sword_bearer_jewel_offset_and_tables(app):
     app.page.select_option('#dTemplate', 'decree-provincial')
     app.pick('.registry-search', 'Παπαδ')
     app.page.select_option('#dOffice', 'Μέγας Ξιφοφόρος')
-    sel = '#dprev img.dec-jewel[src="img/jewels/grand-sword-bearer.jpg"]'
+    sel = '#dprev img.dec-jewel[src="img/jewels/grand-sword-bearer.png"]'
     app.page.wait_for_selector(sel)
     assert 'Πρώην Μεγάλου Ξιφοφόρου' in app.page.inner_text('#dprev .dec-office')
     y0 = app.page.evaluate(f"() => document.querySelector('{sel}').getBoundingClientRect().top")
-    app.page.fill('[name=jewel_dy]', '-10')
+    assert app.page.input_value('[name=jewel_dy]') == '-16' and app.page.input_value('[name=jewel_size]') == '150'  # προεπιλογές
+    app.page.fill('[name=jewel_dy]', '-40')
     app.page.wait_for_function(f"() => document.querySelector('{sel}') && document.querySelector('{sel}').getBoundingClientRect().top < {y0} - 20")
     app.page.select_option('.dec-person .hon', 'Σεβ. Αδ.')
     app.click('Έκδοση Διατάγματος')
     app.page.wait_for_url('**/#/decrees/*')
-    app.page.wait_for_selector('.paper img.dec-jewel[src="img/jewels/grand-sword-bearer.jpg"]')
+    app.page.wait_for_selector('.paper img.dec-jewel[src="img/jewels/grand-sword-bearer.png"]')
     app.page.wait_for_function("() => /#\\/decrees\\/\\d+$/.test(location.hash)")
     did = app.page.url.split('/')[-1]
     app.go(f'/decrees/{did}/edit')
@@ -5905,7 +5906,7 @@ def test_award_former_sword_bearer_jewel_offset_and_tables(app):
     app.page.wait_for_function("() => (document.querySelector('#dprev .decbody').style.marginTop || '') === '-8mm'")
     app.go(f'/decrees/{did}')
     app.page.wait_for_selector('.paper img.dec-jewel')
-    assert '37.79' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm της φόρμας, αποθηκευμένο στο Διάταγμα (κόσμημα δίπλα στη γραμμή του τίτλου)
+    assert '151.18' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm της φόρμας, αποθηκευμένο στο Διάταγμα (κόσμημα δίπλα στη γραμμή του τίτλου)
     app.go('/decrees/new')
     app.page.click('summary:has-text("Προσφωνήσεις ανά βαθμό")')
     t = app.text('#dec-addresses')

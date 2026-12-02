@@ -57,7 +57,8 @@ ${rows.map((r) => `<tr data-d="${d.id}" data-i="${r.i}"${r.free ? ' class="free"
 <td data-label="Υπόλοιπο">${r.remainder ? `<b class="vwarn">${money(r.remainder)}</b>` : '<span class="vok">✓ 0€</span>'}</td>
 <td data-label="Πότε κατέθεσε"><input data-k="paid_at" type="date" value="${esc(r.paid_at)}"></td><td data-label="Κινητό"><input data-k="mobile" type="tel" value="${esc(r.mobile)}" style="width:120px"></td>
 <td data-label="Email"><input data-k="email" type="email" value="${esc(r.email)}"></td><td data-label="Επί τιμή ΜΔ"><label class="chk"><input data-k="free" type="checkbox"${r.free ? ' checked' : ''}> 0€</label></td>
-<td><button type="button" class="btn small primary" data-act="saveRow">💾</button></td></tr>`).join('')}</table></div>`;
+<td><button type="button" class="btn small primary" data-act="saveRow">💾</button>
+<a class="btn small" href="#/decrees/${d.id}/intent?p=${r.i}" title="Η επιστολή Πρόθεσης με συνημμένο PDF — αποστολή από info@">📤 Email Πρόθεσης</a>${r.sent_at ? `<br><small class="vok">✓ στάλθηκε ${esc(fmtDate(r.sent_at))}</small>` : '<br><small class="vwarn">δεν έχει σταλεί</small>'}</td></tr>`).join('')}</table></div>`;
 }
 const rowValues = (tr) => Object.fromEntries([...tr.querySelectorAll('[data-k]')].map((i) => [i.dataset.k, i.type === 'checkbox' ? i.checked : i.dataset.k === 'paid' ? Number(String(i.value).replace(',', '.')) || 0 : S(i.value)]));
 // Αποθήκευση γραμμής (και από τη σελίδα «Πρόθεση» του Διατάγματος)

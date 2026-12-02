@@ -370,6 +370,13 @@ export function officeImage(html, L, urls = {}, adj = {}) {
 db.migrate('decrees-final-legacy-2026-12', (tx) => {
   for (const d of tx.all('decree_documents')) if (!d.final_at) tx.update('decree_documents', d.id, { final_at: d.sent_at || d.decree_date || today() });
 });
+// Εφάπαξ διόρθωση: Διάταγμα που δεν είναι ΤΕΛΙΚΟ δεν μπορεί να έχει «✓ Στάλθηκε email» (π.χ. 523/2026)
+db.migrate('decree-sent-before-final-2026-12', (tx) => {
+  for (const d of tx.all('decree_documents')) {
+    let open = false; try { open = !!d.sent_at && !d.final_at && decreeStage(d) !== 'final'; } catch { open = false; }
+    if (open) tx.update('decree_documents', d.id, { sent_at: '' });
+  }
+});
 db.migrate('decrees-to-epeteirida-all-2026-11', (tx) => {
   const ds = tx.all('decree_documents').filter((d) => !isGeneralDecree(d) && !syncInfo(d))
     .sort((a, b) => (Number(a.decree_year) || 0) - (Number(b.decree_year) || 0) || (Number(a.decree_no) || 0) - (Number(b.decree_no) || 0));
@@ -1019,8 +1026,18 @@ function freeBox(d) {
   return `<label class="chk free-box" title="Επί τιμή από τον Μέγα Διδάσκαλο: μηδενική χρέωση (0€) στην Πρόθεση"><input type="checkbox" data-free="${d.id}"${f && f === n ? ' checked' : ''}> 0€ επί τιμή ΜΔ${f && f < n ? ` (${f}/${n})` : ''}</label>`;
 }
 // Αποστολή email του Διατάγματος: ημερομηνία στο πεδίο sent_at (από «📤 Αποστολή τώρα» ή «✓ Σημείωση ως σταλμένο»)
-async function markDecreeSent(d) { await db.save(`Διάταγμα ${decreeNo(d)}: στάλθηκε με email`, (tx) => { tx.update('decree_documents', d.id, { sent_at: today() }); }); }
-export const sentBadge = (d) => (d.sent_at ? `<span class="vok">✓ Στάλθηκε email ${esc(fmtDate(d.sent_at))}</span>` : '<span class="vwarn">✉ Δεν έχει σταλεί email</span>');
+async function markDecreeSent(d) {
+  if (decreeStage(db.get('decree_documents', d.id) || d) !== 'final') throw new Error('Το Διάταγμα δεν είναι ακόμη ΤΕΛΙΚΟ (εκκρεμεί αποδοχή ή εξόφληση) — δεν σημειώνεται ως σταλμένο.'); await db.save(`Διάταγμα ${decreeNo(d)}: στάλθηκε με email`, (tx) => { tx.update('decree_documents', d.id, { sent_at: today() }); }); }
+// Κατάσταση email στο Αρχείο / στη σελίδα: πριν από το ΤΕΛΙΚΟ το Διάταγμα δεν στέλνεται — φαίνεται η πορεία της Πρόθεσης
+export function sentBadge(d) {
+  const stage = decreeStage(d);
+  if (stage !== 'final') {
+    const rows = intentRows(d), sent = rows.filter((r) => r.sent_at).length;
+    return `<span class="vwarn">${STAGE_BAND[stage]}</span><br><small>${sent ? `📨 Πρόθεση στάλθηκε (${sent}/${rows.length}) ${esc(fmtDate(sortBy(rows.filter((r) => r.sent_at), 'sent_at').pop().sent_at))}` : '📨 Η Πρόθεση δεν έχει σταλεί'} · το Διάταγμα στέλνεται όταν γίνει ΤΕΛΙΚΟ</small>`;
+  }
+  return sentBadgeFinal(d);
+}
+const sentBadgeFinal = (d) => (d.sent_at ? `<span class="vok">✓ Στάλθηκε email ${esc(fmtDate(d.sent_at))}</span>` : '<span class="vwarn">✉ Δεν έχει σταλεί email</span>');
 // 📨 Αποστολή του ειδικού email της Πρόθεσης (διορισμός / απονομή / ΤΜΔ) από τη σελίδα του Διατάγματος, με Κοιν. τις Ρυθμίσεις «intent_cc»
 function intentPanel(d) {
   if (isGeneralDecree(d) || !apps(d).length) return '';
@@ -1048,7 +1065,7 @@ function viewDecree({ params }) {
   return {
     title: d.subject,
     html: `${intentPanel(d)}<section class="card send-panel noprint"><h3>${esc(decreeTemplate(decreeKey(d)).name || d.template_key)} — Αποστολή & Αποθήκευση</h3>${senderBanner('official')}
-<p class="noprint decree-sent">${sentBadge(d)}${d.sent_at ? ' <button class="btn small" data-act="unsent">↺ Αναίρεση «Στάλθηκε»</button>' : ' <button class="btn small" data-act="markSent" title="Για email που στάλθηκε εκτός εφαρμογής (π.χ. «Άνοιγμα στο Gmail»)">✓ Σημείωση ως σταλμένο</button>'}</p><div class="mailsheet"></div>
+${decreeStage(d) !== 'final' ? `<p class="noprint decree-sent">${sentBadge(d)}</p><div class="card warn">🔒 Η αποστολή του Διατάγματος με email ενεργοποιείται όταν γίνει <b>ΤΕΛΙΚΟ</b> (αποδοχή και εξόφληση — βλ. «📨 Πορεία Διατάγματος» παραπάνω). Τώρα στέλνεται μόνο η <a href="#/decrees/${d.id}/intent">Πρόθεση</a>.</div>` : `<p class="noprint decree-sent">${sentBadgeFinal(d)}${d.sent_at ? ' <button class="btn small" data-act="unsent">↺ Αναίρεση «Στάλθηκε»</button>' : ' <button class="btn small" data-act="markSent" title="Για email που στάλθηκε εκτός εφαρμογής (π.χ. «Άνοιγμα στο Gmail»)">✓ Σημείωση ως σταλμένο</button>'}</p><div class="mailsheet"></div>`}
 <div class="toolbar"><button class="btn primary" data-act="pdf">⬇ PDF / Εκτύπωση</button>
 <a class="btn" target="_blank" rel="noopener" href="${wa}">WhatsApp μήνυμα</a>${d.status === 'ready' ? '' : '<button class="btn primary" data-act="ready">✅ Έτοιμο: απόδοση αρ. πρωτοκόλλου</button>'}</div>
 <p class="send-help">Αρ. Πρωτ.: <b>${esc(d.protocol_no || 'δεν έχει δοθεί')}</b>${d.protocol_seq ? ' <button class="btn small" data-act="protocol">✏ Αλλαγή αρ. πρωτοκόλλου</button>' : ' <button class="btn small" data-act="addproto">➕ Αρ. πρωτοκόλλου</button>'} · Κοινοποίηση: ${esc(db.setting('decree_cc'))} (αλλαγή στις Ρυθμίσεις).</p>${driveBox(d, fileName(d))}
@@ -1057,7 +1074,7 @@ function viewDecree({ params }) {
 <button class="btn danger" data-act="del">Διαγραφή</button></div>${syncCard(d)}<div class="print-area">${decreePaper(d)}</div>`,
     mount(el) {
       // Αποστολή email με το PDF του Διατάγματος: μετά την αποστολή σημειώνεται «✓ Στάλθηκε» (φαίνεται και στο Αρχείο Διαταγμάτων)
-      mailSheet(el, { kind: 'official', pdfName: fileName(d), onSent: () => markDecreeSent(d),
+      if (el.querySelector('.send-panel .mailsheet')) mailSheet(el, { kind: 'official', pdfName: fileName(d), onSent: () => markDecreeSent(d),
         getMsg: () => ({ to: to.join(', '), cc: db.setting('decree_cc'), bcc: '', subject: d.subject, body: d.body }),
         getPdf: async () => ({ blob: await (await import('../core/pdf.js')).paperPdf(el.querySelector('.print-area .paper'), { title: fileName(d) }), name: fileName(d) + '.pdf' }) });
       bind(el, {
@@ -1423,8 +1440,8 @@ function archive({ query }) {
     html: `<div class="hero"><div><h1>Αρχείο Διαταγμάτων</h1><p class="muted">Ανεξάρτητο από το Αρχείο Επιστολών.</p></div><div class="toolbar"><a class="btn primary" href="#/decrees/new">+ Νέο Διάταγμα</a>${protocolGreenBtn()}</div></div>${notice(query.msg)}
 <form class="filters" id="flt"><input name="q" value="${esc(query.q || '')}" placeholder="Αριθμός, περί, όνομα" autofocus><input type="date" name="from" value="${esc(query.from || '')}"><input type="date" name="to" value="${esc(query.to || '')}"><button>Αναζήτηση</button></form>
 ${pend.length ? `<div class="card sync-card warn"><b>⚠ ${pend.length} Διατάγματα δεν έχουν περάσει στην Επετηρίδα και στο Μητρώο:</b> ${pend.map((d) => `<a href="#/decrees/${d.id}">${esc(decreeNo(d))}</a>`).join(', ')} — ανοίξτε το καθένα και πατήστε «🔄 Ενημέρωση Επετηρίδας & Μητρώου».</div>` : ''}
-${table(['Αρ. Διατάγματος', 'Αρ. Πρωτ.', 'Ημερομηνία', 'Περί', 'Αδελφοί', 'Email', 'Ενέργειες'], xs.slice(0, 500).map((d) => [`<span class="official-number">${esc(decreeNo(d))}</span>${syncInfo(d) ? '<br><small class="vok" title="Η Επετηρίδα και το Μητρώο ενημερώθηκαν">✓ Επετηρίδα</small>' : pendIds.has(d.id) ? '<br><small class="vwarn">⚠ Επετηρίδα</small>' : ''}`, d.protocol_seq ? `<span class="official-number">${esc(String(d.protocol_seq))}</span>` : `<button type="button" class="btn small" data-act="addproto" data-id="${d.id}">➕ Αρ. πρωτοκόλλου</button>`, esc(fmtDate(d.decree_date)), esc(d.matter), esc(d.recipient_name), sentBadge(d) + (d.sent_at ? '' : ` <button type="button" class="btn small" data-act="markSent" data-id="${d.id}" title="Για email που στάλθηκε εκτός εφαρμογής">✓ Στάλθηκε</button>`),
-  `<a href="#/decrees/${d.id}">Άνοιγμα</a> · ${!isGeneralDecree(d) && apps(d).length ? `<a class="btn small intent-link" href="#/decrees/${d.id}/intent" title="Πρόθεση Διορισμού – Απονομής: μία επιστολή για κάθε Αδελφό του Διατάγματος">📨 Πρόθεση${d.protocol_seq ? ` <span class="official-number">${esc(String(d.protocol_seq))}</span>` : ''}</a> ${freeBox(d)} · ` : ''}${apps(d).length === 1 && !isGeneralDecree(d) ? `<a class="btn small" href="#/decrees/${d.id}/dress" title="Η ενδυμασία του τίτλου / αξιώματος του Διατάγματος">👔 Ενδυμασία</a> · ` : ''}<a href="#/decrees/${d.id}/edit">Επεξεργασία</a> · <a href="#/decrees/new?copy_from=${d.id}">Νέο πάνω σε αυτό</a> <button type="button" class="btn small danger" data-act="del" data-id="${d.id}">🗑 Διαγραφή</button>`]), 'Δεν βρέθηκαν Διατάγματα.')}`,
+${table(['Αρ. Διατάγματος', 'Αρ. Πρωτ.', 'Ημερομηνία', 'Περί', 'Αδελφοί', 'Email', 'Ενέργειες'], xs.slice(0, 500).map((d) => [`<span class="official-number">${esc(decreeNo(d))}</span>${syncInfo(d) ? '<br><small class="vok" title="Η Επετηρίδα και το Μητρώο ενημερώθηκαν">✓ Επετηρίδα</small>' : pendIds.has(d.id) ? '<br><small class="vwarn">⚠ Επετηρίδα</small>' : ''}`, d.protocol_seq ? `<span class="official-number">${esc(String(d.protocol_seq))}</span>` : `<button type="button" class="btn small" data-act="addproto" data-id="${d.id}">➕ Αρ. πρωτοκόλλου</button>`, esc(fmtDate(d.decree_date)), esc(d.matter), esc(d.recipient_name), sentBadge(d) + (d.sent_at || decreeStage(d) !== 'final' ? '' : ` <button type="button" class="btn small" data-act="markSent" data-id="${d.id}" title="Για email που στάλθηκε εκτός εφαρμογής">✓ Στάλθηκε</button>`),
+  `<a href="#/decrees/${d.id}">Άνοιγμα</a> · ${!isGeneralDecree(d) && apps(d).length ? `<a class="btn small primary" href="#/decrees/${d.id}/intent${apps(d).length === 1 ? '?p=0' : ''}" title="Η επιστολή Πρόθεσης με συνημμένο PDF — αποστολή από info@">📤 Email Πρόθεσης</a> <a class="btn small intent-link" href="#/decrees/${d.id}/intent" title="Πρόθεση Διορισμού – Απονομής: μία επιστολή για κάθε Αδελφό του Διατάγματος">📨 Πρόθεση${d.protocol_seq ? ` <span class="official-number">${esc(String(d.protocol_seq))}</span>` : ''}</a> ${freeBox(d)} · ` : ''}${apps(d).length === 1 && !isGeneralDecree(d) ? `<a class="btn small" href="#/decrees/${d.id}/dress" title="Η ενδυμασία του τίτλου / αξιώματος του Διατάγματος">👔 Ενδυμασία</a> · ` : ''}<a href="#/decrees/${d.id}/edit">Επεξεργασία</a> · <a href="#/decrees/new?copy_from=${d.id}">Νέο πάνω σε αυτό</a> <button type="button" class="btn small danger" data-act="del" data-id="${d.id}">🗑 Διαγραφή</button>`]), 'Δεν βρέθηκαν Διατάγματα.')}`,
     mount(el) {
       onSubmit(el.querySelector('#flt'), (q) => go('/decrees', q));
       el.querySelectorAll('input[data-free]').forEach((c) => c.addEventListener('change', async () => {

@@ -6033,3 +6033,27 @@ def test_email_header_emblem_for_info_sender(app):
       const ok = await new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); i.src = 'img/email_emblem.png'; });
       return [g.emailEmblem('info@nglgreece.gr'), g.emailEmblem('Μεγάλη Γραμματεία <info@nglgreece.gr>'), g.emailEmblem('other@example.com'), ok]; }""")
     assert r == ['img/email_emblem.png', 'img/email_emblem.png', 'img/header_emblem.png', True], r
+
+
+def test_decree_not_sent_before_final_and_archive_status(app):
+    # Πριν από το ΤΕΛΙΚΟ: χωρίς αποστολή/«Στάλθηκε» του Διατάγματος· το Αρχείο δείχνει την πορεία της Πρόθεσης
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => {
+        tx.insert('decree_documents', { decree_no: 970, decree_year: 2026, decree_date: '2026-12-03', protocol_seq: 20800, protocol_no: '20800', matter: 'Διορισμού', body: 'ΔΙΟΡΙΖΟΜΕΝ', template_key: 'decree-appoint', sent_at: '2026-12-03',
+          rules: JSON.stringify({ action: 'appoint', decree_office: 'Μέγας Γραμματεύς' }), appointments: JSON.stringify([{ first_name: 'Αντώνιος', last_name: 'Δοκιμής', email: 'a@example.com', office: 'Μέγας Γραμματεύς' }]) }); }); }""")
+    did = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.all('decree_documents').find((d) => d.decree_no === 970).id; }")
+    app.go('/decrees')
+    row = app.page.locator('tr', has_text='970/2026')
+    t = row.inner_text()
+    assert 'ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ' in t and 'Η Πρόθεση δεν έχει σταλεί' in t and 'Στάλθηκε email' not in t, t
+    assert row.locator('[data-act=markSent]').count() == 0
+    app.go(f'/decrees/{did}')
+    app.page.wait_for_selector('.paper')
+    assert app.page.locator('.send-panel .mailsheet').count() == 0 and 'ενεργοποιείται όταν γίνει' in app.text('.send-panel')
+    # Κουμπί «📤 Email Πρόθεσης» στο Αρχείο Διαταγμάτων και στην ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ → η Πρόθεση με την αποστολή (PDF)
+    app.go('/decrees')
+    app.page.locator('tr', has_text='970/2026').locator('a:has-text("📤 Email Πρόθεσης")').click()
+    app.page.wait_for_selector('.intent-send .mailsheet')
+    app.go('/intents')
+    app.page.wait_for_selector('.intent-track')
+    assert app.page.locator('.intent-track a:has-text("📤 Email Πρόθεσης")').count() >= 1 and 'δεν έχει σταλεί' in app.text('.intent-track')

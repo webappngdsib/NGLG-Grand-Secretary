@@ -290,11 +290,11 @@ export function decreePaper(d, opts = {}) {
       : w === 'ΔΙΟΡΙΖΟΜΕΝ' ? diorHtml(L, urls) : `<span class="${a.cls}" role="img" aria-label="${w}"><img src="${a.img}" alt=""></span>`), bodyHtml);
   const logoSrc = urls.lodgeLogo ? ` src="${esc(urls.lodgeLogo)}"` : logo?.file ? ` data-dfile="${esc(logo.file)}"` : '';
   const logoHtml = logo && logoSrc ? `<img class="decree-lodge-logo" alt="Λογότυπο Στοάς" draggable="false"${logoSrc} style="left:${+logo.x}mm;top:${+logo.y}mm;width:${+logo.w}mm">` : '';
-  const { jewelDy, jewelSize } = storedForm(d);
+  const { jewelDy, jewelSize, bodyDy } = storedForm(d);
   const withOffice = officeImage(hmeisHtml, L, urls, { dy: jewelDy, size: jewelSize });
   return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead()}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
 <div class="dec-no official-number">${action === 'service_award' ? 'υπ’ αριθ. ' : 'υπ’ αριθμ. '}${esc(decreeNo(d))}, ημερ. ${esc(fmtDate(d.decree_date))}${esc(protoPhrase(d))}</div>
-<div class="decbody">${withOffice}</div>
+<div class="decbody"${+bodyDy ? ` style="margin-top:${+bodyDy}mm"` : ''}>${withOffice}</div>
 <div class="decsig"><div><div class="t">${SECRETARY_TITLE}</div><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><b>Δημήτριος Σκιαδόπουλος</b></div>
 <div><img class="seal-img" src="${IMG.seal}" alt=""></div><div><div class="t">Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</div><img class="signature-img" src="${IMG.grandMaster}" alt=""><div class="signature-line"></div><b>Ιωάννης Μπενετάτος</b></div></div></article>`;
 }
@@ -307,8 +307,8 @@ const officeStyle = (px, x, dy, w = 1) => `width:${Math.round(px * w)}px;height:
 // Κοσμήματα αξιωμάτων/τίτλων της εφαρμογής: μπαίνουν αυτόματα δίπλα στη γραμμή τους, όταν το πρότυπο δεν έχει δική του εικόνα αξιώματος
 export const JEWELS = [{ text: 'την Τάξιν του Μεγάλου Διδασκάλου', src: 'img/jewels/taxis-md-metallio.jpg', label: 'Κόσμημα Τάξεως Μεγάλου Διδασκάλου', size: 180 },
   // Πρώτος / Δεύτερος Μέγας Διάκονος — απονομή «Πρώην» και διορισμός εν ενεργεία: το κόσμημα του Διακόνου (περιστέρι με κλαδί ελαίας)
-  { text: 'τον Τίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/grand-deacon.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
-  { text: '(?:ΠΡΩΤΟΝ|ΔΕΥΤΕΡΟΝ) ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ', src: 'img/jewels/grand-deacon.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150 },
+  { text: 'τον Τίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
+  { text: '(?:ΠΡΩΤΟΝ|ΔΕΥΤΕΡΟΝ) ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150 },
   // Σεβάσμιος / Πρώην Σεβάσμιος Διδάσκαλος: το κόσμημα του Πρώην Σεβασμίου (γνώμων με το 47ο πρόβλημα του Ευκλείδη) — ΑΣΗΜΕΝΙΟ (κόσμημα Στοάς, όχι Μεγάλης Στοάς)
   { text: 'τον Τίτλον του (?:Πρώην )?Σεβασμίου Διδασκάλου', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Πρώην Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145, shift: 3 }, // w: πλατύτερο πλαίσιο (το κόσμημα είναι οριζόντιο)· x: λίγο αριστερότερα, να χωρά ολόκληρο
   { text: 'ΣΕΒΑΣΜΙΟΝ ΔΙΔΑΣΚΑΛΟΝ', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145 },
@@ -716,7 +716,8 @@ ${choices.map((t) => { const k = t.formKey || templateKey(t); return `<option va
   `<div data-art-field="${k}"><label>Εικόνα «${a.label}»<input type="file" data-decree-art="${k}" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn small" hidden>Αφαίρεση εικόνας «${a.label}»</button></div>`).join('')}
 <label>Πλάτος «ΗΜΕΙΣ» (mm)<input name="hmeis_width" type="number" min="5" max="175" step="any" placeholder="Προεπιλογή" value="${esc(storedForm(d).hmeisWidth ?? '')}"></label>
 <label>Κατακόρυφη μετατόπιση «ΗΜΕΙΣ» (mm)<input name="hmeis_offset" type="number" step="any" value="${esc(storedForm(d).hmeisOffset ?? 0)}"><small class="muted">Θετική τιμή προς τα κάτω, αρνητική προς τα πάνω.</small></label></div>
-<div class="grid" style="margin-top:8px"><label>Κατακόρυφη μετατόπιση κοσμήματος αξιώματος (mm)<input name="jewel_dy" type="number" step="0.5" value="${esc(storedForm(d).jewelDy ?? 0)}"><small class="muted">Ανεβάζει (αρνητική τιμή) ή κατεβάζει (θετική) το κόσμημα δίπλα στο αξίωμα/τίτλο, π.χ. ώστε να στέκεται σωστά κάτω από το «ΗΜΕΙΣ».</small></label>
+<div class="grid" style="margin-top:8px"><label>Κατακόρυφη μετατόπιση κειμένου Διατάγματος (mm)<input name="body_dy" type="number" step="0.5" value="${esc(storedForm(d).bodyDy ?? 0)}"><small class="muted">Μετακινεί όλο το κείμενο («Ο Μέγας Διδάσκαλος … Εγένετο …») μαζί με τις υπογραφές: αρνητική τιμή πάνω, θετική κάτω.</small></label>
+<label>Κατακόρυφη μετατόπιση κοσμήματος αξιώματος (mm)<input name="jewel_dy" type="number" step="0.5" value="${esc(storedForm(d).jewelDy ?? 0)}"><small class="muted">Ανεβάζει (αρνητική τιμή) ή κατεβάζει (θετική) το κόσμημα δίπλα στο αξίωμα/τίτλο, π.χ. ώστε να στέκεται σωστά κάτω από το «ΗΜΕΙΣ».</small></label>
 <label>Μέγεθος κοσμήματος (px)<input name="jewel_size" type="number" min="20" max="300" step="1" placeholder="Προεπιλογή" value="${esc(storedForm(d).jewelSize ?? '')}"></label></div>
 <small class="muted">Το ΗΜΕΙΣ κεντράρεται κάτω από τον τίτλο. Το ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ ακολουθεί τη φράση «και Κανονισμών».</small></div>
 <fieldset class="plainfs" id="generalPart"${gen ? '' : ' disabled hidden'}><div class="card"><div class="grid">
@@ -871,7 +872,7 @@ function mountDecreeForm(el, d, m0) {
   if (dIn && yIn) dIn.addEventListener('change', () => { const y = String(dIn.value).slice(0, 4); if (/^\d{4}$/.test(y)) yIn.value = y; });
   const pv = el.querySelector('#dprev');
   // κόσμημα αξιώματος: κατακόρυφη μετατόπιση / μέγεθος του συγκεκριμένου Διατάγματος
-  const jewelAdj = () => ({ jewelDy: f.elements.jewel_dy?.valueAsNumber || undefined, jewelSize: f.elements.jewel_size?.valueAsNumber || undefined });
+  const jewelAdj = () => ({ jewelDy: f.elements.jewel_dy?.valueAsNumber || undefined, jewelSize: f.elements.jewel_size?.valueAsNumber || undefined, bodyDy: f.elements.body_dy?.valueAsNumber || undefined });
   let tmr;
   const preview = () => {
     clearTimeout(tmr);

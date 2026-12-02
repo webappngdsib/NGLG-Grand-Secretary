@@ -18,7 +18,7 @@ export const JEWEL_CATALOG = [
   {"file": "img/jewels/grand-registrar.jpg", "drive": "Grand Registrar", "category": "grand", "offices": ["Μέγας Νομοφύλαξ"], "note": ""},
   {"file": "img/jewels/grand-secretary.jpg", "drive": "Grand Secretary", "category": "grand", "offices": ["Μέγας Γραμματεύς", "Αναπληρωτής Μέγας Γραμματεύς", "Βοηθός Μέγας Γραμματεύς"], "note": "Αναπληρωτής / Βοηθός: με τη ράβδο «ΑΝΑΠΛΗΡΩΤΗΣ» / το στεφάνι «ΒΟΗΘΟΣ»"},
   {"file": "img/jewels/grand-chancellor.jpg", "drive": "Grand Chancellor", "category": "grand", "offices": ["Μέγας Καγκελάριος", "Αναπληρωτής Μέγας Καγκελάριος", "Βοηθός Μέγας Καγκελάριος"], "note": "Αναπληρωτής / Βοηθός: με τη ράβδο «ΑΝΑΠΛΗΡΩΤΗΣ» / το στεφάνι «ΒΟΗΘΟΣ»"},
-  {"file": "img/jewels/grand-orator.jpg", "drive": "Grand Orator (REVISION)", "category": "grand", "offices": [], "note": "Χωρίς αντίστοιχο αξίωμα στο Σύνταγμα — να επιβεβαιωθεί (Μέγας Γραμματεύς Εκπαιδεύσεως;)"},
+  {"file": "img/jewels/grand-orator.jpg", "drive": "Grand Orator (REVISION)", "category": "grand", "offices": [], "note": "Χωρίς αντίστοιχο αξίωμα στο Σύνταγμα — δεν χρησιμοποιείται (δεν είναι ο Μέγας Γραμματεύς Εκπαιδεύσεως)"},
   {"file": "img/jewels/grand-director-of-ceremonies.jpg", "drive": "Grand Director of Ceremonies", "category": "grand", "offices": ["Μέγας Τελετάρχης", "Αναπληρωτής Μέγας Τελετάρχης"], "note": "Αναπληρωτής: με τη ράβδο «ΑΝΑΠΛΗΡΩΤΗΣ»"},
   {"file": "img/jewels/grand-superintendent-of-works.jpg", "drive": "Grand Superintendent of Works", "category": "grand", "offices": ["Μέγας Επίτροπος των Έργων"], "note": ""},
   {"file": "img/jewels/grand-treasurer.jpg", "drive": "Grand Treasurer", "category": "grand", "offices": ["Μέγας Θησαυροφύλαξ"], "note": ""},

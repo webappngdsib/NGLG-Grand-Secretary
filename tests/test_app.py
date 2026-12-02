@@ -5909,3 +5909,15 @@ def test_award_former_sword_bearer_jewel_offset_and_tables(app):
       const r = await Promise.all(JEWEL_CATALOG.map((j) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth ? '' : j.file); i.onerror = () => ok(j.file); i.src = j.file; })));
       return r.filter(Boolean); }""")
     assert bad == [], bad
+
+
+def test_intent_salutation_follows_awarded_office(app):
+    # Πρόθεση: η προσφώνηση ακολουθεί το αξίωμα του Διατάγματος (Κανόνας 6), όχι τον τρέχοντα τίτλο του Αδελφού
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const m = await import('./modules/decree-intent.js');
+      const d = { decree_no: 1, decree_year: 2026, decree_date: '2026-11-02', rules: JSON.stringify({ action: 'award', award_office: 'Πρώτος Μέγας Διάκονος' }) };
+      const a = { first_name: 'Γεώργιος', last_name: 'Νικολάου', honorific: 'Σεβτ. Αδ.' };
+      const x = m.intentLetter(d, a, 0);
+      const w = m.intentLetter({ ...d, rules: JSON.stringify({ action: 'award', award_office: 'Σεβάσμιος Διδάσκαλος' }) }, a, 0);
+      return [x.recipient, x.body.split('\\n')[0], w.body.split('\\n')[0]]; }""")
+    assert r[0].startswith('Σεβ. Αδ. ') and r[1] == 'Σεβάσμιε Αδελφέ,' and r[2] == 'Σεβάσμιε Αδελφέ,', r

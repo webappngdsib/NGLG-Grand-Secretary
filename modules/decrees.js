@@ -21,7 +21,7 @@ import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-c
 import { pendingAcceptance, intentMail, intentLetter } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
-db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513' });
+db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513', decree_open_intent: 'ναι' });
 const SECRETARY_TITLE = 'Ο ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ';
 const ACTIONS = { appoint: 'ΔΙΟΡΙΖΟΜΕΝ', award: 'ΑΠΟΝΕΜΟΜΕΝ', service_award: 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ' };
 const SERVICE_MATTER = 'Απονομή της Τάξεως του Μεγάλου Διδασκάλου δι’ Υπηρεσίας προς την Τεκτονικήν';
@@ -58,10 +58,10 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
     // ΑΠΟΝΕΜΟΜΕΝ (Πρώην): «εις τον <προσφώνηση κατά τον Κανόνα 6 του τίτλου> Αδελφόν …» και «τον τίτλον του Πρώην … της Εθνικής Μεγάλης Στοάς της Ελλάδος.»
     const hon = (a) => HON_ACC_BY_SHORT[officeHonShort(awardOffice) || a.honorific] || '';
     const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν\n${displayName(a)}`; // το όνομα σε νέα γραμμή, έντονο, στο κέντρο
-    return { rules, body: ['ΗΜΕΙΣ', 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', '',
+    return { rules, body: ['ΗΜΕΙΣ', 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
       'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,', '',
       'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', ...apps.map(who)]), '',
-      'τον τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', end].join('\n').trim() };
+      'τον τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', '', end].join('\n').trim() }; // μία κενή γραμμή παραπάνω, να μην ακουμπά το κόσμημα
   } else {
     out.push('ΔΙΟΡΙΖΟΜΕΝ', '');
     for (const a of apps) {
@@ -978,7 +978,9 @@ function mountDecreeForm(el, d, m0) {
       return r.id;
     });
     if (synced.length) flash(`${d ? 'Το Διάταγμα αποθηκεύτηκε' : 'Το Διάταγμα εκδόθηκε'}. ✓ Ενημερώθηκαν Επετηρίδα και Μητρώο για: ${synced.map((c) => c.name).join(', ')} — δείτε «Επετηρίδα & Μητρώο» στη σελίδα του Διατάγματος.`);
-    flash(d ? 'Το Διάταγμα αποθηκεύτηκε.' : 'Το Διάταγμα εκδόθηκε.'); go(`/decrees/${id}`);
+    // Μετά την έκδοση ανοίγει αυτόματα η Πρόθεση Διορισμού – Απονομής (Ρυθμίσεις → «Μετά την έκδοση … Πρόθεση»: ναι / όχι)
+    const openIntent = !d && !/^(όχι|οχι|no|0)$/i.test(String(db.setting('decree_open_intent') || '').trim());
+    flash(d ? 'Το Διάταγμα αποθηκεύτηκε.' : openIntent ? 'Το Διάταγμα εκδόθηκε — στείλτε τώρα την Πρόθεση.' : 'Το Διάταγμα εκδόθηκε.'); go(openIntent ? `/decrees/${id}/intent` : `/decrees/${id}`);
   });
 }
 

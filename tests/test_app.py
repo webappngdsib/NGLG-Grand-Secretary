@@ -5942,9 +5942,9 @@ def test_decree_body_honorific_and_period_only_for_active_officers(app):
       const gs = m.decreeBody('Διορισμού', p, '2026-12-02', 'appoint', '', '2026 - 2027').body;
       const sgy = m.decreeBody('Διορισμού', [{ ...p[0], office: 'Μέλος Συμβουλίου Γενικών Υποθέσεων' }], '2026-12-02', 'appoint', '', '2026 - 2027').body;
       return { award, gs, sgy }; }""")
-    for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
+    for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,\nλαβόντες υπ’ όψιν',
                  'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,',
-                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n']:
+                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n\n\nΕγένετο']:
         assert line in r['award'], (line, r['award'])
     assert 'ΑΠΟΝΕΜΕΙ' not in r['award'] and 'κάτωθι' not in r['award']
     assert 'Περίοδον' not in r['award']
@@ -5987,3 +5987,17 @@ def test_decree_pending_acceptance_band_and_intent_email_cc(app):
     app.go(f'/decrees/{did}')
     app.page.wait_for_selector('.paper')
     assert app.page.locator('.paper .dec-pending').count() == 0 and 'Αποδέχθηκαν όλοι' in app.text('.intent-panel')
+
+
+def test_issue_decree_opens_intent_automatically(app):
+    # Μετά την έκδοση Διατάγματος (με Αδελφούς) ανοίγει αυτόματα η Πρόθεση Διορισμού – Απονομής
+    app.connect_local()
+    add_member(app)
+    app.page.evaluate("async () => { const {db} = await import('./core/store.js'); await db.save('t', (tx) => tx.setting('decree_open_intent', 'ναι')); }")
+    app.go('/decrees/new')
+    app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
+    app.pick('.registry-search', 'Παπαδ')
+    app.click('Έκδοση Διατάγματος')
+    app.page.wait_for_function("() => /#\\/decrees\\/\\d+\\/intent$/.test(location.hash)")
+    app.page.wait_for_selector('.print-area .paper')
+    assert 'Πρόθεση' in app.text('main')

@@ -81,6 +81,8 @@ class App:
         self.page.goto(self.base)
         self.page.get_by_text('Δοκιμή σε αυτή τη συσκευή').click()
         self.page.wait_for_selector('.dash')
+        # τα τεστ ελέγχουν τη σελίδα του Διατάγματος μετά την έκδοση· η αυτόματη Πρόθεση ελέγχεται χωριστά
+        self.page.evaluate("async () => { const {db} = await import('./core/store.js'); await db.save('test', (tx) => tx.setting('decree_open_intent', 'όχι')); }")
         return self
 
 

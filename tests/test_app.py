@@ -1807,10 +1807,11 @@ def test_visit_email_gmail_draft_with_pdf_and_bcc(app):
     txt = base64.b64decode(mime.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
     assert txt.startswith('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ\nΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ\n\n') and txt.count('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ') == 1, txt[:80]
     html = base64.b64decode(mime.split('Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
-    assert 'src="cid:nglg-emblem"' in html and 'height:80px' in html and 'font-weight:bold;font-size:16px' in html and '>ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ<' in html and '>Μεγάλη Γραμματεία<' in html
+    assert 'src="cid:nglg-emblem"' in html and 'height:96px' in html and 'font-weight:bold;font-size:16px' in html and '>ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ<' in html and '>Μεγάλη Γραμματεία<' in html
     assert html.count('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ') == 1 and 'Content-ID: <nglg-emblem>' in mime
     logo = mime.split('Content-ID: <nglg-emblem>')[1].split('\r\n\r\n', 1)[1].split('\r\n--')[0].replace('\r\n', '')
     assert base64.b64decode(logo)[:4] == b'\x89PNG'
+    assert base64.b64decode(logo) == open('img/email_emblem.png', 'rb').read()  # από το info@: ο έγχρωμος θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ»
     assert 'Content-Type: application/pdf' in mime and "filename*=UTF-8''20545%20-%20%CE%95%CE%A0%CE%99%CE%A3%CE%9A%CE%95%CE%A8%CE%97" in mime
     pdf_b64 = mime.split("filename*=UTF-8''")[1].split('\r\n\r\n', 1)[1].split('\r\n--')[0].replace('\r\n', '')
     assert base64.b64decode(pdf_b64)[:4] == b'%PDF'
@@ -6019,3 +6020,12 @@ def test_decree_appoint_preamble_justified(app):
     assert 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος' in t and 'τας διατάξεις του Κανόνος 22' in t and 'περί ' not in t, t
     body = app.page.evaluate("""async () => (await import('./modules/decrees.js')).decreeBody('x', [{ first_name: 'Α', last_name: 'Β', office: 'Μέγας Γραμματεύς' }], '2026-12-02', 'appoint', '', '2026 - 2027').body""")
     assert '2026 - 2027.\n\n\nΕγένετο' in body, body
+
+
+def test_email_header_emblem_for_info_sender(app):
+    # Κεφαλίδα κειμένου email από το info@nglgreece.gr: ο έγχρωμος θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ» (img/email_emblem.png)
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const g = await import('./core/gmail.js');
+      const ok = await new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); i.src = 'img/email_emblem.png'; });
+      return [g.emailEmblem('info@nglgreece.gr'), g.emailEmblem('Μεγάλη Γραμματεία <info@nglgreece.gr>'), g.emailEmblem('other@example.com'), ok]; }""")
+    assert r == ['img/email_emblem.png', 'img/email_emblem.png', 'img/header_emblem.png', True], r

@@ -29,15 +29,19 @@ export function mailHtml(body) {
   const t = String(body || '').replace(/^\s+/, '').replace(new RegExp('^' + MAIL_HEADER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
   const txt = richHtml(t).replace(/\r?\n/g, '<br>');
   return `<!doctype html><html><body style="margin:0;padding:0"><div style="font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.55;color:#1f2a44">
-<div style="text-align:center;margin:0 0 18px"><img src="cid:${LOGO_CID}" alt="ΕΜΣτΕ" height="80" style="height:80px;width:auto;display:block;margin:0 auto 6px">
+<div style="text-align:center;margin:0 0 18px"><img src="cid:${LOGO_CID}" alt="ΕΜΣτΕ" height="96" style="height:96px;width:auto;display:block;margin:0 auto 6px">
 <div style="color:#1d2f5e;font-weight:bold;font-size:16px;letter-spacing:.02em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:14px;font-weight:normal;color:#1f2a44">Μεγάλη Γραμματεία</div></div>
 <div>${txt}</div></div></body></html>`;
 }
-let logoB64 = null;
-async function loadLogo() {
-  if (logoB64 !== null) return logoB64;
-  try { const r = await fetch(new URL('../img/header_emblem.png', import.meta.url)); logoB64 = r.ok ? b64(new Uint8Array(await r.arrayBuffer())) : ''; } catch { logoB64 = ''; }
-  return logoB64;
+// Θυρεός στην κεφαλίδα του κειμένου: από το info@nglgreece.gr ο έγχρωμος θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ» (img/email_emblem.png), αλλιώς ο κλασικός
+const EMBLEM_INFO = 'img/email_emblem.png', EMBLEM_DEFAULT = 'img/header_emblem.png';
+export const emailEmblem = (from) => (/^\s*(?:.*<)?info@nglgreece\.gr>?\s*$/i.test(String(from || '')) ? EMBLEM_INFO : EMBLEM_DEFAULT);
+const logoCache = {};
+async function loadLogo(from) {
+  const f = emailEmblem(from);
+  if (logoCache[f] != null) return logoCache[f];
+  try { const r = await fetch(new URL('../' + f, import.meta.url)); logoCache[f] = r.ok ? b64(new Uint8Array(await r.arrayBuffer())) : ''; } catch { logoCache[f] = ''; }
+  return logoCache[f];
 }
 // htmlBody: έτοιμο HTML (π.χ. ευχές με την πλακέτα) αντί του προεπιλεγμένου με τον θυρεό
 export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], logo = '', htmlBody = '' }) {
@@ -60,7 +64,7 @@ export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], 
 // → { id, messageId }
 export async function createDraft(msg, attachments, kind) {
   const from = senderFor(kind), token = await googleToken(GMAIL_SCOPE, from);
-  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo() })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: { raw } }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`Gmail ${r.status}: ${(j.error && j.error.message) || r.statusText}`); }
   const j = await r.json();
@@ -75,7 +79,7 @@ export async function sendNow(msg, attachments, kind) {
     const me = String((await pr.json()).emailAddress || '').toLowerCase();
     if (me && me !== from.toLowerCase()) throw new Error(`Ο λογαριασμός Google που επιλέχθηκε είναι ${me}, όχι ${from}. Δεν στάλθηκε τίποτα — πατήστε ξανά και επιλέξτε τον ${from}.`);
   }
-  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo() })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`Gmail ${r.status}: ${(j.error && j.error.message) || r.statusText}`); }
   return r.json();
@@ -93,7 +97,7 @@ export const gmailAppUrl = (kind, messageId) => (isIOS() ? 'googlegmail:///'
 export function confirmSend({ from, msg, attachments = [], note = '', editable = false }) {
   return new Promise((done) => {
     const m = { ...msg };
-    const htmlOf = () => (m.htmlBody || mailHtml(m.body)).replace(`cid:${LOGO_CID}`, new URL('../img/header_emblem.png', import.meta.url).href);
+    const htmlOf = () => (m.htmlBody || mailHtml(m.body)).replace(`cid:${LOGO_CID}`, new URL('../' + emailEmblem(from), import.meta.url).href);
     const ov = Object.assign(document.createElement('div'), { className: 'gprev send-preview' + (editable ? ' send-edit' : '') });
     const addr = (f, label) => (editable
       ? `<div class="ms-row"><span>${label}</span><div><textarea class="ms-input" data-f="${f}" rows="1" placeholder="email, χωρισμένα με κόμμα" autocomplete="off">${esc(list(m[f]).join(', '))}</textarea>

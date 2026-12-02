@@ -245,7 +245,7 @@ ${FILTERS.map(([k, l]) => `<label>${esc(l)}<select data-s="${k}">${opts(k)}</sel
         },
         relink() {
           let n = 0;
-          for (const r of live()) if (!r.member_id) { const mid = matchName(r.full_name); if (mid) { mark(r, { member_id: mid }); n++; } }
+          for (const r of live()) if (r.member_id == null) { // 0 = αποσυνδέθηκε σκόπιμα από τον χρήστη const mid = matchName(r.full_name); if (mid) { mark(r, { member_id: mid }); n++; } }
           toast(n ? `Βρέθηκαν ${n} νέες συνδέσεις — πατήστε «Αποθήκευση αλλαγών».` : 'Δεν βρέθηκαν νέες συνδέσεις.'); refresh();
         },
         async save() {
@@ -257,6 +257,7 @@ ${FILTERS.map(([k, l]) => `<label>${esc(l)}<select data-s="${k}">${opts(k)}</sel
               else tx.update('epeteirida', id, patch);
             }
           });
+          dirty.clear(); removed.clear();
           flash(`Αποθηκεύτηκαν ${n} αλλαγές στην Επετηρίδα.`); go('/epeteirida/pinakas');
         },
         xlsx: () => exportXlsx(`EPETIRIDA_${today()}.xlsx`, 'Επετηρίδα', [COL.aa[1], 'Αρ. Μητρώου', ...EP_COLS.slice(1).map((c) => c[1])],

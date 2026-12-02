@@ -261,7 +261,7 @@ function importPage() {
 // 🖨 Λίστα Διαγραμμένων (ή όποιου φίλτρου): εκτύπωση / PDF
 function deregisteredPage({ query }) {
   const { xs, q } = memberResults({ ...query, status: 'dereg' }), byM = lodgesByMember(), title = 'Κατάλογος Διαγραμμένων Μελών';
-  const sub = `${xs.length} μέλη — ΔΙΑΓΡΑΦΕΝ σε όλες τις Στοές τους · ${fmtDate(new Date().toISOString().slice(0, 10))}${q ? ` · αναζήτηση «${q}»` : ''}`;
+  const sub = `${xs.length} μέλη — ΔΙΑΓΡΑΦΕΝ σε όλες τις Στοές τους · ${fmtDate(today())}${q ? ` · αναζήτηση «${q}»` : ''}`;
   // ομαδοποίηση ανά Επαρχιακή / Περιφερειακή Μεγάλη Στοά (της πρώτης Στοάς του μέλους), με τη σειρά των ΕπΜΣτ.
   const NONE = 'Χωρίς Επαρχιακή / Περιφερειακή Μεγάλη Στοά', provOf = (x) => { const l = (byM[x.id] || [])[0]; return (l && (lodgeByNumber(l.lodge_number) || {}).provincial) || NONE; };
   const groups = new Map(); for (const x of xs) { const k = provOf(x); (groups.get(k) || groups.set(k, []).get(k)).push(x); }
@@ -531,7 +531,7 @@ export async function exportActiveMembers() {
 export async function exportMembersPdf(ms, title = 'Μητρώο Μελών') {
   const byM = lodgesByMember(), box = document.createElement('div');
   box.className = 'print-area'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm';
-  box.innerHTML = reportPaper(title, `${ms.length} μέλη · ${fmtDate(new Date().toISOString().slice(0, 10))}`, `<table><thead><tr><th>Α/Α</th><th>Αρ. Μητρώου</th><th>Επώνυμο</th><th>Όνομα</th><th>Email</th><th>Κινητό</th><th>Στοές (κατάσταση)</th></tr></thead><tbody>${ms.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(regCode(x) || '')}</td><td><b>${esc(x.surname || '')}</b></td><td>${esc(x.first_name || '')}</td><td>${noContact(x) ? '⛔' : esc(x.email || '')}</td><td>${noContact(x) ? '⛔' : esc(x.mobile || '')}</td><td>${esc(lodgesLine(byM[x.id]))}</td></tr>`).join('')}</tbody></table>`);
+  box.innerHTML = reportPaper(title, `${ms.length} μέλη · ${fmtDate(today())}`, `<table><thead><tr><th>Α/Α</th><th>Αρ. Μητρώου</th><th>Επώνυμο</th><th>Όνομα</th><th>Email</th><th>Κινητό</th><th>Στοές (κατάσταση)</th></tr></thead><tbody>${ms.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(regCode(x) || '')}</td><td><b>${esc(x.surname || '')}</b></td><td>${esc(x.first_name || '')}</td><td>${noContact(x) ? '⛔' : esc(x.email || '')}</td><td>${noContact(x) ? '⛔' : esc(x.mobile || '')}</td><td>${esc(lodgesLine(byM[x.id]))}</td></tr>`).join('')}</tbody></table>`);
   document.body.appendChild(box);
   try { const { paperPdf } = await import('../core/pdf.js'), { download } = await import('../core/util.js'); download(title + '.pdf', await paperPdf(box.querySelector('.paper'), { title }), 'application/pdf'); }
   finally { box.remove(); }
@@ -627,18 +627,21 @@ export async function applyMemberItems(items, mode = 'merge') {
       // Οι Αρ. Μητρώου διατηρούνται: ίδιος αριθμός, ίδιο Member_ID πηγής ή (μοναδικό) ίδιο ονοματεπώνυμο· οι νέοι παίρνουν τους επόμενους
       const old = tx.all('member_registry'), nk = (x) => `${fold(x.surname)}|${fold(x.first_name)}`, byName = {};
       for (const o of old) (byName[nk(o)] ||= []).push(o);
-      const used = new Set();
-      for (const { member: m } of items) {
+      const used = new Set(), keptIds = new Set();
+      for (const it of items) {
+        const m = it.member;
         const o = (m.registry_no != null && old.find((x) => x.registry_no === m.registry_no)) || (m.source_member_id != null && old.find((x) => x.source_member_id === m.source_member_id))
           || ((byName[nk(m)] || []).length === 1 ? byName[nk(m)][0] : null);
         m.registry_no = o && !used.has(o.registry_no) ? o.registry_no : (m.registry_no != null && !old.some((x) => x.registry_no === m.registry_no) && !used.has(m.registry_no) ? m.registry_no : null);
         if (m.registry_no != null) used.add(m.registry_no);
         if (o && m.source_member_id == null) m.source_member_id = o.source_member_id ?? null;
         if (o && !String(m.diploma_no ?? '').trim()) m.diploma_no = o.diploma_no || ''; // το Δίπλωμα διατηρείται
+        // ίδιο id μέλους: Επετηρίδα, Εκπρόσωποι, Επιστολές, ΣΓΥ, Διατάγματα κ.λπ. μένουν συνδεδεμένα με τον σωστό Αδελφό
+        if (o && it.id == null && !keptIds.has(o.id)) { it.id = o.id; keptIds.add(o.id); }
       }
       let next = Math.max(REG_START - 1, ...old.map((x) => Number(x.registry_no) || 0), ...used) + 1;
       for (const { member: m } of items) if (m.registry_no == null) m.registry_no = next++;
-      tx.replace('member_lodges', []); tx.replace('member_degrees_offices', []); tx.replace('member_registry', []);
+      tx.replace('member_lodges', []); tx.replace('member_registry', []); // το ιστορικό αξιωμάτων (member_degrees_offices) δεν σβήνεται — δεν περιέχεται στο αρχείο εισαγωγής
     }
     for (const { id, member: m } of items) {
       if (mode === 'merge' || mode === 'add') {
@@ -703,8 +706,9 @@ export function mergeMembers(tx, mainId, otherIds) {
     const k = lodgeNoKey(l.lodge_number) + '|' + l.member_status;
     if (have.has(k)) tx.remove('member_lodges', l.id); else { have.add(k); tx.update('member_lodges', l.id, { member_id: main.id, seq: ++seq }); }
   }
-  for (const [t, k] of [['member_degrees_offices', 'member_id'], ['epeteirida', 'member_id'], ['reps', 'member_id'], ['greetings_log', 'member_id'], ['project_members', 'member_id'], ['project_units', 'leader_member_id'], ['letters', 'recipient_member_id']]) {
-    for (const x of tx.all(t)) if (ids.has(x[k])) tx.update(t, x.id, { [k]: main.id });
+  for (const [t, k] of [['member_degrees_offices', 'member_id'], ['epeteirida', 'member_id'], ['reps', 'member_id'], ['greetings_log', 'member_id'], ['project_members', 'member_id'], ['project_units', 'leader_member_id'], ['letters', 'recipient_member_id'],
+    ['sgy_members', 'member_id'], ['sgy_roster', 'member_id'], ['contacts', 'member_id'], ['diploma_issues', 'member_id'], ['lodges', 'master_id'], ['lodges', 'secretary_id'], ['grand_lodges', 'master_id'], ['grand_lodges', 'secretary_id']]) { // όλες οι αναφορές στο ενιαίο Μητρώο
+    for (const x of tx.all(t)) if (ids.has(Number(x[k]))) tx.update(t, x.id, { [k]: main.id });
   }
   for (const d of tx.all('decree_documents')) {
     let a; try { a = JSON.parse(d.appointments || '[]'); } catch { continue; }

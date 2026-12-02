@@ -78,8 +78,9 @@ export function lodgeMemberCounts() {
   if (countsMemo.head === db.head && countsMemo.v) return countsMemo.v;
   const active = new Set(db.all('member_registry').filter((m) => m.active !== 0).map((m) => m.id)), seen = {}, out = {};
   for (const l of db.all('member_lodges')) {
-    const st = String(l.member_status || '').toUpperCase();
-    if (!active.has(l.member_id) || st.includes('ΔΙΑΓΡΑΦΕΝ') || st.includes('ΜΕΤΕΣΘΕΝ')) continue;
+    // ίδιος έλεγχος με το Μητρώο (lodgeDeregged): χωρίς τόνους και για «Διαγραφή», «Μετεσθείς» κ.λπ.
+    const st = fold(l.member_status).toUpperCase();
+    if (!active.has(l.member_id) || /ΔΙΑΓΡΑΦ|ΜΕΤΕΣΘ/.test(st)) continue;
     const k = lodgeNoKey(l.lodge_number), key = k + ':' + l.member_id;
     if (!k || seen[key]) continue;
     seen[key] = 1; out[k] = (out[k] || 0) + 1;

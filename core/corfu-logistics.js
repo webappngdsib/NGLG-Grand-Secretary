@@ -1,6 +1,6 @@
 const plain = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('el-GR');
 const nameKey = value => plain(value).replace(/\s+/g, ' ').trim();
-const isDouble = row => /^δίκλινο/i.test(row.room || '');
+const isDouble = row => /^δικλινο/.test(plain(row.room)); // και «ΔΙΚΛΙΝΟ» χωρίς τόνο
 
 export const isResident = row => /Κάτοικος/i.test(row.travel || '');
 export const isUnknownTravel = row => !String(row.travel || '').trim() || /Δεν δηλώθηκε/i.test(row.travel);

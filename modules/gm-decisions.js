@@ -78,8 +78,9 @@ export function decisionPlan(meetings, decisions) {
 const actionable = (r) => ['set', 'change', 'create'].includes(r.status);
 
 export async function applyPlan(rows) {
-  const todo = rows.filter(actionable), cands = repCandidates(), done = {};
+  const todo = rows.filter(actionable), cands = repCandidates();
   await db.save(`Αποφάσεις Μ.Δ. → Επισκέψεις: ${todo.length}`, (tx) => {
+    const done = {}; // μέσα στη συναλλαγή: σε επανάληψη (Conflict) χωρίς ids της ακυρωμένης προσπάθειας
     for (const r of todo) {
       const rid = (done[r.rep.value] ||= repIdIn(tx, r.rep.value, cands)); // ίδιος υποψήφιος της Επετηρίδας καταχωρείται μία φορά
       if (r.v) tx.update('visits', r.v.id, { rep_id: rid });
@@ -130,8 +131,9 @@ export function syncDeclDecisions(force = false) {
       if (!rep.error) todo.push({ v, text, rep });
     }
     if (!todo.length) return 0;
-    const applied = todo.filter((t) => t.rep).length, done = {};
+    const applied = todo.filter((t) => t.rep).length;
     await db.save(`Αποφάσεις Μ.Δ. (σελίδα Δηλώσεων) → Επισκέψεις: ${applied || 'καταγραφή'}`, (tx) => {
+      const done = {};
       for (const t of todo) {
         const patch = { decl_decision: t.text };
         if (t.rep) patch.rep_id = (done[t.rep.value] ||= repIdIn(tx, t.rep.value, cands));
@@ -233,8 +235,7 @@ ${decRep && !decRep.error && decRep.value !== String(v.rep_id) ? `<div class="gd
         if (!ch.length) { toast('Δεν άλλαξε καμία απόφαση.'); return; }
         sv.disabled = true;
         try {
-          const done = {};
-          await db.save(`Αποφάσεις Μ.Δ.: ${ch.length} εκπρόσωποι`, (tx) => { for (const s of ch) { const rid = (done[s.value] ||= repIdIn(tx, s.value, cands)); tx.update('visits', Number(s.dataset.v), { rep_id: rid }); } });
+          await db.save(`Αποφάσεις Μ.Δ.: ${ch.length} εκπρόσωποι`, (tx) => { const done = {}; for (const s of ch) { const rid = (done[s.value] ||= repIdIn(tx, s.value, cands)); tx.update('visits', Number(s.dataset.v), { rep_id: rid }); } });
           flash(`Αποθηκεύτηκαν ${ch.length} αποφάσεις του Μ.Δ. — επόμενο βήμα: ④ Ενημερώσεις.`); go('/visits/decisions', query);
         } catch (err) { toast(err.message || String(err), 'error'); sv.disabled = false; }
       });

@@ -5,10 +5,10 @@
 import { db } from '../core/store.js';
 import { module, bind, toast, table, go, flash } from '../core/app.js';
 import { esc, sortBy, today, fmtDate, EMAIL_RE, parsePasted } from '../core/util.js';
-import { regCode } from '../core/people.js';
+import { regCode, identify } from '../core/people.js';
 import { lodgesAll, lodgeNoKey } from './lodges.js';
 import { provinceByShort } from './provinces.js';
-import { capacityOf, insertMember, deregEverywhere } from './members.js';
+import { capacityOf, insertMember, fillMember, deregEverywhere } from './members.js';
 import { epeteiridaOf } from './epeteirida-table.js';
 import { senderFor } from '../core/mail.js';
 
@@ -135,7 +135,10 @@ export function applyChange(tx, rec) {
     const f = c.fields || {}, val = (k) => S((f[k] || [])[1]);
     if (c.is_new) {
       const m = Object.fromEntries(MEMBER_FIELDS.map((k) => [k, val(k)]));
-      insertMember(tx, { ...m, lodges: [{ number: lodge.number, name: lodge.name, status: val('member_status') || '1. ΤΑΚΤΙΚΟ', capacity: val('capacity'), ...Object.fromEntries(LODGE_FIELDS.filter((k) => !['member_status', 'capacity'].includes(k)).map((k) => [k, val(k)])) }] });
+      const nm = { ...m, lodges: [{ number: lodge.number, name: lodge.name, status: val('member_status') || '1. ΤΑΚΤΙΚΟ', capacity: val('capacity'), ...Object.fromEntries(LODGE_FIELDS.filter((k) => !['member_status', 'capacity'].includes(k)).map((k) => [k, val(k)])) }] };
+      // ενιαίο Μητρώο: αν ο Αδελφός υπάρχει ήδη (π.χ. από άλλη Στοά) συμπληρώνεται και προστίθεται η Στοά — όχι δεύτερη εγγραφή
+      let ex = null; try { ex = identify({ surname: m.surname, first_name: m.first_name, email: m.email, mobile: m.mobile }, tx); } catch { ex = null; }
+      if (ex && tx.get('member_registry', ex)) fillMember(tx, ex, nm); else insertMember(tx, nm);
       lines.push(`ΝΕΟ: ${c.name}`);
       continue;
     }
@@ -165,7 +168,7 @@ export async function syncPortal() {
   const r = await api({ action: 'admin_pull' }), done = [], lodges = new Set();
   const seen = new Set(db.all('lodge_portal_log').map((x) => x.rec_id));
   for (const rec of r.changes || []) {
-    if (!seen.has(rec.id)) await db.save(rec.version_name, (tx) => { applyChange(tx, rec); });
+    if (!seen.has(rec.id)) await db.save(rec.version_name, (tx) => { if (!tx.find('lodge_portal_log', (x) => x.rec_id === rec.id)) applyChange(tx, rec); }); // όχι δεύτερη εφαρμογή (άλλη καρτέλα/συσκευή ή επανάληψη)
     done.push(rec.id); lodges.add(rec.lodge);
   }
   if (done.length) await api({ action: 'admin_ack', ids: done });
@@ -314,7 +317,7 @@ ${table(['Αρ.', 'Στοά', 'Email (Στοάς / Γραμματέα)', 'Κωδ
         try {
           const r = await api({ action: 'admin_versions', lodge: lodgeNoKey(vLodge.number) });
           box.innerHTML = r.versions.length ? table(['Έκδοση', 'Πότε', ''], r.versions.map((v, i) => [`<code>${esc(v.name)}</code>${i === 0 ? ' <span class="pill ok">τρέχουσα</span>' : ''}`, esc(new Date(v.at).toLocaleString('el-GR')),
-            i === 0 ? '' : `<button type="button" class="btn small" data-restore="${v.version}">↺ Επαναφορά σε αυτή</button>`])) : 'Δεν υπάρχουν ακόμη εκδόσεις (δημοσιεύστε πρώτα τα μητρώα).';
+            i === 0 ? '' : `<button type="button" class="btn small" data-restore="${esc(v.version)}">↺ Επαναφορά σε αυτή</button>`])) : 'Δεν υπάρχουν ακόμη εκδόσεις (δημοσιεύστε πρώτα τα μητρώα).';
           box.addEventListener('click', async (e) => {
             const b = e.target.closest('[data-restore]'); if (!b) return;
             if (!confirm(`Επαναφορά του Μητρώου της Στοάς ${vLodge.name} ${vLodge.number} στην έκδοση ${b.dataset.restore}; Θα γίνει νέα έκδοση και θα περάσει στο Μητρώο.`)) return;

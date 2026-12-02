@@ -439,8 +439,8 @@ ${v ? `<p>${repNotified(v) ? `<span class="vok">✓ Εκπρόσωπος ενη�
         if (l) { row.province ||= l.provincial || ''; row.location ||= l.meeting_place || ''; }
         const next = sub && sub.dataset.next;
         if (next === 'brief' && (!row.rep_id || Number(row.rep_id) === NOBODY)) throw new Error('Ορίστε πρώτα εκπρόσωπο.');
-        const cands = repCandidates();
-        const id = await db.save(v ? 'Επίσκεψη: ενημέρωση' : 'Νέα επίσκεψη', (tx) => { row.rep_id = repIdIn(tx, row.rep_id, cands); return (v ? tx.update('visits', v.id, row) : tx.insert('visits', row)).id; });
+        const cands = repCandidates(), rep0 = row.rep_id; // η αρχική τιμή: σε επανάληψη αποθήκευσης (Conflict) δεν κρατιέται id από την ακυρωμένη προσπάθεια
+        const id = await db.save(v ? 'Επίσκεψη: ενημέρωση' : 'Νέα επίσκεψη', (tx) => { row.rep_id = repIdIn(tx, rep0, cands); return (v ? tx.update('visits', v.id, row) : tx.insert('visits', row)).id; });
         flash('Η επίσκεψη αποθηκεύτηκε.');
         if (next === 'brief' || next === 'notify') return go(`/visits/${next}`, { ids: String(id) });
         if (next === 'letter') return go('/letters/new', provinceLetter(db.get('visits', id)));
@@ -513,7 +513,7 @@ function briefPage({ query }) {
   if (!vs.length) return '<h1>Δεν βρέθηκε η επίσκεψη</h1>';
   const r = db.get('reps', vs[0].rep_id);
   if (!r) return '<h1>Η επίσκεψη δεν έχει εκπρόσωπο</h1>';
-  const c = repMail(r, vs.filter((v) => v.rep_id === r.id)), [email] = repContact(r);
+  const c = repMail(r, vs.filter((v) => Number(v.rep_id) === r.id)), [email] = repContact(r);
   return composePage('Ενημέρωση Εκπροσώπου', { to: email, subject: c.subject, body: c.body }, {
     hint: email ? '' : `Ο ${r.surname} ${r.name} δεν έχει email· συμπληρώστε το εδώ ή στην καρτέλα «Εκπρόσωποι».`, attach: { name: c.icsName, data: c.ics },
     onSent: async () => { await markVisits(c.visits.map((v) => v.id), 'rep', r.id); flash(`Σημειώθηκε η ενημέρωση του ${r.surname} ${r.name}.`); go('/visits'); },
@@ -621,7 +621,7 @@ export function visitsListPaper(list, reps = repMap(), query = {}) {
 <p class="gmp-subject"><b>Θέμα:</b> Πρόγραμμα Εργασιών Στοών — Επισκέψεις και εκπρόσωποι του Σεβασμιωτάτου Μεγάλου Διδασκάλου${sub ? ` <small>(${esc(sub)})</small>` : ''}</p>
 ${rows.length ? `<table class="gmp-table"><thead><tr><th class="n">Α/Α</th><th>Ημερομηνία</th><th>Στοά</th><th>Επαρχία</th><th>Εκπρόσωπος</th></tr></thead><tbody>${rows.map((v, i) => `<tr><td class="n">${i + 1}</td><td class="d">${d(v.visit_date)}</td><td class="l"><b>«${esc(v.lodge || '')}»</b>${v.lodge_number ? ` <small>υπ’ αριθ. ${esc(v.lodge_number)}</small>` : ''}${kindOf(v) !== 'ΕΓΚΑΤΑΣΤΑΣΗ ΣΕΒ' ? ` <small>· ${esc(kindOf(v))}</small>` : ''}</td><td class="p">${esc(v.province || '')}</td><td class="r">${who(v)}</td></tr>`).join('')}</tbody></table>`
     : '<p class="gmp-p muted"><i>Δεν υπάρχουν επισκέψεις.</i></p>'}
-<div class="gmp-sign"><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><div>Ο ${esc(db.setting('grand_secretary_title') || GS_TITLE)}</div><b>${esc(GS_NAME)}</b></div></article>`;
+<div class="gmp-sign"><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><div>Ο ${esc(db.setting('grand_secretary_title') || GS_TITLE)}</div><b>${esc(db.setting('grand_secretary_name') || GS_NAME)}</b></div></article>`;
 }
 function gmProgrammePaper(rows, { showRep = true } = {}) {
   const d = (iso) => { const x = parseIso(iso); return x ? `<b>${esc(fmtDate(iso))}</b><small>${esc(DAYS[x.getDay()])}</small>` : esc(iso); };
@@ -1028,7 +1028,7 @@ const repRoutes = crud({
     { label: 'Επώνυμο', v: (r) => `<b>${esc(r.surname)}</b><div class="muted">${esc(repRank(r))}</div>` },
     { label: 'Όνομα', v: (r) => `${esc(r.name)}<div class="muted">${esc(repContact(r).filter(Boolean).join(' · '))}</div>` },
     { label: 'Αξίωμα', v: (r) => esc(r.office) }, { label: 'Έτος', v: (r) => esc(r.year) },
-    { label: 'Προσεχείς', v: (r) => db.all('visits').filter((v) => v.rep_id === r.id && v.visit_date >= today()).length },
+    { label: 'Προσεχείς', v: (r) => db.all('visits').filter((v) => Number(v.rep_id) === r.id && v.visit_date >= today()).length },
   ],
   validate(d) {
     delete d.member_pick; if (!REP_RANKS.includes(d.rep_rank)) d.rep_rank = '';
@@ -1038,7 +1038,7 @@ const repRoutes = crud({
     return d; // email/κινητό: τα μεταφέρει στο Μητρώο το afterSave (repsIntoRegistry)
   },
   afterSave(tx) { repsIntoRegistry(tx); }, // νέος/αλλαγμένος Εκπρόσωπος → μέλος του Μητρώου
-  afterDelete(tx, r) { for (const v of tx.all('visits')) if (v.rep_id === r.id) tx.update('visits', v.id, { rep_id: null }); },
+  afterDelete(tx, r) { for (const v of tx.all('visits')) if (Number(v.rep_id) === r.id) tx.update('visits', v.id, { rep_id: null }); },
   mountForm(el) {
     attachPicker(el.querySelector('[name=member_pick]'), memberItems, (m) => {
       const f = (k, v) => { const i = el.querySelector(`[name=${k}]`); if (v) i.value = v; };

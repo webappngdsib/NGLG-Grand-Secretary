@@ -18,7 +18,7 @@ import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtoc
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
 import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
-import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, watchIntentSent } from './decree-intent.js';
+import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, intentTrack, watchIntentSent } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513', decree_open_intent: 'ναι' });
@@ -44,7 +44,7 @@ export const fillGeneral = (text, { matter = '', date = today(), no = '' } = {})
   .replace(/\{\s*Περί\s*\}/g, matter || '……').replace(/\{\s*ημερομηνία\s*\}/g, gdate(date)).replace(/\{\s*Μέγας Διδάσκαλος\s*\}/g, gmName()).replace(/\{\s*Αρ\. Διατάγματος\s*\}/g, no || '……');
 
 // Προοίμιο ΔΙΟΡΙΖΟΜΕΝ / ΑΠΟΝΕΜΟΜΕΝ: δύο παράγραφοι με πλήρη στοίχιση (σε όλο το πλάτος), χωρίς κενή γραμμή ανάμεσα
-const PREAMBLE = (rules) => [`Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`]; // μία παράγραφος, χωρίς αλλαγή γραμμής
+const PREAMBLE = (rules) => [`Ο Σεβασμιώτατος Αδελφός ${gmName()}, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`]; // μία παράγραφος, χωρίς αλλαγή γραμμής
 const JUSTIFY_RE = /^(Ο Σεβασμιώτατος Αδελφός [^\n]*|λαβόντες υπ’ όψιν τας διατάξεις [^\n]*)\n?/gm;
 // Και στα ήδη εκδομένα: «… της Ελλάδος,» και «λαβόντες υπ’ όψιν τας διατάξεις …» ενώνονται σε μία παράγραφο (χωρίς κενό ανάμεσα)
 const joinPreamble = (t) => String(t || '').replace(/(Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,)[ \t]*\n(?:[ \t]*\n)?[ \t]*(λαβόντες υπ’ όψιν τας διατάξεις)/, '$1 $2');
@@ -53,7 +53,7 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
   const rules = action === 'appoint' ? [...new Set(apps.map((a) => a.rule || (DEC_MAP[a.office] || {}).rule).filter(Boolean))] : ['19'];
   const end = 'Εγένετο εν τω Τεκτονικώ Μεγάρω της πόλεως των Αθηνών, την ' + gdate(iso) + '.';
   if (action === 'service_award') {
-    return { rules, body: ['ΗΜΕΙΣ', 'Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', 'Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος', '', 'λαβόντες υπ’ όψιν τον Κανόνα 19 του Βιβλίου Γενικών Νόμων και', 'Κανονισμών,', '',
+    return { rules, body: ['ΗΜΕΙΣ', 'Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', `Σεβασμιώτατος Αδελφός ${gmName()}`, '', 'λαβόντες υπ’ όψιν τον Κανόνα 19 του Βιβλίου Γενικών Νόμων και', 'Κανονισμών,', '',
       'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ', '', 'την Τάξιν του Μεγάλου Διδασκάλου', '', 'δι’ Υπηρεσίας προς την Τεκτονικήν, ' + (apps.length === 1 ? 'στον Αδελφόν:' : 'στους Αδελφούς:'), '',
       ...apps.map((a) => '• ' + displayName(a)), '', end].join('\n').trim() };
   }
@@ -97,7 +97,7 @@ const capsGr = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/
 export function decreeFileSubject(d) {
   let apps = [], r = {};
   try { apps = JSON.parse(d.appointments || '[]') || []; } catch { /* */ }
-  try { r = JSON.parse(d.rules || '{}') || {}; } catch { /* */ }
+  try { r = (typeof d.rules === 'string' ? JSON.parse(d.rules || '{}') : d.rules) || {}; } catch { /* */ }
   const names = apps.map((a) => `${a.first_name || ''} ${a.last_name || ''}`.trim()).filter(Boolean);
   if (!names.length || r.action === 'general') return capsGr(d.matter);
   const who = names.length > 3 ? `${names.slice(0, 3).join(', ')} ΚΑΙ ΑΛΛΟΙ ${names.length - 3}` : names.join(', ');
@@ -311,7 +311,7 @@ export function decreePaper(d, opts = {}) {
 <div class="dec-no official-number">${action === 'service_award' ? 'υπ’ αριθ. ' : 'υπ’ αριθμ. '}${esc(decreeNo(d))}, ημερ. ${esc(fmtDate(d.decree_date))}${esc(protoPhrase(d))}</div>
 <div class="decbody"${+bodyDy ? ` style="margin-top:${+bodyDy}mm"` : ''}>${withOffice}</div>
 <div class="decsig"><div><div class="t">${SECRETARY_TITLE}</div><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><b>Δημήτριος Σκιαδόπουλος</b></div>
-<div><img class="seal-img" src="${IMG.seal}" alt=""></div><div><div class="t">Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</div><img class="signature-img" src="${IMG.grandMaster}" alt=""><div class="signature-line"></div><b>Ιωάννης Μπενετάτος</b></div></div></article>`;
+<div><img class="seal-img" src="${IMG.seal}" alt=""></div><div><div class="t">Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</div><img class="signature-img" src="${IMG.grandMaster}" alt=""><div class="signature-line"></div><b>${esc(gmName())}</b></div></div></article>`;
 }
 
 // «Εικόνα αξιώματος» της Σχεδίασης σελίδας: δίπλα στη γραμμή του αξιώματος (μετά το «ως» του ΔΙΟΡΙΖΟΜΕΝ ή «τον Τίτλον του …»),
@@ -375,12 +375,15 @@ export const epOfficeLabel = (m, a) => (m.action === 'appoint' ? a.office || m.d
 function syncOffices(tx, d) {
   tx.remove('member_degrees_offices', (o) => o.decree_id === d.id);
   const m = meta(d);
-  for (const a of apps(d)) {
+  const list = apps(d);
+  for (const a of list) {
     let mid = a.member_id && tx.get('member_registry', a.member_id) ? a.member_id : null;
     const cand = { surname: a.last_name, first_name: a.first_name, email: a.email, mobile: a.mobile };
-    if (!mid) mid = identify(cand, tx) || findMember(tx, cand) || insertMember(tx, cand);
+    if (!mid) { mid = identify(cand, tx) || findMember(tx, cand) || insertMember(tx, cand); a.member_id = mid; }
     tx.insert('member_degrees_offices', { member_id: mid, record_type: m.action, degree: '', office: epOfficeLabel(m, a), decree_id: d.id, decree_no: d.decree_no, decree_year: d.decree_year, valid_from: '', valid_to: '', is_current: 1, notes: '' });
   }
+  // ο Αδελφός μένει συνδεδεμένος με το μέλος του Μητρώου που βρέθηκε/δημιουργήθηκε (ενιαίο Μητρώο)
+  if (list.some((a) => a.member_id)) tx.update('decree_documents', d.id, { appointments: JSON.stringify(list) });
 }
 
 // ---------------------------------------------------------------- φόρμα
@@ -771,7 +774,7 @@ ${[['top', 'Κενό πάνω'], ['left', 'Αριστερή εσοχή'], ['righ
 <div class="card" id="officeCard"><label id="officeLabel">Ενεργός Μέγας Αξιωματικός</label><select name="office" id="dOffice"></select></div>
 <div class="card" id="periodCard"><label>Τεκτονική Περίοδος</label><input name="period" value="${esc(m.period)}" placeholder="2026 - 2027"></div>
 <div class="card" id="serviceText" hidden><h3 style="margin-top:0">Σταθερό κείμενο — Τάξις του Μεγάλου Διδασκάλου</h3><p style="text-align:center;white-space:pre-line"><b>ΗΜΕΙΣ</b>
-Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος
+Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Σεβασμιώτατος Αδελφός ${esc(gmName())}
 λαβόντες υπ’ όψιν τον Κανόνα 19 του Βιβλίου Γενικών Νόμων και Κανονισμών,
 <b>ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ</b> <b>την Τάξιν του Μεγάλου Διδασκάλου</b> δι’ Υπηρεσίας προς την Τεκτονικήν</p>
 <p class="muted">Δεν απαιτείται αξίωμα, τίτλος ή Τεκτονική Περίοδος· εισάγονται μόνο τα στοιχεία του Αδελφού.</p></div>
@@ -970,7 +973,7 @@ function mountDecreeForm(el, d, m0) {
     const doSync = planChanges(plan).length ? confirmDo(`Με ${d ? 'την αποθήκευση' : 'την έκδοση'} του Διατάγματος θα ενημερωθούν αυτόματα η ΕΠΕΤΗΡΙΔΑ και ο Τίτλος στο ΜΗΤΡΩΟ:\n\n${planText(plan)}\n\nOK = ενημέρωση τώρα · Άκυρο = χωρίς ενημέρωση (γίνεται και αργότερα από τη σελίδα του Διατάγματος)`) : false;
     let synced = [];
     const id = await db.save(d ? `Διάταγμα ${decreeNo(d)}: ενημέρωση` : `Νέο Διάταγμα: ${matter}`, (tx) => {
-      if (d && doSync) revertDecreeSync(tx, d); // οι προηγούμενες αλλαγές του ίδιου Διατάγματος, πριν από τις νέες
+      if (d && doSync) revertDecreeSync(tx, tx.get('decree_documents', d.id) || d); // οι προηγούμενες αλλαγές του ίδιου Διατάγματος, πριν από τις νέες
       const date = formDecreeDate(data, d), { no, year } = formDecreeNo(tx, data, d);
       const { body, rules } = decreeBody(matter, people, date, action, action === 'award' ? office : '', period);
       const row = { template_key: template, decree_no: no, decree_year: year, decree_date: date, subject: `ΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${no}/${year} – ${matter}`, body, matter,
@@ -1005,9 +1008,8 @@ async function addDecreeProtocol(d) {
 }
 
 // «Επί τιμή ΜΔ» (μηδενική χρέωση) για όλους τους Αδελφούς του Διατάγματος — ίδιο πεδίο με τη σελίδα «Πρόθεση» και την «Ενημέρωση Πρόθεσης»
-const trackOf = (d) => { try { return JSON.parse(d.intent_track || '{}') || {}; } catch { return {}; } };
 function freeBox(d) {
-  const n = apps(d).length, t = trackOf(d), f = apps(d).filter((_, i) => (t[i] || {}).free).length;
+  const n = apps(d).length, t = intentTrack(d), f = apps(d).filter((_, i) => (t[i] || {}).free).length;
   return `<label class="chk free-box" title="Επί τιμή από τον Μέγα Διδάσκαλο: μηδενική χρέωση (0€) στην Πρόθεση"><input type="checkbox" data-free="${d.id}"${f && f === n ? ' checked' : ''}> 0€ επί τιμή ΜΔ${f && f < n ? ` (${f}/${n})` : ''}</label>`;
 }
 // Αποστολή email του Διατάγματος: ημερομηνία στο πεδίο sent_at (από «📤 Αποστολή τώρα» ή «✓ Σημείωση ως σταλμένο»)
@@ -1024,7 +1026,7 @@ function intentPanel(d) {
     const st = r.due > 0 ? (r.paid >= r.due ? `<span class="vok">✓ εξοφλήθηκε ${r.paid}€${r.paid_at ? ' · ' + esc(fmtDate(r.paid_at)) : ''}</span>` : `<span class="vwarn">οφείλει ${r.due - r.paid}€</span>`) : r.free ? '<span class="vok">επί τιμή ΜΔ (0€)</span>' : '';
     const ans = r.answer === 'yes' ? '<span class="vok">✓ αποδέχθηκε</span>' : r.answer === 'no' ? '<span class="vwarn">✗ αρνήθηκε</span>' : '<span class="muted">αναμένεται απάντηση</span>';
     return `<li><b>${esc(x.recipient)}</b> — ${ans} · ${st}${r.sent_at ? ` · <small class="muted">Πρόθεση στάλθηκε ${esc(fmtDate(r.sent_at))}</small>` : ''}<br>
-${a.email ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email Πρόθεσης')}</span>` : '<span class="vwarn">χωρίς email</span>'}
+${intentMail(d, a, i).to.length ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email Πρόθεσης')}</span>` : '<span class="vwarn">χωρίς email</span>'}
 ${r.answer !== 'yes' ? ` <button type="button" class="btn small" data-act="intentYes" data-i="${i}">✓ Αποδέχθηκε</button>` : ''}${r.due > 0 && r.paid < r.due ? ` <button type="button" class="btn small primary" data-act="intentPaid" data-i="${i}" data-due="${r.due}" title="Επιβεβαίωση από τον Μεγάλο Θησαυροφύλακα ότι κατατέθηκε το ποσό">💶 Εξοφλήθηκε ${r.due}€ (επιβεβαίωση Μ. Θησαυροφύλακα)</button>` : ''}</li>`;
   }).join('');
   return `<section class="card noprint intent-panel"><h3>📨 Πορεία Διατάγματος — ${stage === 'final' ? '<span class="vok">✓ ΤΕΛΙΚΟ — έτοιμο για εκτύπωση και αποστολή</span>' : `<span class="vwarn">${STAGE_BAND[stage]}</span>`}</h3>
@@ -1070,13 +1072,13 @@ function viewDecree({ params }) {
           if (!planChanges(plan).length) { toast('Η Επετηρίδα και το Μητρώο είναι ήδη ενημερωμένα για αυτό το Διάταγμα.'); return; }
           if (!confirmDo(`Ενημέρωση ΕΠΕΤΗΡΙΔΑΣ και ΜΗΤΡΩΟΥ από το Διάταγμα ${decreeNo(d)}:\n\n${planText(plan)}\n\nΣυνέχεια;`)) return;
           let done = [];
-          await db.save(`Διάταγμα ${decreeNo(d)}: ενημέρωση Επετηρίδας`, (tx) => { revertDecreeSync(tx, d); done = applyDecreeSync(tx, tx.get('decree_documents', d.id)); });
+          await db.save(`Διάταγμα ${decreeNo(d)}: ενημέρωση Επετηρίδας`, (tx) => { revertDecreeSync(tx, tx.get('decree_documents', d.id) || d); done = applyDecreeSync(tx, tx.get('decree_documents', d.id)); });
           flash(done.length ? `✓ Ενημερώθηκαν Επετηρίδα και Μητρώο για: ${done.map((c) => c.name).join(', ')}.` : 'Δεν χρειάστηκε αλλαγή — η Επετηρίδα ήταν ήδη ενημερωμένη.'); go(`/decrees/${d.id}`);
         },
         async unsync() {
           if (!confirmDo(`Αναίρεση των αλλαγών που έκανε το Διάταγμα ${decreeNo(d)} στην Επετηρίδα (μόνο όσες δεν άλλαξαν στο μεταξύ);`)) return;
           let n = 0;
-          await db.save(`Διάταγμα ${decreeNo(d)}: αναίρεση ενημέρωσης Επετηρίδας`, (tx) => { n = revertDecreeSync(tx, d); });
+          await db.save(`Διάταγμα ${decreeNo(d)}: αναίρεση ενημέρωσης Επετηρίδας`, (tx) => { n = revertDecreeSync(tx, tx.get('decree_documents', d.id) || d); });
           flash(`Αναιρέθηκαν ${n} αλλαγές στην Επετηρίδα.`); go(`/decrees/${d.id}`);
         },
         async ready() {
@@ -1397,7 +1399,7 @@ export async function deleteDecree(d) {
   }
   let n = 0;
   await db.save(`Διαγραφή Διατάγματος ${decreeNo(d)}${undo ? ' (με αναίρεση στην Επετηρίδα / Μητρώο)' : ''}`, (tx) => {
-    if (undo) { n = revertDecreeSync(tx, d); tx.remove('member_degrees_offices', (o) => o.decree_id === d.id); }
+    if (undo) { n = revertDecreeSync(tx, tx.get('decree_documents', d.id) || d); tx.remove('member_degrees_offices', (o) => o.decree_id === d.id); }
     else for (const o of tx.all('member_degrees_offices').filter((x) => x.decree_id === d.id)) tx.update('member_degrees_offices', o.id, { decree_id: null });
     tx.remove('decree_documents', d.id);
   });
@@ -1422,8 +1424,7 @@ ${table(['Αρ. Διατάγματος', 'Αρ. Πρωτ.', 'Ημερομηνί�
       onSubmit(el.querySelector('#flt'), (q) => go('/decrees', q));
       el.querySelectorAll('input[data-free]').forEach((c) => c.addEventListener('change', async () => {
         const d = db.get('decree_documents', Number(c.dataset.free)); if (!d) return;
-        const t = trackOf(d); apps(d).forEach((_, i) => { t[i] = { ...(t[i] || {}), free: c.checked }; });
-        await db.save(`Διάταγμα ${decreeNo(d)}: ${c.checked ? 'επί τιμή ΜΔ (0€)' : 'κανονική χρέωση'}`, (tx) => { tx.update('decree_documents', d.id, { intent_track: JSON.stringify(t) }); });
+        await db.save(`Διάταγμα ${decreeNo(d)}: ${c.checked ? 'επί τιμή ΜΔ (0€)' : 'κανονική χρέωση'}`, (tx) => { apps(d).forEach((_, i) => setTrack(tx, d, i, { free: c.checked })); });
         toast(c.checked ? `Διάταγμα ${decreeNo(d)}: επί τιμή από ΜΔ — μηδενική χρέωση.` : `Διάταγμα ${decreeNo(d)}: κανονική χρέωση.`); go('/decrees', query);
       }));
       bind(el, {

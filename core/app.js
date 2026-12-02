@@ -56,7 +56,8 @@ export const setActor = (a) => { try { localStorage.setItem('nglg-actor', a); } 
 export const href = (path, query) => '#' + path + (query ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v !== '' && v != null)).toString() : '');
 export function go(path, query) { const h = href(path, query); if (location.hash === h) render(); else location.hash = h; }
 function parseHash() {
-  const h = decodeURI(location.hash.replace(/^#/, '')) || '/';
+  const raw = location.hash.replace(/^#/, '');
+  let h; try { h = decodeURI(raw) || '/'; } catch { h = raw || '/'; } // χαλασμένο «%» στη διεύθυνση: όχι λευκή σελίδα
   const [path, qs] = h.split('?');
   return { path: path || '/', query: Object.fromEntries(new URLSearchParams(qs || '')) };
 }

@@ -8,7 +8,7 @@
 // ΑΠΟΝΕΜΕΙ (Πρώην …) → ανώτατο αξίωμα/προσφώνηση αν είναι ανώτερα· Τάξις ΜΔ δι’ Υπηρεσίας → ΤΜΔ.
 import { db } from '../core/store.js';
 import { identify, canonicalId } from '../core/people.js';
-import { DEC_MAP, OFFICE_FORMS, precedenceOf } from './decree-catalog.js';
+import { precedenceOf, officeHonShort } from './decree-catalog.js';
 import { honorificLevel } from './epeteirida-table.js';
 
 const EP_FIELDS = ['rank', 'title', 'honorific', 'decree_no', 'decree_year', 'active', 'current', 'tmd', 'tmd_decree', 'member_id'];
@@ -43,7 +43,7 @@ export function planDecreeSync(d, people, src = db, selfId = null) {
     const rows = mid ? personRows(src, mid) : [], main = rows[0] || null, set = {};
     const cur = (k) => (main ? main[k] ?? '' : '');
     if (action === 'appoint' || action === 'award') {
-      const rank = action === 'appoint' ? office : `Πρώην ${office}`, hon = (DEC_MAP[office] || {}).hon_short || (OFFICE_FORMS[office] || [])[2] || '';
+      const rank = action === 'appoint' ? office : `Πρώην ${office}`, hon = officeHonShort(office); // ίδια προσφώνηση με το κείμενο του Διατάγματος και την Πρόθεση (Κανόνας 6)
       if (!main || better(rank, cur('rank'))) Object.assign(set, { rank, title: rank, decree_no: no, decree_year: year });
       if (hon && (honorificLevel(hon) ?? -1) > (honorificLevel(cur('honorific')) ?? -1)) set.honorific = hon;
       if (action === 'appoint') {
@@ -74,7 +74,7 @@ export function applyDecreeSync(tx, d) {
   const plan = planDecreeSync(d, decreePeople(d), tx, d.id), done = [];
   const nextAa = () => Math.max(0, ...tx.all('epeteirida').map((r) => Number(r.aa) || 0)) + 1;
   for (const p of plan) {
-    if (!Object.keys(p.set).length) continue;
+    if (!Object.keys(p.set).length || (!p.create && !p.ep_id)) continue; // χωρίς μέλος στο Μητρώο: τίποτα να ενημερωθεί (όχι σφάλμα)
     if (p.create) {
       const r = tx.insert('epeteirida', { aa: nextAa(), active: 0, title: '', honorific: '', full_name: p.name, rank: '', province: '', decree_no: '', decree_year: '', tmd: 0, tmd_decree: '', current: '', member_id: p.member_id, ...p.set });
       placeByPrecedence(tx, r.id);

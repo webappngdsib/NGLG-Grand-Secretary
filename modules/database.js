@@ -89,7 +89,9 @@ function rowPage({ params }) {
         const patch = {};
         for (const [k, v] of Object.entries(d)) {
           const old = r[k];
-          patch[k] = typeof old === 'number' ? (v.trim() === '' ? null : Number.isNaN(Number(v)) ? (() => { throw new Error(`Το πεδίο «${k}» δέχεται μόνο αριθμό.`); })() : Number(v)) : old === null && v === '' ? null : v;
+          patch[k] = typeof old === 'number' ? (v.trim() === '' ? null : Number.isNaN(Number(v)) ? (() => { throw new Error(`Το πεδίο «${k}» δέχεται μόνο αριθμό.`); })() : Number(v)) : old === null && v === '' ? null
+            : typeof old === 'boolean' ? v.trim() === 'true' || v.trim() === '1'
+            : old && typeof old === 'object' ? (() => { try { return JSON.parse(v); } catch { throw new Error(`Το πεδίο «${k}» πρέπει να είναι έγκυρο JSON.`); } })() : v;
         }
         await db.save(`${label(t)} #${r.id}: επεξεργασία πεδίων`, (tx) => tx.update(t, r.id, patch));
         flash(`Η εγγραφή #${r.id} αποθηκεύτηκε.`); go(`/database/${t}`);

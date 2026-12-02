@@ -23,7 +23,7 @@ export const JEWEL_CATALOG = [
   {"file": "img/jewels/grand-superintendent-of-works.jpg", "drive": "Grand Superintendent of Works", "category": "grand", "offices": ["Μέγας Επίτροπος των Έργων"], "note": ""},
   {"file": "img/jewels/grand-treasurer.jpg", "drive": "Grand Treasurer", "category": "grand", "offices": ["Μέγας Θησαυροφύλαξ"], "note": ""},
   {"file": "img/jewels/president-board-grand-charity.jpg", "drive": "President of the Board of Grand Charity", "category": "grand", "offices": ["Πρόεδρος του Μεγάλου Αγαθοεργού Σώματος"], "note": ""},
-  {"file": "img/jewels/grand-inspector.jpg", "drive": "Grand Inspector", "category": "grand", "offices": ["Μέγας Επιθεωρητής"], "note": ""},
+  {"file": "img/jewels/grand-inspector.jpg", "drive": "Grand Inspector", "category": "grand", "offices": ["Μέγας Επιθεωρητής Περιοχής"], "note": ""},
   {"file": "img/jewels/grand-organist.jpg", "drive": "Grand Organist", "category": "grand", "offices": ["Μέγας Οργανιστής"], "note": ""},
   {"file": "img/jewels/diakonos-peristeri.jpg", "drive": "Deacon (περιστέρι)", "category": "grand", "offices": ["Πρώτος Μέγας Διάκονος", "Δεύτερος Μέγας Διάκονος"], "note": "Για τον Μέγα Διάκονο κρατάμε το περιστέρι"},
   {"file": "img/jewels/grand-deacon.jpg", "drive": "Grand Deacon", "category": "grand", "offices": [], "note": "Δεν χρησιμοποιείται — για τον Μέγα Διάκονο μένει το περιστέρι"},

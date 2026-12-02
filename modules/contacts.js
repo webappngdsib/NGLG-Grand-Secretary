@@ -68,6 +68,7 @@ export async function importContacts(lists) {
   const all = lists.flat(), key = (c) => `${clean(c.name).toLowerCase()}|${String(list(c.emails)[0] || '').toLowerCase()}`;
   let added = 0, updated = 0;
   await db.save(`Επαφές Google: εισαγωγή ${all.length}`, (tx) => {
+    added = updated = 0; // σε επανάληψη αποθήκευσης (Conflict) οι μετρητές δεν διπλασιάζονται
     const cur = new Map(tx.all('contacts').map((c) => [key(c), c]));
     for (const c of all) {
       const k = key(c), old = cur.get(k);

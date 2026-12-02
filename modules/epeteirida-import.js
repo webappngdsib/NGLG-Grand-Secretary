@@ -112,6 +112,7 @@ export async function importActiveOfficers(input) {
   let added = 0, updated = 0;
   await db.save(`Εν ενεργεία Μεγάλοι Αξιωματικοί (${items.length})`, (tx) => {
     added = updated = 0;
+    const touched = new Set(); // Εκπρόσωποι που βρέθηκαν στον νέο κατάλογο (και με διαφορετική γραφή ονόματος)
     tx.remove('member_degrees_offices', (o) => o.source === 'active');
     for (const x of items) {
       tx.insert('member_degrees_offices', { member_id: x.member_id, full_name: x.full, record_type: 'appoint', degree: '', office: x.office, decree_id: null, decree_no: x.decree_no, decree_year: x.decree_year,
@@ -119,13 +120,13 @@ export async function importActiveOfficers(input) {
       const ex = tx.find('reps', (r) => (x.member_id && canonicalId(r.member_id) === x.member_id) || (fold(r.surname) === fold(x.surname) && fold(r.name).split(' ')[0] === fold(x.name).split(' ')[0]));
       const past = ex ? String(ex.office || '').split(' · ').filter((o) => /^Πρώην /.test(o)) : [];
       const office = [x.office, ...past.filter((o) => o !== x.office)].join(' · ');
-      if (ex) { tx.update('reps', ex.id, { office, rep_rank: x.rank || ex.rep_rank || '', year: String(x.decree_year || ex.year || ''), member_id: ex.member_id || x.member_id || null }); updated++; }
-      else { tx.insert('reps', { name: x.name, surname: x.surname, rep_rank: x.rank, office, year: String(x.decree_year || ''), email: '', mobile: '', member_id: x.member_id || null, notes: 'Εν ενεργεία Μεγάλος Αξιωματικός', ext_id: '' }); added++; }
+      if (ex) { tx.update('reps', ex.id, { office, rep_rank: x.rank || ex.rep_rank || '', year: String(x.decree_year || ex.year || ''), member_id: ex.member_id || x.member_id || null }); touched.add(ex.id); updated++; }
+      else { touched.add(tx.insert('reps', { name: x.name, surname: x.surname, rep_rank: x.rank, office, year: String(x.decree_year || ''), email: '', mobile: '', member_id: x.member_id || null, notes: 'Εν ενεργεία Μεγάλος Αξιωματικός', ext_id: '' }).id); added++; }
     }
     // όσοι ήταν στον προηγούμενο κατάλογο αλλά όχι στον νέο: το αξίωμά τους στους Εκπροσώπους γίνεται «Πρώην …»
     const now = new Set(items.map((x) => fold(x.surname) + '|' + fold(x.name).split(' ')[0]));
     for (const r of tx.all('reps')) {
-      const inList = now.has(fold(r.surname) + '|' + fold(r.name).split(' ')[0]);
+      const inList = touched.has(r.id) || now.has(fold(r.surname) + '|' + fold(r.name).split(' ')[0]);
       if (inList) { tx.update('reps', r.id, { active_list: 1 }); continue; }
       if (r.active_list) tx.update('reps', r.id, { active_list: 0, office: String(r.office || '').split(' · ').map((o) => (/^Πρώην /.test(o) ? o : 'Πρώην ' + o)).join(' · ') });
     }

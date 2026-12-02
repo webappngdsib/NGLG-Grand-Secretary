@@ -108,8 +108,8 @@ export const intentLabel = (t) => (isThanks(t) ? 'Ευχαριστίες' : INTE
 // π.χ. Πρώην Πρώτος Μέγας Διάκονος → «Σεβ. Αδ.» / «Σεβάσμιε Αδελφέ»· αξίωμα χωρίς προσφώνηση (π.χ. ΤΜΔ, Μέλος ΣΓΥ) → ο τίτλος του Αδελφού
 // Το email της Πρόθεσης για τον Αδελφό a: Προς τον Αδελφό, Κοιν. οι παραλήπτες της Ρύθμισης «intent_cc» (π.χ. Μέγας Θησαυροφύλαξ)
 export function intentMail(d, a, i) {
-  const x = intentLetter(d, a, i), proto = intentProtocol(d);
-  return { to: a.email ? [a.email] : [], cc: splitEmails(db.setting('intent_cc')).join(', '), subject: `${proto ? `Αρ. Πρωτ. ${proto} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' };
+  const x = intentLetter(d, a, i), proto = intentProtocol(d), em = (intentTrack(d)[i] || {}).email || a.email; // το διορθωμένο email της καταγραφής
+  return { to: em ? [em] : [], cc: splitEmails(db.setting('intent_cc')).join(', '), subject: `${proto ? `Αρ. Πρωτ. ${proto} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' };
 }
 // Ροή Διατάγματος (μία πηγή: το ίδιο το Διάταγμα — πεδία intent_track και final_at):
 //   1. Έκδοση → 2. Πρόθεση (email) → 3. Αποδοχή («ΝΑΙ») → 4. Εξόφληση (επιβεβαίωση Μεγάλου Θησαυροφύλακα, ή «επί τιμή ΜΔ») → 5. Τελικό Διάταγμα
@@ -204,8 +204,7 @@ function intentPage({ params, query }) {
         toast(c.checked ? 'Επί τιμή από ΜΔ — μηδενική χρέωση.' : 'Κανονική χρέωση.'); go(`/decrees/${d.id}/intent`, query);
       }));
       el.querySelectorAll('select.intent-type').forEach((s) => s.addEventListener('change', async () => {
-        const c = { ...intentChoices(d), [s.dataset.i]: Number(s.value) };
-        await db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: είδος πρόθεσης`, (tx) => tx.update('decree_documents', d.id, { intent: JSON.stringify(c) }));
+        await db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: είδος πρόθεσης`, (tx) => tx.update('decree_documents', d.id, { intent: JSON.stringify({ ...intentChoices(tx.get('decree_documents', d.id) || d), [s.dataset.i]: Number(s.value) }) }));
         toast('Αποθηκεύτηκε το είδος της πρόθεσης.'); go(`/decrees/${d.id}/intent`, query);
       }));
       watchIntentSent(el, d);
@@ -224,7 +223,7 @@ function intentTable(xs, opts, d) {
     return [`<b>${esc(x.recipient)}</b>${a.email ? `<br><small>${esc(a.email)}</small>` : ''}`, esc(officeOf(d, a).nom),
       `<select class="intent-type" data-i="${i}">${opts(x.type)}</select>${chosen[i] ? '' : '<br><small class="muted">αυτόματα από την Επετηρίδα</small>'}`, T.fee ? (free ? `<s class="vwarn">${T.fee}€</s> <b>0€</b><br><small>επί τιμή από ΜΔ</small>` : `<b>${T.fee}€</b><br><small>${esc(T.rule)}</small>`) : '—',
       T.fee ? `<label class="chk"><input type="checkbox" class="intent-free" data-i="${i}"${free ? ' checked' : ''}> 0€ — επί τιμή</label>` : '—',
-      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${a.email ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email')}</span>` : ''}`];
+      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${intentMail(d, a, i).to.length ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email')}</span>` : ''}`];
   })) + `<div class="toolbar"><button type="button" class="btn small" data-act="reset">↺ Αυτόματα είδη από την Επετηρίδα</button><small class="muted">Το «Είδος πρόθεσης» αποθηκεύεται στο Διάταγμα· κάθε αλλαγή του Διατάγματος (αξίωμα, Αδελφοί, έτος) αλλάζει αυτόματα και το κείμενο.</small></div>`;
 }
 

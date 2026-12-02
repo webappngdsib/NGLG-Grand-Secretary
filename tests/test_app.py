@@ -5905,7 +5905,7 @@ def test_award_former_sword_bearer_jewel_offset_and_tables(app):
     app.page.wait_for_function("() => (document.querySelector('#dprev .decbody').style.marginTop || '') === '-8mm'")
     app.go(f'/decrees/{did}')
     app.page.wait_for_selector('.paper img.dec-jewel')
-    assert '37.79' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm, αποθηκευμένο στο Διάταγμα
+    assert '26.45' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm της φόρμας + 3 mm (θέση κοσμήματος απονομής), αποθηκευμένο στο Διάταγμα
     app.go('/decrees/new')
     app.page.click('summary:has-text("Προσφωνήσεις ανά βαθμό")')
     t = app.text('#dec-addresses')
@@ -5942,7 +5942,11 @@ def test_decree_body_honorific_and_period_only_for_active_officers(app):
       const gs = m.decreeBody('Διορισμού', p, '2026-12-02', 'appoint', '', '2026 - 2027').body;
       const sgy = m.decreeBody('Διορισμού', [{ ...p[0], office: 'Μέλος Συμβουλίου Γενικών Υποθέσεων' }], '2026-12-02', 'appoint', '', '2026 - 2027').body;
       return { award, gs, sgy }; }""")
-    assert 'τον Τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nμετά της προσφωνήσεως «Λίαν Σεβάσμιος»\nτον κάτωθι Αδελφόν:' in r['award'], r['award']
+    for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
+                 'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,',
+                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν Σταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n']:
+        assert line in r['award'], (line, r['award'])
+    assert 'ΑΠΟΝΕΜΕΙ' not in r['award'] and 'κάτωθι' not in r['award']
     assert 'Περίοδον' not in r['award']
     assert 'τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\nδια την Τεκτονικήν Περίοδον 2026 - 2027.' in r['gs'], r['gs']
     assert 'Περίοδον' not in r['sgy'] and 'Σταύρον Παπασταύρου.\n\nΕγένετο' in r['sgy'], r['sgy']

@@ -6,7 +6,7 @@ import { esc, fmtDate, sortBy, fold, today } from '../core/util.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { precedenceOf } from './decree-catalog.js';
 
-const LABELS = { appoint: 'ΔΙΟΡΙΖΟΜΕΝ', award: 'ΑΠΟΝΕΜΕΙ', service_award: 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ', historical: 'Ιστορική εγγραφή' };
+const LABELS = { appoint: 'ΔΙΟΡΙΖΟΜΕΝ', award: 'ΑΠΟΝΕΜΟΜΕΝ', service_award: 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ', historical: 'Ιστορική εγγραφή' };
 
 function rows() {
   const ms = Object.fromEntries(db.all('member_registry').map((m) => [m.id, m]));

@@ -22,7 +22,7 @@ import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_S
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513' });
 const SECRETARY_TITLE = 'Ο ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ';
-const ACTIONS = { appoint: 'ΔΙΟΡΙΖΟΜΕΝ', award: 'ΑΠΟΝΕΜΕΙ', service_award: 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ' };
+const ACTIONS = { appoint: 'ΔΙΟΡΙΖΟΜΕΝ', award: 'ΑΠΟΝΕΜΟΜΕΝ', service_award: 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ' };
 const SERVICE_MATTER = 'Απονομή της Τάξεως του Μεγάλου Διδασκάλου δι’ Υπηρεσίας προς την Τεκτονικήν';
 
 // ---------------------------------------------------------------- κείμενο
@@ -54,9 +54,13 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
   const out = ['ΗΜΕΙΣ', 'Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', 'Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος,', 'λαβόντες υπ’ όψιν ' + (rules.length === 1 ? 'τον Κανόνα ' : 'τους Κανόνας ') + rules.join(' και '),
     'του Βιβλίου των Γενικών Νόμων και Κανονισμών,', `περί ${matter},`, ''];
   if (action === 'award') {
-    // Κανόνας 6: η προσφώνηση του τίτλου που απονέμεται (ίδια με του εν ενεργεία αξιώματος)
-    const hon = HON_NOM_BY_SHORT[officeHonShort(awardOffice)];
-    out.push('ΑΠΟΝΕΜΕΙ', '', 'τον Τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), ...(hon ? [`μετά της προσφωνήσεως «${hon}»`] : []), apps.length === 1 ? 'τον κάτωθι Αδελφόν:' : 'τους κάτωθι Αδελφούς:', '', ...apps.map((a) => '• ' + displayName(a)));
+    // ΑΠΟΝΕΜΟΜΕΝ (Πρώην): «εις τον <προσφώνηση κατά τον Κανόνα 6 του τίτλου> Αδελφόν …» και «τον τίτλον του Πρώην … της Εθνικής Μεγάλης Στοάς της Ελλάδος.»
+    const hon = (a) => HON_ACC_BY_SHORT[officeHonShort(awardOffice) || a.honorific] || '';
+    const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν ${displayName(a)}`;
+    return { rules, body: ['ΗΜΕΙΣ', 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', '',
+      'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,', '',
+      'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', '', ...apps.map((a) => '• ' + who(a))]), '',
+      'τον τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', end].join('\n').trim() };
   } else {
     out.push('ΔΙΟΡΙΖΟΜΕΝ', '');
     for (const a of apps) {
@@ -80,10 +84,10 @@ const decreeNo = (d) => `${d.decree_no}/${d.decree_year}`;
 // «… και με αριθμ. πρωτ. 20601» μετά τον αριθμό/ημερομηνία του Διατάγματος (ενιαία αρίθμηση με τις Επιστολές — Βιβλίο Πρωτοκόλλου)
 const protoPhrase = (d) => (d.protocol_seq ? ` και με αριθμ. πρωτ. ${d.protocol_seq}` : '');
 // Ονόματα των Αδελφών στο Διάταγμα (η γραμμή μετά το «… Αδελφόν» και οι γραμμές «• …»): έντονα, 20px
-const NAME_AFTER = /^(τον [^\n]*Αδελφόν\n)([^\n]+)$/gm, NAME_BULLET = /^(• )([^\n]+)$/gm;
+const NAME_AFTER = /^(τον [^\n]*Αδελφόν\n)([^\n]+)$/gm, NAME_BULLET = /^(• )(?!τον )([^\n]+)$/gm, NAME_INLINE = /^((?:εις |• )τον [^\n]*?Αδελφόν )([^\n]+)$/gm;
 // Χωρίς κενή γραμμή ανάμεσα στο «… Κανονισμών,» και στο «περί …» (και στα ήδη αποθηκευμένα Διατάγματα)
 const tightPeri = (t) => String(t || '').replace(/(Γενικών Νόμων και Κανονισμών,)[ \t]*\n\s*\n(\s*περί )/, '$1\n$2');
-const markNames = (text, wrap) => String(text || '').replace(NAME_AFTER, (_, a, n) => a + wrap(n)).replace(NAME_BULLET, (_, a, n) => a + wrap(n));
+const markNames = (text, wrap) => String(text || '').replace(NAME_AFTER, (_, a, n) => a + wrap(n)).replace(NAME_BULLET, (_, a, n) => a + wrap(n)).replace(NAME_INLINE, (_, a, n) => a + wrap(n));
 // Όνομα αρχείου: «20575 - ΔΙΑΤΑΓΜΑ 518 2026 ΕΥΘΥΜΙΟΣ ΤΣΙΓΚΑΣ ΠΡΩΤΟΣ ΜΕΓΑΣ ΕΠΟΠΤΗΣ» — Αδελφοί + Αξίωμα (Γενικό Διάταγμα: το «Περί»)
 const capsGr = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('el');
 export function decreeFileSubject(d) {
@@ -115,7 +119,7 @@ async function layerPng(path) {
 // Word του Διατάγματος (με επιστολόχαρτο ή με τη Σχεδίαση σελίδας του προτύπου), για λήψη και Drive
 // Λέξεις του Διατάγματος που γράφονται ως καλλιγραφική εικόνα (cls: θέση/μέγεθος στο css, word: πλάτος στο Word σε cm)
 const DECREE_ARTWORK = { 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ': { img: IMG.evarestoumetha, cls: 'evarest', word: 7 }, ΗΜΕΙΣ: { img: IMG.hmeis, cls: 'hmeis', word: 3.3 }, ΔΙΟΡΙΖΟΜΕΝ: { img: IMG.diorizomen, cls: 'diorizomen', word: 2.6 },
-  ΑΠΟΝΕΜΕΙ: { img: IMG.aponemei, cls: 'aponemei', word: 3.1 } };
+  ΑΠΟΝΕΜΕΙ: { img: IMG.aponemei, cls: 'aponemei', word: 3.1 }, ΑΠΟΝΕΜΟΜΕΝ: { img: 'img/aponemomen.png', cls: 'aponemomen', word: 4 } };
 const FORM_ART = {
   hmeis: { label: 'ΗΜΕΙΣ', word: 5, img: IMG.hmeis },
   characterize: { label: 'ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ', word: 8, img: 'img/charaktirizomen.png' },
@@ -236,7 +240,7 @@ async function decreeDocxBlob(d) {
         { text: intro.rest, align: 'center' }];
     }
     return formatted.split(/\n\s*\n/).map((t) => ({
-      text: t.trim(), align: 'center', indent, bold: /^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ)/.test(t.trim()),
+      text: t.trim(), align: 'center', indent, bold: /^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ)/.test(t.trim()),
     }));
   });
   const blocks = letterBlocks({ noHead: top != null, topSpace: top != null ? (top - MARGIN_TOP) * PT : 0, org: S('organization_name'), founded: S('founded_year'), gmTitle: S('grand_master_title'), gmName: S('grand_master_name'),
@@ -273,7 +277,7 @@ export function decreePaper(d, opts = {}) {
   const L = opts.layout || layoutOf(decreeTemplate(decreeKey(d))), urls = opts.urls || {}, layers = pageLayers(L, urls), top = layoutTop(L, urls);
   const art = decreeArtwork(d, urls.formArtwork), body = artworkBody(d.body, art);
   const toHtml = (text) => general ? richHtml(text, { links: false }).replace(/^([Α-ΩΆ-Ώ][Α-ΩΆ-ΏΪΫ ’'΄-]{3,})$/gm, '<b>$1</b>')
-    : markNames(richHtml(tightPeri(text), { links: false }).replace(/^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ)$/gm, '<b>$1</b>'), (n) => `<span class="dec-name">${n}</span>`);
+    : markNames(richHtml(tightPeri(text), { links: false }).replace(/^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ)$/gm, '<b>$1</b>'), (n) => `<span class="dec-name">${n}</span>`);
   const logo = storedForm(d).logo;
   const section = characterizationSection(d, body);
   const width = characterizationWidth(logo?.file || urls.lodgeLogo ? logo : null);
@@ -311,24 +315,25 @@ const officeStyle = (px, x, dy, w = 1) => `width:${Math.round(px * w)}px;height:
 // Κοσμήματα αξιωμάτων/τίτλων της εφαρμογής: μπαίνουν αυτόματα δίπλα στη γραμμή τους, όταν το πρότυπο δεν έχει δική του εικόνα αξιώματος
 export const JEWELS = [{ text: 'την Τάξιν του Μεγάλου Διδασκάλου', src: 'img/jewels/taxis-md-metallio.jpg', label: 'Κόσμημα Τάξεως Μεγάλου Διδασκάλου', size: 180 },
   // Πρώτος / Δεύτερος Μέγας Διάκονος — απονομή «Πρώην» και διορισμός εν ενεργεία: το κόσμημα του Διακόνου (περιστέρι με κλαδί ελαίας)
-  { text: 'τον Τίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
+  { text: 'τον [Ττ]ίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
   { text: '(?:ΠΡΩΤΟΝ|ΔΕΥΤΕΡΟΝ) ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150 },
   // Σεβάσμιος / Πρώην Σεβάσμιος Διδάσκαλος: το κόσμημα του Πρώην Σεβασμίου (γνώμων με το 47ο πρόβλημα του Ευκλείδη) — ΑΣΗΜΕΝΙΟ (κόσμημα Στοάς, όχι Μεγάλης Στοάς)
-  { text: 'τον Τίτλον του (?:Πρώην )?Σεβασμίου Διδασκάλου', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Πρώην Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145, shift: 3 }, // w: πλατύτερο πλαίσιο (το κόσμημα είναι οριζόντιο)· x: λίγο αριστερότερα, να χωρά ολόκληρο
+  { text: 'τον [Ττ]ίτλον του (?:Πρώην )?Σεβασμίου Διδασκάλου', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Πρώην Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145, shift: 3 }, // w: πλατύτερο πλαίσιο (το κόσμημα είναι οριζόντιο)· x: λίγο αριστερότερα, να χωρά ολόκληρο
   { text: 'ΣΕΒΑΣΜΙΟΝ ΔΙΔΑΣΚΑΛΟΝ', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145 },
   // Όλα τα υπόλοιπα αξιώματα / τίτλοι «Πρώην …» με κόσμημα στον κατάλογο (modules/jewel-catalog.js — αντιστοίχιση από τον φάκελο Drive):
   // διορισμός → η γραμμή του αξιώματος σε αιτιατική (π.χ. ΜΕΓΑΝ ΞΙΦΟΦΟΡΟΝ)· απονομή → «τον Τίτλον του Πρώην Μεγάλου Ξιφοφόρου»
   ...catalogJewels()];
 function catalogJewels() {
   const re = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), out = [], seen = new Set();
-  const add = (text, office) => {
+  const add = (text, office, extra = {}) => {
     const j = jewelFor(office);
     if (!j || seen.has(text)) return;
     seen.add(text);
-    out.push({ text: re(text), src: j.file, label: 'Κόσμημα ' + office, size: 130 });
+    out.push({ text, src: j.file, label: 'Κόσμημα ' + office, size: 120, ...extra });
   };
-  for (const [o, gen] of AWARD_OFFICES) add(`τον Τίτλον του ${gen}`, o);
-  for (const [, o] of DEC_OFFICES) if (OFFICE_FORMS[o]) add(OFFICE_FORMS[o][0], o);
+  // απονομή: το κόσμημα στο ύψος των δύο γραμμών του τίτλου («τον τίτλον του …» / «της Εθνικής Μεγάλης Στοάς …»), όχι πάνω στο όνομα
+  for (const [o, gen] of AWARD_OFFICES) add('τον [Ττ]ίτλον του ' + re(gen), o, { dy: 3, size: 110 });
+  for (const [, o] of DEC_OFFICES) if (OFFICE_FORMS[o]) add(re(OFFICE_FORMS[o][0]), o);
   return out;
 }
 // Η γραμμή του κοσμήματος, όποια μορφοποίηση κι αν έχει (έντονα, μέγεθος, κενά στην αρχή/τέλος)
@@ -337,14 +342,14 @@ const jewelRe = (k) => new RegExp(`^((?:<[^>]+>|[ \\t])*)(${k.text})((?:</[^>]+>
 export function officeImage(html, L, urls = {}, adj = {}) {
   const o = L && L.office, own = !!(o && (o.file || urls.office)), j = o || {}, ady = +adj.dy || 0, asz = +adj.size || 0;
   // 1. Τα κοσμήματα της εφαρμογής (Τάξις Μ.Δ., Μέγας Διάκονος, Μεγάλοι Αξιωματικοί) έχουν πάντα προτεραιότητα — και όταν το πρότυπο έχει δική του εικόνα αξιώματος
-  const st = (k) => officeStyle(Math.min(300, Math.max(20, asz || (own ? 0 : +j.size) || k.size || OFFICE_DEFAULT.size)), +j.x || k.x || OFFICE_DEFAULT.x, (+j.dy || 0) + ady, k.w);
+  const st = (k) => officeStyle(Math.min(300, Math.max(20, asz || (own ? 0 : +j.size) || k.size || OFFICE_DEFAULT.size)), +j.x || k.x || OFFICE_DEFAULT.x, (+j.dy || 0) + (+k.dy || 0) + ady, k.w);
   html = JEWELS.reduce((h, k) => h.replace(jewelRe(k), (_, a, t, b) => `${a}<span class="dec-office"${k.shift ? ` style="position:relative;left:-${k.shift}ch"` : ''}>${t}</span>${b}<img class="dec-office-img dec-jewel" data-layer="office" alt="${esc(k.label)}" src="${k.src}"${k.w ? ` data-w="${k.w}"` : ''} style="${st(k)}">`), html);
   if (!own) return html;
   // 2. Η εικόνα αξιώματος του προτύπου στις υπόλοιπες γραμμές αξιώματος
   const px = Math.min(300, Math.max(20, asz || +o.size || OFFICE_DEFAULT.size)), x = +o.x || OFFICE_DEFAULT.x, dy = (+o.dy || 0) + ady;
   const src = urls.office ? ` src="${esc(urls.office)}"` : ` data-dfile="${esc(o.file)}"`;
   const img = `<img class="dec-office-img" data-layer="office" alt=""${src} style="${officeStyle(px, x, dy)}">`;
-  return html.replace(/^(ως\n)(?!(?:<[^>]+>|[ \t])*<span class="dec-office">)([^\n]+)$/gm, `$1<span class="dec-office">$2</span>${img}`).replace(/^(τον Τίτλον του [^\n]+)$/m, (m) => (m.includes('dec-office') ? m : `<span class="dec-office">${m}</span>${img}`));
+  return html.replace(/^(ως\n)(?!(?:<[^>]+>|[ \t])*<span class="dec-office">)([^\n]+)$/gm, `$1<span class="dec-office">$2</span>${img}`).replace(/^(τον [Ττ]ίτλον του [^\n]+)$/m, (m) => (m.includes('dec-office') ? m : `<span class="dec-office">${m}</span>${img}`));
 }
 
 // Εφάπαξ: όσα Διατάγματα (απονομής / διορισμού / ΤΜΔ) δεν είχαν περάσει ποτέ στην Επετηρίδα περνούν τώρα, με χρονολογική σειρά.
@@ -403,7 +408,7 @@ function infoTables() {
   const rows = sortBy(DEC_OFFICES, (x) => (x[0] == null ? 9999 : x[0]), (x) => x[1]).map(([p, o, r]) => [`<b>${p ?? '—'}</b>`, jewelThumb(o, 32) + esc(o), `<b>Καν. ${r}</b>`, hon(o)]);
   const groups = {};
   for (const [, o, r] of DEC_OFFICES) (groups[r] ||= []).push(o);
-  const grows = [[`<b>Καν. 19</b>`, `<b>ΑΠΟΝΕΜΕΙ</b><br><small>${esc(DEC_BASIS['19'])}</small>`], ...sortBy(Object.keys(groups), Number).map((r) => [`<b>Καν. ${r}</b>`, `<small>${esc(DEC_BASIS[r] || '')}</small><div>${groups[r].map((o) => '• ' + esc(o)).join('<br>')}</div>`])];
+  const grows = [[`<b>Καν. 19</b>`, `<b>ΑΠΟΝΕΜΟΜΕΝ</b><br><small>${esc(DEC_BASIS['19'])}</small>`], ...sortBy(Object.keys(groups), Number).map((r) => [`<b>Καν. ${r}</b>`, `<small>${esc(DEC_BASIS[r] || '')}</small><div>${groups[r].map((o) => '• ' + esc(o)).join('<br>')}</div>`])];
   return `<details class="card fold"><summary><b>Πίνακες: Προβάδισμα — Αξίωμα — Κανόνας · Ομαδοποιήσεις κατά Κανόνα</b></summary><div class="cols2" style="margin-top:10px">
 ${table(['Προβάδισμα', 'Αξίωμα / Διορισμός', 'Κανόνας', 'Προσφώνηση'], rows)}${table(['Κανόνας', 'Ομαδοποίηση'], grows)}</div></details>
 <details class="card fold" id="dec-addresses"><summary><b>Προσφωνήσεις ανά βαθμό (Κανόνας 6 — Τίτλοι, προσφωνήσεις και συντομογραφίαι)</b></summary>

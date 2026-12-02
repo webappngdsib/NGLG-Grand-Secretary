@@ -7,7 +7,7 @@ import { makeDocx, letterBlocks } from '../core/docx.js';
 import { richHtml } from '../core/rich.js';
 import { docTitle, driveBox, saveDocToDrive } from '../core/drive.js';
 import { letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
-import { senderBanner } from '../core/mail.js';
+import { senderBanner, mailButtons } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
 import { DECREE_KINDS, DECREE_PLACEHOLDERS, GENERAL_BODY, PROVINCIAL_OFFICES, keyFor, decreeKey, decreeTemplate, layoutOf, decreeChoices, templateKey, decreeProfile, isAffiliation, isGeneralDecree, hasDecreeTitle } from './decree-templates.js';
@@ -18,6 +18,7 @@ import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtoc
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
 import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
+import { pendingAcceptance, intentMail, intentLetter } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513' });
@@ -56,10 +57,10 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
   if (action === 'award') {
     // ΑΠΟΝΕΜΟΜΕΝ (Πρώην): «εις τον <προσφώνηση κατά τον Κανόνα 6 του τίτλου> Αδελφόν …» και «τον τίτλον του Πρώην … της Εθνικής Μεγάλης Στοάς της Ελλάδος.»
     const hon = (a) => HON_ACC_BY_SHORT[officeHonShort(awardOffice) || a.honorific] || '';
-    const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν ${displayName(a)}`;
+    const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν\n${displayName(a)}`; // το όνομα σε νέα γραμμή, έντονο, στο κέντρο
     return { rules, body: ['ΗΜΕΙΣ', 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', '',
       'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,', '',
-      'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', '', ...apps.map((a) => '• ' + who(a))]), '',
+      'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', ...apps.map(who)]), '',
       'τον τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', end].join('\n').trim() };
   } else {
     out.push('ΔΙΟΡΙΖΟΜΕΝ', '');
@@ -84,7 +85,7 @@ const decreeNo = (d) => `${d.decree_no}/${d.decree_year}`;
 // «… και με αριθμ. πρωτ. 20601» μετά τον αριθμό/ημερομηνία του Διατάγματος (ενιαία αρίθμηση με τις Επιστολές — Βιβλίο Πρωτοκόλλου)
 const protoPhrase = (d) => (d.protocol_seq ? ` και με αριθμ. πρωτ. ${d.protocol_seq}` : '');
 // Ονόματα των Αδελφών στο Διάταγμα (η γραμμή μετά το «… Αδελφόν» και οι γραμμές «• …»): έντονα, 20px
-const NAME_AFTER = /^(τον [^\n]*Αδελφόν\n)([^\n]+)$/gm, NAME_BULLET = /^(• )(?!τον )([^\n]+)$/gm, NAME_INLINE = /^((?:εις |• )τον [^\n]*?Αδελφόν )([^\n]+)$/gm;
+const NAME_AFTER = /^((?:εις )?τον [^\n]*Αδελφόν\n)([^\n]+)$/gm, NAME_BULLET = /^(• )(?!τον )([^\n]+)$/gm, NAME_INLINE = /^((?:εις |• )τον [^\n]*?Αδελφόν )([^\n]+)$/gm;
 // Χωρίς κενή γραμμή ανάμεσα στο «… Κανονισμών,» και στο «περί …» (και στα ήδη αποθηκευμένα Διατάγματα)
 const tightPeri = (t) => String(t || '').replace(/(Γενικών Νόμων και Κανονισμών,)[ \t]*\n\s*\n(\s*περί )/, '$1\n$2');
 const markNames = (text, wrap) => String(text || '').replace(NAME_AFTER, (_, a, n) => a + wrap(n)).replace(NAME_BULLET, (_, a, n) => a + wrap(n)).replace(NAME_INLINE, (_, a, n) => a + wrap(n));
@@ -300,7 +301,9 @@ export function decreePaper(d, opts = {}) {
   const logoHtml = logo && logoSrc ? `<img class="decree-lodge-logo" alt="Λογότυπο Στοάς" draggable="false"${logoSrc} style="left:${+logo.x}mm;top:${+logo.y}mm;width:${+logo.w}mm">` : '';
   const { jewelDy, jewelSize, bodyDy } = storedForm(d);
   const withOffice = officeImage(hmeisHtml, L, urls, { dy: jewelDy, size: jewelSize });
-  return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead()}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
+  // «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ»: κόκκινη διάφανη διαγώνια ταινία (4 εκ.) μέχρι να απαντήσουν «ΝΑΙ» όλοι οι Αδελφοί στην Πρόθεση
+  const pending = !general && !opts.noPending && pendingAcceptance(d) ? '<div class="dec-pending" aria-label="Εκκρεμεί αποδοχή"><span>ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ</span></div>' : '';
+  return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${pending}${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead()}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
 <div class="dec-no official-number">${action === 'service_award' ? 'υπ’ αριθ. ' : 'υπ’ αριθμ. '}${esc(decreeNo(d))}, ημερ. ${esc(fmtDate(d.decree_date))}${esc(protoPhrase(d))}</div>
 <div class="decbody"${+bodyDy ? ` style="margin-top:${+bodyDy}mm"` : ''}>${withOffice}</div>
 <div class="decsig"><div><div class="t">${SECRETARY_TITLE}</div><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><b>Δημήτριος Σκιαδόπουλος</b></div>
@@ -1000,6 +1003,15 @@ function freeBox(d) {
 // Αποστολή email του Διατάγματος: ημερομηνία στο πεδίο sent_at (από «📤 Αποστολή τώρα» ή «✓ Σημείωση ως σταλμένο»)
 async function markDecreeSent(d) { await db.save(`Διάταγμα ${decreeNo(d)}: στάλθηκε με email`, (tx) => { tx.update('decree_documents', d.id, { sent_at: today() }); }); }
 export const sentBadge = (d) => (d.sent_at ? `<span class="vok">✓ Στάλθηκε email ${esc(fmtDate(d.sent_at))}</span>` : '<span class="vwarn">✉ Δεν έχει σταλεί email</span>');
+// 📨 Αποστολή του ειδικού email της Πρόθεσης (διορισμός / απονομή / ΤΜΔ) από τη σελίδα του Διατάγματος, με Κοιν. τις Ρυθμίσεις «intent_cc»
+function intentPanel(d) {
+  if (isGeneralDecree(d) || !apps(d).length) return '';
+  const cc = db.setting('intent_cc');
+  const rows = apps(d).map((a, i) => `<li><b>${esc(intentLetter(d, a, i).recipient)}</b> ${a.email ? mailButtons(intentMail(d, a, i), '✉ Email Πρόθεσης') : '<span class="vwarn">χωρίς email</span>'}</li>`).join('');
+  return `<section class="card noprint intent-panel"><h3>📨 Πρόθεση Διορισμού – Απονομής — ${pendingAcceptance(d) ? '<span class="vwarn">ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ</span>' : '<span class="vok">✓ Αποδέχθηκαν όλοι</span>'}</h3>
+<ul class="intent-mails">${rows}</ul><p class="muted">Κοιν.: ${cc ? esc(cc) : '<span class="vwarn">δεν έχει οριστεί — Ρυθμίσεις → «📨 Πρόθεση Διορισμού – Απονομής» (π.χ. email Μεγάλου Θησαυροφύλακα)</span>'} · Το email περιέχει το ποσό, τον λογαριασμό κατάθεσης και την αιτιολογία. Η ταινία «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ» φεύγει όταν σημειωθεί «ΝΑΙ» για όλους στην <a href="#/decrees/${d.id}/intent">Πρόθεση</a>.</p>
+<div class="toolbar"><a class="btn" href="#/decrees/${d.id}/intent">📨 Άνοιγμα Πρόθεσης / PDF / Καταγραφή</a></div></section>`;
+}
 function viewDecree({ params }) {
   const d = db.get('decree_documents', params.id);
   if (!d) return '<h1>Δεν βρέθηκε το Διάταγμα</h1>';
@@ -1007,7 +1019,7 @@ function viewDecree({ params }) {
   const wa = 'https://wa.me/?text=' + encodeURIComponent(`Παρακαλώ να ελέγξετε το email σας και στα spam.\n\nΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${decreeNo(d)}\n${d.matter}`);
   return {
     title: d.subject,
-    html: `<section class="card send-panel noprint"><h3>${esc(decreeTemplate(decreeKey(d)).name || d.template_key)} — Αποστολή & Αποθήκευση</h3>${senderBanner('official')}
+    html: `${intentPanel(d)}<section class="card send-panel noprint"><h3>${esc(decreeTemplate(decreeKey(d)).name || d.template_key)} — Αποστολή & Αποθήκευση</h3>${senderBanner('official')}
 <p class="noprint decree-sent">${sentBadge(d)}${d.sent_at ? ' <button class="btn small" data-act="unsent">↺ Αναίρεση «Στάλθηκε»</button>' : ' <button class="btn small" data-act="markSent" title="Για email που στάλθηκε εκτός εφαρμογής (π.χ. «Άνοιγμα στο Gmail»)">✓ Σημείωση ως σταλμένο</button>'}</p><div class="mailsheet"></div>
 <div class="toolbar"><button class="btn primary" data-act="pdf">⬇ PDF / Εκτύπωση</button>
 <a class="btn" target="_blank" rel="noopener" href="${wa}">WhatsApp μήνυμα</a>${d.status === 'ready' ? '' : '<button class="btn primary" data-act="ready">✅ Έτοιμο: απόδοση αρ. πρωτοκόλλου</button>'}</div>

@@ -4,7 +4,7 @@
 // Οι επιλογές φυλάσσονται στο ίδιο το Διάταγμα (πεδίο intent) — η σελίδα ανοίγει από το Αρχείο Διαταγμάτων («📨 Πρόθεση»).
 import { db } from '../core/store.js';
 import { module, go, flash, bind, toast, table } from '../core/app.js';
-import { esc, today, safeFileName } from '../core/util.js';
+import { esc, today, safeFileName, splitEmails } from '../core/util.js';
 import { letterPaper, printPaper } from '../core/paper.js';
 import { mailButtons } from '../core/mail.js';
 import { AWARD_MAP, DEC_MAP, officeHonShort } from './decree-catalog.js';
@@ -48,6 +48,26 @@ const genName = (n) => String(n).split(/\s+/).map((w) => w.replace(/ος$/, 'ο�
 const dot = (t) => (/\.$/.test(t) ? t : t + '.');
 const parse = (v, f) => { try { return typeof v === 'string' ? JSON.parse(v || 'null') ?? f : v ?? f; } catch { return f; } };
 export const intentChoices = (d) => parse(d.intent, {}) || {};
+// Κατάθεση τελών: τραπεζικός λογαριασμός (Ρυθμίσεις → «Πρόθεση Διορισμού – Απονομής») και κοινοποίηση κάθε email Πρόθεσης
+// (π.χ. στον Μέγα Θησαυροφύλακα)· email, τράπεζα, IBAN και Δικαιούχος μπαίνουν στις Ρυθμίσεις, όχι στον κώδικα
+db.defaultSettings({ intent_cc: '', intent_bank: '', intent_iban: '', intent_beneficiary: '' }); // τιμές μόνο στις Ρυθμίσεις (ιδιωτικά δεδομένα), όχι στον δημόσιο κώδικα
+// Σύντομη μορφή αξιώματος για την αιτιολογία της κατάθεσης: «Πρώην Πρώτος Μέγας Διάκονος» → «ΠρΑΜΔιάκονος», «Μέγας Γραμματεύς» → «ΜΓραμματεύς»
+const ABBR = { Πρώην: 'Πρ', Πρώτος: 'Α', Δεύτερος: 'Β', Μέγας: 'Μ', Αναπληρωτής: 'Αν', Βοηθός: 'Βοηθ', Αντικαταστάτης: 'Αντ', Επαρχιακός: 'Επ', Περιφερειακός: 'Περ' };
+export function officeAbbr(office) {
+  const o = String(office || '').trim();
+  if (/Τάξις του Μεγάλου Διδασκάλου/.test(o)) return 'ΤΜΔ';
+  if (/Σεβάσμιος Διδάσκαλος/.test(o)) return (/^Πρώην/.test(o) ? 'Πρ' : '') + 'Σεβ';
+  const w = o.split(/\s+/).filter((x) => x && !['του', 'της', 'των', 'και', 'επί'].includes(x));
+  let pre = '';
+  while (w.length > 1 && ABBR[w[0]]) pre += ABBR[w.shift()];
+  return pre + w.join(' ');
+}
+// «, στην <τράπεζα>, IBAN …, Δικαιούχος: …» από τις Ρυθμίσεις (κενό αν δεν έχουν οριστεί)
+const bankText = () => {
+  const b = db.setting('intent_bank'), iban = db.setting('intent_iban'), who = db.setting('intent_beneficiary');
+  return iban ? `, στην ${b || 'τράπεζα'}, IBAN [b]${iban}[/b]${who ? `, Δικαιούχος: ${who}` : ''}` : '';
+};
+export const depositRef = (d, a) => `${name(a)} ${officeAbbr(officeOf(d, a).nom)}`.trim();
 const name = (a) => `${a.first_name || ''} ${a.last_name || ''}`.trim() || a.full_name || '';
 // Τεκτονικό έτος του Διατάγματος («2026-2027»): από το Διάταγμα, αλλιώς έτος Διατάγματος – επόμενο
 const year = (d) => { const r = parse(d.rules, {}) || {}; return String(r.period || (d.decree_year ? `${d.decree_year}-${Number(d.decree_year) + 1}` : '')).replace(/\s+/g, ''); };
@@ -86,6 +106,18 @@ export const intentLabel = (t) => (isThanks(t) ? 'Ευχαριστίες' : INTE
 
 // Προσφώνηση της Πρόθεσης κατά τον Κανόνα 6: ο τίτλος του αξιώματος που διορίζεται / απονέμεται (εν ενεργεία ή Πρώην — ίδια προσφώνηση),
 // π.χ. Πρώην Πρώτος Μέγας Διάκονος → «Σεβ. Αδ.» / «Σεβάσμιε Αδελφέ»· αξίωμα χωρίς προσφώνηση (π.χ. ΤΜΔ, Μέλος ΣΓΥ) → ο τίτλος του Αδελφού
+// Το email της Πρόθεσης για τον Αδελφό a: Προς τον Αδελφό, Κοιν. οι παραλήπτες της Ρύθμισης «intent_cc» (π.χ. Μέγας Θησαυροφύλαξ)
+export function intentMail(d, a, i) {
+  const x = intentLetter(d, a, i), proto = intentProtocol(d);
+  return { to: a.email ? [a.email] : [], cc: splitEmails(db.setting('intent_cc')).join(', '), subject: `${proto ? `Αρ. Πρωτ. ${proto} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' };
+}
+// «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ»: Διάταγμα με Αδελφούς που δεν έχουν απαντήσει «ΝΑΙ» στην Πρόθεση (εκτός από τις «Ευχαριστίες»)
+export function pendingAcceptance(d) {
+  const m = decreeMeta(d);
+  if (m.action === 'general') return false;
+  const ppl = decreePeople(d), tr = intentTrack(d);
+  return ppl.some((a, i) => !isThanks(intentType(d, a, i)) && (tr[i] || {}).answer !== 'yes');
+}
 export function officeHonorific(d, a) {
   const m = decreeMeta(d);
   const o = m.action === 'award' ? m.award_office : m.action === 'appoint' ? a.office || m.decree_office : '';
@@ -104,13 +136,12 @@ export function intentLetter(d, a, i) {
   const period = yr ? ` διά τό τεκτονικόν έτος ${yr} Ε.Κ.` : '';
   const what = `${T.verb} ${off.gen}${period}`.replace(/\s+/g, ' ');
   const acc = `${T.accept} ${off.gen}${period}`.replace(/\s+/g, ' ');
-  const ref = `ΤΕΛΗ ${T.kind === 'appoint' ? 'ΔΙΟΡΙΣΜΟΥ' : 'ΑΠΟΝΟΜΗΣ'} ${d.decree_year || new Date().getFullYear()} ${who}`.toLocaleUpperCase('el').normalize('NFD').replace(/[̀-ͯ]/g, '');
   const en = off.en ? `${EN_HON[hon] || 'Bro'} ${who}: the Grand Master intends to ${T.en} ${off.en}${yr ? ` for the masonic year ${yr} A.D.` : '.'}` : '';
   return { type: t, recipient, subject: `${intentLabel(t)} — ${off.nom}${yr ? ` (${yr})` : ''}`, body: [greet, '',
     `Σας γνωρίζουμε ότι ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Σεβτ. Αδ. ${gmName()}, προτίθεται να σας ${dot(what)}`,
     '',
     isFree(d, i) ? `Παρακαλούμε να μας γνωρίσετε την αποδοχή σας, συμπληρώνοντας και υπογράφοντας το κατωτέρω σημείωμα. Τα προβλεπόμενα τέλη ύψους ${FREE_MARK(T.fee)} (${T.rule}) δεν οφείλονται: η ${T.kind === 'appoint' ? 'πράξη γίνεται' : 'απονομή γίνεται'} [b]επί τιμή από τον Μέγα Διδάσκαλο[/b] (μηδενική χρέωση).`
-      : `Παρακαλούμε να μας γνωρίσετε την αποδοχή σας, συμπληρώνοντας και υπογράφοντας το κατωτέρω σημείωμα, και να καταβάλετε τα προβλεπόμενα τέλη ύψους [b]${T.fee}€[/b] (${T.rule}). Στην αιτιολογία της κατάθεσης παρακαλούμε να αναγράψετε: «${ref}».`,
+      : `Παρακαλούμε να μας γνωρίσετε την αποδοχή σας, συμπληρώνοντας και υπογράφοντας το κατωτέρω σημείωμα, και να καταθέσετε τα προβλεπόμενα τέλη ύψους [b]${T.fee}€[/b] (${T.rule}), σύμφωνα με την παρούσα επιστολή προθέσεως${bankText()}. Στην αιτιολογία της κατάθεσης παρακαλούμε να αναγράψετε το ονοματεπώνυμό σας και το αξίωμα: «${depositRef(d, a)}».`,
     '', '────────────────────────────────', '[b]ΑΠΟΔΟΧΗ[/b]', '',
     `Ο υπογράφων ${recipient} αποδέχομαι ${dot(acc)}`, '', 'Ημερομηνία: ………………………          Υπογραφή: ………………………',
     ...(en ? ['', `[i]${en}[/i]`] : [])].join('\n') };
@@ -179,7 +210,7 @@ function intentTable(xs, opts, d) {
     return [`<b>${esc(x.recipient)}</b>${a.email ? `<br><small>${esc(a.email)}</small>` : ''}`, esc(officeOf(d, a).nom),
       `<select class="intent-type" data-i="${i}">${opts(x.type)}</select>${chosen[i] ? '' : '<br><small class="muted">αυτόματα από την Επετηρίδα</small>'}`, T.fee ? (free ? `<s class="vwarn">${T.fee}€</s> <b>0€</b><br><small>επί τιμή από ΜΔ</small>` : `<b>${T.fee}€</b><br><small>${esc(T.rule)}</small>`) : '—',
       T.fee ? `<label class="chk"><input type="checkbox" class="intent-free" data-i="${i}"${free ? ' checked' : ''}> 0€ — επί τιμή</label>` : '—',
-      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${a.email ? mailButtons({ to: [a.email], subject: `${intentProtocol(d) ? `Αρ. Πρωτ. ${intentProtocol(d)} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' }, '✉ Email') : ''}`];
+      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${a.email ? mailButtons(intentMail(d, a, i), '✉ Email') : ''}`];
   })) + `<div class="toolbar"><button type="button" class="btn small" data-act="reset">↺ Αυτόματα είδη από την Επετηρίδα</button><small class="muted">Το «Είδος πρόθεσης» αποθηκεύεται στο Διάταγμα· κάθε αλλαγή του Διατάγματος (αξίωμα, Αδελφοί, έτος) αλλάζει αυτόματα και το κείμενο.</small></div>`;
 }
 

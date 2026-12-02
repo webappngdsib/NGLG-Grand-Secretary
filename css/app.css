@@ -823,3 +823,7 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 
 /* Κοσμήματα αξιωμάτων: το λευκό φόντο των φωτογραφιών γίνεται διάφανο πάνω στο χαρτί */
 .decbody img.dec-jewel{mix-blend-mode:multiply}
+/* «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ»: κόκκινη διάφανη διαγώνια ταινία πλάτους 4 εκ. με λευκά γράμματα πάνω στο Διάταγμα */
+.paper.decree{overflow:hidden}
+.paper .dec-pending{position:absolute;left:50%;top:50%;width:160%;height:40mm;transform:translate(-50%,-50%) rotate(-35deg);background:rgba(200,16,32,.45);display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper .dec-pending span{color:#fff;font:700 15mm/1 'Noto Serif',Georgia,serif;letter-spacing:2mm;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.25)}

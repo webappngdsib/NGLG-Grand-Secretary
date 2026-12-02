@@ -5028,7 +5028,7 @@ def test_decree_intent_letters_per_brother(app):
     # ίδιος αριθμός πρωτοκόλλου με το Διάταγμα, με «ΠΡΟΘΕΣΗ» δίπλα
     assert 'Αρ. Πρωτ.: 20601 ΠΡΟΘΕΣΗ' in t and 'Ημερομηνία: 01/11/2026' in t, t[:400]
     for s in ['Πρόθεση Διορισμού — Μέγας Γραμματεύς (2026-2027)', 'Λίαν Σεβάσμιε Αδελφέ', 'Σεβτ. Αδ. Ιωάννης Μπενετάτος, προτίθεται να σας διορίσει πρώτη φορά εις την θέσιν του Μεγάλου Γραμματέως διά τό τεκτονικόν έτος 2026-2027 Ε.Κ.\n',
-              '150€', 'Κανόνας 270.1', 'ΑΠΟΔΟΧΗ', 'αποδέχομαι τον διορισμό μου εις την θέση του Μεγάλου Γραμματέως', 'ΤΕΛΗ ΔΙΟΡΙΣΜΟΥ 2026 ΓΕΩΡΓΙΟΣ ΔΟΚΙΜΑΣΤΗΣ', 'Grand Secretary for the masonic year 2026-2027 A.D.']:
+              '150€', 'Κανόνας 270.1', 'ΑΠΟΔΟΧΗ', 'αποδέχομαι τον διορισμό μου εις την θέση του Μεγάλου Γραμματέως', 'Γεώργιος Δοκιμαστής ΜΓραμματεύς', 'Grand Secretary for the masonic year 2026-2027 A.D.']:
         assert s in t, s
     # αλλαγή είδους → Επαναδιορισμός (80€, 270.2), αποθηκεύεται στο Διάταγμα
     app.page.select_option('select.intent-type', '2')
@@ -5090,7 +5090,7 @@ def test_intent_free_and_tracking(app):
     app.page.locator('tr', has_text='970/2026').locator('a:has-text("📨 Πρόθεση")').click()
     app.page.wait_for_selector('.print-area .fee-free')
     t = app.text('.print-area')
-    assert 'επί τιμή από τον Μέγα Διδάσκαλο' in t and 'ΤΕΛΗ ΔΙΟΡΙΣΜΟΥ' not in t
+    assert 'επί τιμή από τον Μέγα Διδάσκαλο' in t and 'IBAN' not in t
     st = app.page.evaluate("() => { const s = document.querySelector('.print-area .fee-struck'), a = getComputedStyle(s, '::after'), m = document.querySelector('.print-area .fee-md'); return [s.innerText, a.borderTopColor, a.transform !== 'none', m.innerText, getComputedStyle(m).color]; }")
     assert st[0] == '150€' and st[1] == 'rgb(221, 0, 0)' and st[2] and st[3] == 'ΜΔ' and st[4] == 'rgb(221, 0, 0)', st
     # ο πρώτος σε κανονική χρέωση από τη σελίδα «Πρόθεση»
@@ -5944,7 +5944,7 @@ def test_decree_body_honorific_and_period_only_for_active_officers(app):
       return { award, gs, sgy }; }""")
     for line in ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
                  'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,',
-                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν Σταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n']:
+                 '\nΑΠΟΝΕΜΟΜΕΝ\n', 'εις τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\n\nτον τίτλον του Πρώην Μεγάλου Ξιφοφόρου\nτης Εθνικής Μεγάλης Στοάς της Ελλάδος.\n']:
         assert line in r['award'], (line, r['award'])
     assert 'ΑΠΟΝΕΜΕΙ' not in r['award'] and 'κάτωθι' not in r['award']
     assert 'Περίοδον' not in r['award']
@@ -5960,3 +5960,30 @@ def test_decree_hmeis_centered_on_page(app):
     c = app.page.evaluate("""() => { const p = document.querySelector('#dprev .paper').getBoundingClientRect(), i = document.querySelector('#dprev .paper img[src*="hmeis"]').getBoundingClientRect();
       return [(p.left + p.right) / 2, (i.left + i.right) / 2]; }""")
     assert abs(c[0] - c[1]) < 2, c
+
+
+def test_decree_pending_acceptance_band_and_intent_email_cc(app):
+    # Διάταγμα με Αδελφούς: κόκκινη διαγώνια ταινία «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ» μέχρι «ΝΑΙ» στην Πρόθεση· email Πρόθεσης με Κοιν. (Ρυθμίσεις), τράπεζα και αιτιολογία
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => {
+        tx.setting('intent_cc', 'treasurer@example.com'); tx.setting('intent_bank', 'Τράπεζα Δοκιμής'); tx.setting('intent_iban', 'GR00 0000 0000 0000 0000 0000 000'); tx.setting('intent_beneficiary', 'ΣΥΛΛΟΓΟΣ ΔΟΚΙΜΗΣ');
+        tx.insert('decree_documents', { decree_no: 960, decree_year: 2026, decree_date: '2026-12-02', protocol_seq: 20700, protocol_no: '20700', matter: 'Απονομής', body: 'ΑΠΟΝΕΜΟΜΕΝ', template_key: 'decree-provincial',
+          rules: JSON.stringify({ action: 'award', award_office: 'Πρώτος Μέγας Διάκονος' }), appointments: JSON.stringify([{ first_name: 'Γεώργιος', last_name: 'Νικολάου', email: 'g@example.com' }]) }); }); }""")
+    did = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.all('decree_documents').find((d) => d.decree_no === 960).id; }")
+    app.go(f'/decrees/{did}')
+    app.page.wait_for_selector('.paper .dec-pending')
+    assert app.page.inner_text('.paper .dec-pending') == 'ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ'
+    h = app.page.evaluate("() => document.querySelector('.paper .dec-pending').getBoundingClientRect().height")  # περιστραμμένη ταινία 40 mm
+    assert h > 100, h
+    href = app.page.get_attribute('.intent-panel a.btn.primary', 'href')
+    from urllib.parse import urlparse, parse_qs
+    q = parse_qs(urlparse(href).query)
+    assert q['to'] == ['g@example.com'] and q['cc'] == ['treasurer@example.com'], q
+    body = q['body'][0]
+    assert 'Τράπεζα Δοκιμής' in body and 'GR00 0000 0000 0000 0000 0000 000' in body and 'ΣΥΛΛΟΓΟΣ ΔΟΚΙΜΗΣ' in body and '«Γεώργιος Νικολάου ΠρΑΜΔιάκονος»' in body, body
+    # «ΝΑΙ» στην Πρόθεση → η ταινία φεύγει
+    app.page.evaluate(f"""async () => {{ const {{db}} = await import('./core/store.js'); const m = await import('./modules/decree-intent.js');
+      await db.save('y', (tx) => m.setTrack(tx, db.get('decree_documents', {did}), 0, {{ answer: 'yes' }})); }}""")
+    app.go(f'/decrees/{did}')
+    app.page.wait_for_selector('.paper')
+    assert app.page.locator('.paper .dec-pending').count() == 0 and 'Αποδέχθηκαν όλοι' in app.text('.intent-panel')

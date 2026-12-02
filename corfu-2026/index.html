@@ -36,7 +36,7 @@ tbody.rec{border-bottom:1px solid #e3e8ef}tbody.rec:nth-of-type(even){background
 td.aa{width:30px;color:#75859a}td.email{white-space:nowrap;color:#41546d;font-size:12.5px}
 tr.crow td{padding:0 8px 6px 38px;color:#41546d;font-size:12px;line-height:1.3}tr.crow .clabel{font-weight:700;color:#8a6a2c;margin-right:6px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .name{font-weight:700;color:#142c48}.pill{display:inline-block;padding:2px 8px;border-radius:30px;font-size:12px;font-weight:700;white-space:nowrap;background:#e8f7f3;color:#117460}
-.pill.wait{background:#fff3da;color:#8f5c04}a.send{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:6px;background:#0d7a3e;color:#fff;font-weight:700;font-size:11.5px;text-decoration:none}a.send:hover{background:#0a6232}a.reg{color:#244d80;font-size:12px}@media print{a.send,a.reg{display:none}}.mate{color:#0d7a3e;font-weight:650}.mate small{display:block;color:#64748b;font-weight:400;font-size:11px}select.matesel{font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #b8c4d4;border-radius:6px;max-width:210px}#mateBtn[aria-pressed="true"]{background:#0d7a3e;color:#fff;border-color:#0d7a3e}.verified{color:var(--ok);font-weight:650}.unver{color:#7a8aa0}.lodge{color:#5b6b80;font-size:.92em;white-space:nowrap}
+.pill.wait{background:#fff3da;color:#8f5c04}a.send{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:6px;background:#0d7a3e;color:#fff;font-weight:700;font-size:11.5px;text-decoration:none}a.send:hover{background:#0a6232}a.reg{color:#244d80;font-size:12px}small.regsrc{color:#8a6a2c;font-size:10.5px}@media print{a.send,a.reg{display:none}}.mate{color:#0d7a3e;font-weight:650}.mate small{display:block;color:#64748b;font-weight:400;font-size:11px}select.matesel{font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #b8c4d4;border-radius:6px;max-width:210px}#mateBtn[aria-pressed="true"]{background:#0d7a3e;color:#fff;border-color:#0d7a3e}.verified{color:var(--ok);font-weight:650}.unver{color:#7a8aa0}.lodge{color:#5b6b80;font-size:.92em;white-space:nowrap}
 span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}b.price.lbl{font-size:.82em;color:#8a6a2c}b.price{font-weight:800;font-size:1.18em;color:var(--navy);white-space:nowrap;flex:none}
 .footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);color:#64748b;font-size:12px}
 .empty{padding:50px;text-align:center;color:#64748b}
@@ -166,7 +166,14 @@ function hotelHtml(r){
 }
 // Στήλη Email: email δήλωσης· τα email του Μητρώου και η αποστολή (📤 Send) γίνονται μέσα στην εφαρμογή (σύνδεση), όχι δημόσια
 const APP_HOSTED="../#/corfu-hosted";
-const emailHtml=r=>(r.email?esc(r.email):`<a class="reg" href="${APP_HOSTED}" target="_blank" rel="noopener" title="Email από το Μητρώο Μελών (στην εφαρμογή, με σύνδεση)">🔎 Μητρώο</a>`)
+// Email Μητρώου: μόνο σε συσκευή συνδεδεμένη στην εφαρμογή (localStorage, ίδιο origin) — όχι στο δημόσιο αποθετήριο
+const EMAIL_CACHE_KEY="corfu2026-registry-emails";
+let regEmails={};
+const loadRegEmails=()=>{try{regEmails=(JSON.parse(localStorage.getItem(EMAIL_CACHE_KEY)||"{}").map)||{}}catch(e){regEmails={}}};
+loadRegEmails();
+window.addEventListener("storage",e=>{if(e.key===EMAIL_CACHE_KEY){loadRegEmails();render()}});
+const emailOf=r=>r.email||regEmails[r.name]||"";
+const emailHtml=r=>(r.email?esc(r.email):regEmails[r.name]?esc(regEmails[r.name])+' <small class="regsrc" title="Κύριο email από το Μητρώο Μελών (εμφανίζεται μόνο σε συσκευή συνδεδεμένη στην εφαρμογή)">Μητρώο</small>':`<a class="reg" href="${APP_HOSTED}" target="_blank" rel="noopener" title="Email από το Μητρώο Μελών (στην εφαρμογή, με σύνδεση)">🔎 Μητρώο</a>`)
  +(r.roommate&&roomCategory(r)==="shared"?` <a class="send" href="${APP_HOSTED}?send=${encodeURIComponent(r.name)}" target="_blank" rel="noopener" title="Επίσημο email φιλοξενίας ΕΜΣτΕ (Παρ. 18 & Σάβ. 19/12) με τον συγκάτοικο — αποστολή από την εφαρμογή">📤 Send</a>`:"");
 const applyRecords=()=>{records=applyLogisticsOverrides(rawAttendees,overrideRows).sort((a,b)=>a.name.localeCompare(b.name,"el"))};
 const nameHtml=r=>'<span class="nm"><span>'+esc(r.display_name||r.name)+'</span>'+(r.price_label?'<b class="price lbl">'+esc(r.price_label)+'</b>':roomCategory(r)==="paid"?'<b class="price">'+DOUBLE_PRICE+'</b>':"")+'</span>';
@@ -338,7 +345,7 @@ function requestGmailSync(){
  },10000);
 }
 function exportCSV(){
- const lines=[["Ονοματεπώνυμο","Email","Αξίωμα","Έλεγχος επετηρίδας","Μετακίνηση","Δωμάτιο","Ξενοδοχείο / Συγκάτοικος","Σχόλια"]].concat(records.map(r=>{const v=view(r);return [r.name,r.email||"",v.title+(v.lodge?" — Στ. "+v.lodge:""),v.check,r.travel||"",r.room||"",hotelText(r),r.comments||""]}));
+ const lines=[["Ονοματεπώνυμο","Email","Αξίωμα","Έλεγχος επετηρίδας","Μετακίνηση","Δωμάτιο","Ξενοδοχείο / Συγκάτοικος","Σχόλια"]].concat(records.map(r=>{const v=view(r);return [r.name,emailOf(r),v.title+(v.lodge?" — Στ. "+v.lodge:""),v.check,r.travel||"",r.room||"",hotelText(r),r.comments||""]}));
  const csv="﻿"+lines.map(c=>c.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Kerkyra-2026-Diloseis.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -417,7 +424,7 @@ function exportPDF(){
  const s=`<div class="sum"><span>Θέσεις λεωφορείου: <b>${summary.bus}</b></span><span>Δωρεάν δίκλινα: <b>${summary.shared}</b> (${summary.sharedBeds} αδελφοί${summary.sharedBeds%2?" · 1 διαθέσιμη κλίνη":""} · ${summary.shared*HOSTED_DOUBLE_RATE} € στην ΕΜΣΤΕ)</span><span>Δίκλινα 45€: <b>${summary.paid}</b> · ${summary.paid*DOUBLE_RATE} €</span>${summary.special?`<span>Ειδικές ή εκκρεμείς δηλώσεις δίκλινου: <b>${summary.special}</b></span>`:""}<span>Τελευταίος συγχρονισμός: <b>${esc(dateFmt(lastPayload&&lastPayload.last_sync))}</b></span></div>`;
  return makePdf({btn:el("pdfBtn"),title:"ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ 19 ΔΕΚΕΜΒΡΙΟΥ ΜΣΥΝ 2026",sum:s,filename:"Kerkyra-2026-Metakinisi-Diamoni.pdf",
   cols:[["Α/Α",4],["Ονοματεπώνυμο",23],["Αξίωμα (Επετηρίδα)",22],["Μετακίνηση",11],["Δωμάτιο",13],["Ξενοδοχείο",9],["Email",18]],
-  items:records.map((r,i)=>{const v=view(r);return {cells:[i+1,nameHtml(r),(v.verified?"✓ ":"")+esc(v.title)+(v.lodge?" · Στ. "+esc(v.lodge):""),esc(travelShort(r).replace(/^\S+\s/,"")),esc([r.room||"Δεν δηλώθηκε",roomNote(r)].filter(Boolean).join(" · ")),esc(r.roommate?"👥 "+r.roommate:hotelText(r)||"—"),esc(r.email||"—")],comment:r.comments||""}})});
+  items:records.map((r,i)=>{const v=view(r);return {cells:[i+1,nameHtml(r),(v.verified?"✓ ":"")+esc(v.title)+(v.lodge?" · Στ. "+esc(v.lodge):""),esc(travelShort(r).replace(/^\S+\s/,"")),esc([r.room||"Δεν δηλώθηκε",roomNote(r)].filter(Boolean).join(" · ")),esc(r.roommate?"👥 "+r.roommate:hotelText(r)||"—"),esc(emailOf(r)||"—")],comment:r.comments||""}})});
 }
 function exportMaxPDF(){
  const {rows,others}=pinakio(),ok=rows.filter(x=>x.status==="ok").length,exc=rows.filter(x=>x.status==="exc").length;

@@ -5845,3 +5845,16 @@ def test_corfu_name_fix_override_corrects_declared_name():
     assert out[0]['name'] == 'ΔΗΜΗΤΡΙΟΣ ΠΑΝΑΓΑΚΟΣ' and out[0]['title'] == 'Πρώτος Μέγας Επόπτης', out
     ov = json.loads((ROOT / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
     assert any(o.get('name_fix') == 'ΔΗΜΗΤΡΙΟΣ ΠΑΝΑΓΑΚΟΣ' for o in ov['overrides'])
+
+
+def test_corfu_public_list_shows_registry_email_only_from_device_cache(browser, base_url):
+    """Δημόσια λίστα: email Μητρώου μόνο από την προσωρινή μνήμη της συσκευής (γράφεται από την εφαρμογή) — ποτέ από το αποθετήριο."""
+    page = browser.new_page()
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#mainTable td.name')
+    assert '@example.com' not in page.inner_text('#mainTable')
+    page.evaluate("""() => { localStorage.setItem('corfu2026-registry-emails', JSON.stringify({ map: { 'Β ΒΗΤΑ': 'b@example.com' } })); loadRegEmails();
+      rawAttendees = [{ name: 'Α ΑΛΦΑ', email: 'a@example.com' }, { name: 'Β ΒΗΤΑ' }, { name: 'Γ ΓΑΜΜΑ' }]; overrideRows = []; applyRecords(); render(); }""")
+    cells = page.eval_on_selector_all('#mainTable td.email', 'tds => tds.map(t => t.textContent)')
+    assert cells == ['a@example.com', 'b@example.com Μητρώο', '🔎 Μητρώο'], cells
+    page.evaluate("localStorage.removeItem('corfu2026-registry-emails')")

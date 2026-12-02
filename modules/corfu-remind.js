@@ -186,6 +186,7 @@ async function glRefresh() {
       output.textContent = 'Δεν φορτώθηκε η σύνοψη. Κλείστε τη και ανοίξτε τη ξανά.';
     }
   });
+  refreshEmailCache();
   const box = tile.querySelector('.gl-live');
   try {
     const [a, o, x] = await Promise.all(['corfu-2026/attendees.json', 'corfu-2026/active-officers.json', 'corfu-2026/excused.json'].map((u) => getJson(u).catch(() => ({}))));
@@ -244,6 +245,21 @@ export function attendeeMails(records) {
   });
 }
 const SENT_KEY = 'corfu_hosted_sent';
+// Email του Μητρώου για τη δημόσια λίστα corfu-2026/: ΜΟΝΟ στον browser αυτής της συσκευής (ίδιο origin, localStorage) —
+// δεν γράφεται ποτέ στο δημόσιο αποθετήριο. Ανανεώνεται σε κάθε άνοιγμα της Αρχικής ή του #/corfu-hosted.
+export const EMAIL_CACHE_KEY = 'corfu2026-registry-emails';
+export function cacheEmails(mails) {
+  if (!db.all('member_registry').length) return 0;
+  const map = {}; for (const x of mails) if (x.emails.length) map[x.key] = x.emails[0];
+  try { localStorage.setItem(EMAIL_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), map })); } catch { return 0; }
+  return Object.keys(map).length;
+}
+async function refreshEmailCache() {
+  try {
+    const [a, o] = await Promise.all([getJson('corfu-2026/attendees.json'), getJson('corfu-2026/overrides.json').catch(() => ({}))]);
+    return cacheEmails(attendeeMails(applyLogisticsOverrides(a.attendees || [], o.overrides || [])));
+  } catch { return 0; }
+}
 const sentLog = () => { try { return JSON.parse(db.setting(SENT_KEY) || '{}'); } catch { return {}; } };
 
 async function hostedPage({ query = {} } = {}) {
@@ -251,6 +267,7 @@ async function hostedPage({ query = {} } = {}) {
   try {
     const [a, o] = await Promise.all([getJson('corfu-2026/attendees.json'), getJson('corfu-2026/overrides.json').catch(() => ({}))]);
     rows = attendeeMails(applyLogisticsOverrides(a.attendees || [], o.overrides || []).sort((x, y) => x.name.localeCompare(y.name, 'el')));
+    cacheEmails(rows);
   } catch (e) { err = `Δεν φορτώθηκε η λίστα δηλώσεων (${e.message || e}).`; }
   const sent = sentLog(), hosted = rows.filter((x) => x.hosted), noMail = rows.filter((x) => !x.emails.length);
   const rowHtml = (x, i) => `<tr${x.hosted ? ' style="background:#eef8f2"' : ''}><td>${i + 1}</td><td><b>${esc(x.name)}</b></td>

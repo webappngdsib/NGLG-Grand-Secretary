@@ -827,3 +827,5 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .paper.decree{overflow:hidden}
 .paper .dec-pending{position:absolute;left:50%;top:50%;width:160%;height:40mm;transform:translate(-50%,-50%) rotate(-35deg);background:rgba(200,16,32,.45);display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper .dec-pending span{color:#fff;font:700 15mm/1 'Noto Serif',Georgia,serif;letter-spacing:2mm;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.25)}
+/* Προοίμιο Διατάγματος («Ο Σεβασμιώτατος Αδελφός …», «λαβόντες υπ’ όψιν …»): πλήρης στοίχιση σε όλο το πλάτος */
+.decbody .dec-just{display:block;text-align:justify;text-align-last:left;hyphens:manual}

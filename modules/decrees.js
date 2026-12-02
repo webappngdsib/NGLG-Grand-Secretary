@@ -43,23 +43,25 @@ const gdate = (iso) => { const d = parseIso(iso || today()); return `${d.getDate
 export const fillGeneral = (text, { matter = '', date = today(), no = '' } = {}) => String(text || '')
   .replace(/\{\s*Περί\s*\}/g, matter || '……').replace(/\{\s*ημερομηνία\s*\}/g, gdate(date)).replace(/\{\s*Μέγας Διδάσκαλος\s*\}/g, gmName()).replace(/\{\s*Αρ\. Διατάγματος\s*\}/g, no || '……');
 
+// Προοίμιο ΔΙΟΡΙΖΟΜΕΝ / ΑΠΟΝΕΜΟΜΕΝ: δύο παράγραφοι με πλήρη στοίχιση (σε όλο το πλάτος), χωρίς κενή γραμμή ανάμεσα
+const PREAMBLE = (rules) => ['Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
+  `λαβόντες υπ’ όψιν τας διατάξεις ${rules.length > 1 ? 'των Κανόνων ' + rules.join(' και ') : 'του Κανόνος ' + (rules[0] || '……')} του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,`];
+const JUSTIFY_RE = /^(Ο Σεβασμιώτατος Αδελφός [^\n]*|λαβόντες υπ’ όψιν τας διατάξεις [^\n]*)\n?/gm;
 export const withPeriod = (office) => !!(DEC_MAP[office] && DEC_MAP[office].precedence != null);
 export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = '', period = '') {
-  const rules = action === 'appoint' ? [...new Set(apps.map((a) => a.rule).filter(Boolean))] : ['19'];
+  const rules = action === 'appoint' ? [...new Set(apps.map((a) => a.rule || (DEC_MAP[a.office] || {}).rule).filter(Boolean))] : ['19'];
   const end = 'Εγένετο εν τω Τεκτονικώ Μεγάρω της πόλεως των Αθηνών, την ' + gdate(iso) + '.';
   if (action === 'service_award') {
     return { rules, body: ['ΗΜΕΙΣ', 'Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', 'Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος', '', 'λαβόντες υπ’ όψιν τον Κανόνα 19 του Βιβλίου Γενικών Νόμων και', 'Κανονισμών,', '',
       'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ', '', 'την Τάξιν του Μεγάλου Διδασκάλου', '', 'δι’ Υπηρεσίας προς την Τεκτονικήν, ' + (apps.length === 1 ? 'στον Αδελφόν:' : 'στους Αδελφούς:'), '',
       ...apps.map((a) => '• ' + displayName(a)), '', end].join('\n').trim() };
   }
-  const out = ['ΗΜΕΙΣ', 'Ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,', 'Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος,', 'λαβόντες υπ’ όψιν ' + (rules.length === 1 ? 'τον Κανόνα ' : 'τους Κανόνας ') + rules.join(' και '),
-    'του Βιβλίου των Γενικών Νόμων και Κανονισμών,', `περί ${matter},`, ''];
+  const out = ['ΗΜΕΙΣ', ...PREAMBLE(rules), ''];
   if (action === 'award') {
     // ΑΠΟΝΕΜΟΜΕΝ (Πρώην): «εις τον <προσφώνηση κατά τον Κανόνα 6 του τίτλου> Αδελφόν …» και «τον τίτλον του Πρώην … της Εθνικής Μεγάλης Στοάς της Ελλάδος.»
     const hon = (a) => HON_ACC_BY_SHORT[officeHonShort(awardOffice) || a.honorific] || '';
     const who = (a) => `τον ${hon(a) ? hon(a) + ' ' : ''}Αδελφόν\n${displayName(a)}`; // το όνομα σε νέα γραμμή, έντονο, στο κέντρο
-    return { rules, body: ['ΗΜΕΙΣ', 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,',
-      'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 19 του Βιβλίου των Γενικών Νόμων και Κανονισμών και ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,', '',
+    return { rules, body: ['ΗΜΕΙΣ', ...PREAMBLE(rules), '',
       'ΑΠΟΝΕΜΟΜΕΝ', '', ...(apps.length === 1 ? ['εις ' + who(apps[0])] : ['εις τους κάτωθι Αδελφούς:', ...apps.map(who)]), '',
       'τον τίτλον του ' + (AWARD_MAP[awardOffice] || awardOffice), 'της Εθνικής Μεγάλης Στοάς της Ελλάδος.', '', '', end].join('\n').trim() }; // μία κενή γραμμή παραπάνω, να μην ακουμπά το κόσμημα
   } else {
@@ -70,7 +72,7 @@ export function decreeBody(matter, apps, iso, action = 'appoint', awardOffice = 
       out.push('ως', m.acc || String(a.office || '').toUpperCase(), hon ? `τον ${hon} Αδελφόν` : 'τον Αδελφόν', ...(withPeriod(a.office) ? [displayName(a), 'δια την Τεκτονικήν Περίοδον ' + period + '.'] : [displayName(a) + '.']), '');
     }
   }
-  out.push(end);
+  out.push('', end); // μία κενή γραμμή παραπάνω, να μην ακουμπά το κόσμημα
   return { rules, body: out.join('\n').trim() };
 }
 
@@ -241,7 +243,7 @@ async function decreeDocxBlob(d) {
         { text: intro.rest, align: 'center' }];
     }
     return formatted.split(/\n\s*\n/).map((t) => ({
-      text: t.trim(), align: 'center', indent, bold: /^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ)/.test(t.trim()),
+      text: t.trim(), align: /^Ο Σεβασμιώτατος Αδελφός /.test(t.trim()) ? 'both' : 'center', indent, bold: /^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ)/.test(t.trim()),
     }));
   });
   const blocks = letterBlocks({ noHead: top != null, topSpace: top != null ? (top - MARGIN_TOP) * PT : 0, org: S('organization_name'), founded: S('founded_year'), gmTitle: S('grand_master_title'), gmName: S('grand_master_name'),
@@ -288,9 +290,9 @@ export function decreePaper(d, opts = {}) {
     const intro = preambleSection(text), position = preambleLayout(layout);
     return `${toHtml(intro.opening)}\n\n<span class="decree-preamble" style="display:block;text-align:${position.align};margin:${position.top}mm ${position.right}mm 0 ${position.left}mm">${toHtml(intro.text)}</span>\n${toHtml(intro.rest)}`;
   };
-  const bodyHtml = section
+  const bodyHtml = (section
     ? `${before(section.before.trimEnd())}\n<span class="decree-characterization"${width ? ` style="max-width:${width}mm"` : ''}>${toHtml(section.text)}</span>\n${toHtml(section.after.trimStart())}`
-    : before(body);
+    : before(body)).replace(JUSTIFY_RE, '<span class="dec-just">$1</span>'); // προοίμιο: πλήρης στοίχιση σε όλο το πλάτος
   // «ΗΜΕΙΣ» / «ΔΙΟΡΙΖΟΜΕΝ»: καλλιγραφικές εικόνες, μεγάλες και πίσω από το κείμενο (πιάνουν λίγο ύψος — το κεφαλαίο απλώνεται προς τα πάνω)
   // η γραμμή μόνο με τη λέξη (ό,τι μορφοποίηση κι αν έχει: έντονα, μέγεθος, κενά) γίνεται εικόνα
   const custom = Object.fromEntries(Object.entries(art).map(([k, a]) => [a.label, { ...a, cls: k }]));

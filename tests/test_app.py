@@ -215,7 +215,7 @@ def test_decree_epeteirida_and_members(app):
     assert 'Αρ. Πρωτ.: 20546' in app.text()
     body = app.text('.decbody')
     assert app.page.locator('.decbody [aria-label="ΔΙΟΡΙΖΟΜΕΝ"]').count() >= 1  # «ΔΙΟΡΙΖΟΜΕΝ» ως καλλιγραφική εικόνα
-    for s in ['ΜΕΓΑΝ ΓΡΑΜΜΑΤΕΑ', 'τον Λίαν Σεβάσμιον Αδελφόν', 'Γεώργιον Παπαδόπουλον', 'λαβόντες υπ’ όψιν τον Κανόνα 22']:
+    for s in ['ΜΕΓΑΝ ΓΡΑΜΜΑΤΕΑ', 'τον Λίαν Σεβάσμιον Αδελφόν', 'Γεώργιον Παπαδόπουλον', 'λαβόντες υπ’ όψιν τας διατάξεις του Κανόνος 22']:
         assert s in body, s
     app.go('/epeteirida')
     assert 'Μέγας Γραμματεύς' in app.text() and '513/' in app.text()
@@ -1058,14 +1058,13 @@ def test_decree_live_preview(app):
     app.go('/decrees/new')
     pv = lambda: app.page.locator('#dprev').inner_text()
     app.page.wait_for_function("() => document.querySelector('#dprev .paper')")
-    assert 'ΔΙΑΤΑΓΜΑ' in pv() and '513/' in pv() and 'περί Διορισμού Μεγάλων Αξιωματικών,' in pv()  # ΔΙΟΡΙΖΟΜΕΝ: προεπιλεγμένο «Περί»
-    app.page.fill('[name=matter]', 'διορισμού Μεγάλων Αξιωματικών')
-    app.page.wait_for_function("() => document.querySelector('#dprev').innerText.includes('περί διορισμού Μεγάλων Αξιωματικών')")
+    assert 'ΔΙΑΤΑΓΜΑ' in pv() and '513/' in pv() and 'ενασκούντες τας εκ του Αξιώματος Ημών απορρεούσας εξουσίας,' in pv()  # νέο προοίμιο (χωρίς «περί»)
+    assert app.page.input_value('[name=matter]') == 'Διορισμού Μεγάλων Αξιωματικών'  # το «Περί» μένει στο θέμα/αρχείο
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.page.wait_for_function("() => document.querySelector('#dprev').innerText.includes('ΜΕΓΑΝ ΓΡΑΜΜΑΤΕΑ')")
     app.pick('.registry-search', 'Παπαδ')
     app.page.wait_for_function("() => document.querySelector('#dprev').innerText.includes('Παπαδόπουλον')")
-    assert 'Κανόνα 22' in pv()
+    assert 'Κανόνος 22' in pv()
     app.page.select_option('#dAction', 'service_award')
     app.page.wait_for_function("() => !!document.querySelector('#dprev .evarest img')")  # καλλιγραφική εικόνα
     assert 'υπ’ αριθ. 513/' in pv()
@@ -2846,7 +2845,7 @@ def test_decree_diorizomen_builder_and_appoint_matter(app):
       return { cx: ((a.left + a.right) / 2 - p.left) / mm, w: a.width / mm, h: a.height / mm, top: (a.top - p.top) / mm }; }"""
     g0 = app.page.evaluate(geo)
     assert abs(g0['w'] - 45) < 0.6 and abs(g0['h'] - 20.7) < 0.6 and abs(g0['cx'] - 105) < 2, g0
-    assert 'Κανονισμών,\nπερί Διορισμού Μεγάλων Αξιωματικών,' in app.text('#dzp .decbody')  # χωρίς κενή γραμμή ανάμεσα
+    assert 'Ελλάδος,\nλαβόντες υπ’ όψιν τας διατάξεις' in app.text('#dzp .decbody')  # χωρίς κενή γραμμή ανάμεσα
     app.page.fill('[data-a=w]', '60')
     g1 = app.page.evaluate(geo)
     assert abs(g1['w'] - 60) < 0.6 and abs(g1['h'] - 60 * 0.4608) < 0.6 and abs(g1['cx'] - 105) < 2, g1
@@ -5949,7 +5948,7 @@ def test_decree_body_honorific_and_period_only_for_active_officers(app):
     assert 'ΑΠΟΝΕΜΕΙ' not in r['award'] and 'κάτωθι' not in r['award']
     assert 'Περίοδον' not in r['award']
     assert 'τον Λίαν Σεβάσμιον Αδελφόν\nΣταύρον Παπασταύρου\nδια την Τεκτονικήν Περίοδον 2026 - 2027.' in r['gs'], r['gs']
-    assert 'Περίοδον' not in r['sgy'] and 'Σταύρον Παπασταύρου.\n\nΕγένετο' in r['sgy'], r['sgy']
+    assert 'Περίοδον' not in r['sgy'] and 'Σταύρον Παπασταύρου.\n\n\nΕγένετο' in r['sgy'], r['sgy']
 
 
 def test_decree_hmeis_centered_on_page(app):
@@ -6001,3 +6000,20 @@ def test_issue_decree_opens_intent_automatically(app):
     app.page.wait_for_function("() => /#\\/decrees\\/\\d+\\/intent$/.test(location.hash)")
     app.page.wait_for_selector('.print-area .paper')
     assert 'Πρόθεση' in app.text('main')
+
+
+def test_decree_appoint_preamble_justified(app):
+    # ΔΙΟΡΙΖΟΜΕΝ: ίδιο προοίμιο με την απονομή, σε πλήρη στοίχιση (όλο το πλάτος)· μία κενή γραμμή πριν από το «Εγένετο»
+    app.connect_local()
+    add_member(app)
+    app.go('/decrees/new')
+    app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
+    app.pick('.registry-search', 'Παπαδ')
+    app.page.wait_for_selector('#dprev .dec-just')
+    app.page.wait_for_function("() => document.querySelector('#dprev .decbody').innerText.includes('Κανόνος 22')")
+    assert app.page.locator('#dprev .dec-just').count() == 2
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('#dprev .dec-just')).textAlign") == 'justify'
+    t = app.page.inner_text('#dprev .decbody')
+    assert 'Ο Σεβασμιώτατος Αδελφός Ιωάννης Μπενετάτος, Μέγας Διδάσκαλος' in t and 'τας διατάξεις του Κανόνος 22' in t and 'περί ' not in t, t
+    body = app.page.evaluate("""async () => (await import('./modules/decrees.js')).decreeBody('x', [{ first_name: 'Α', last_name: 'Β', office: 'Μέγας Γραμματεύς' }], '2026-12-02', 'appoint', '', '2026 - 2027').body""")
+    assert '2026 - 2027.\n\n\nΕγένετο' in body, body

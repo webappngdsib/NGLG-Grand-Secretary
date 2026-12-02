@@ -5801,3 +5801,35 @@ def test_corfu_roommate_is_mutual_and_hotel_column_has_no_pending(browser, base_
     doc = json.loads(base64.b64decode(saved['content']).decode())
     assert {o['name']: o.get('roommate') for o in doc['overrides']} == {'Α ΑΛΦΑ': 'Γ ΓΑΜΜΑ', 'Γ ΓΑΜΜΑ': 'Α ΑΛΦΑ'}, doc
     assert not errors, errors
+
+
+def test_corfu_hosted_email_uses_registry_and_send_preview(app):
+    """#/corfu-hosted: email από δήλωση ή κύριο email Μητρώου· «📤 Send» → προεπισκόπηση επίσημου email φιλοξενίας με τον συγκάτοικο."""
+    app.connect_local().go('/corfu-hosted')
+    app.page.wait_for_selector('text=Ενημέρωση φιλοξενίας ΕΜΣτΕ')
+    r = app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.insert('member_registry', { surname: 'Σκαρπάκης', first_name: 'Δημήτριος', email: 'skarp@example.com', other_emails: 'allo@example.com', active: 1 }); });
+      const m = await import('./modules/corfu-remind.js');
+      const rows = m.attendeeMails([{ name: 'ΣΚΑΡΠΑΚΗΣ ΔΗΜΗΤΡΙΟΣ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', roommate: 'ΔΟΚΙΜΟΣ ΑΛΛΟΣ' },
+        { name: 'ΔΟΚΙΜΟΣ ΑΛΛΟΣ', email: 'dok@example.com', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', roommate: 'ΣΚΑΡΠΑΚΗΣ ΔΗΜΗΤΡΙΟΣ' },
+        { name: 'ΑΓΝΩΣΤΟΣ ΚΑΠΟΙΟΣ', room: 'Δίκλινο' }]);
+      return [rows.map(x => [x.emails, x.source, x.hosted]), m.hostedBody('ΣΚΑΡΠΑΚΗΣ ΔΗΜΗΤΡΙΟΣ', 'ΔΟΚΙΜΟΣ ΑΛΛΟΣ')] }""")
+    assert r[0] == [[['skarp@example.com'], 'Μητρώο', True], [['dok@example.com'], 'δήλωση', True], [[], '', False]], r
+    assert 'Παρασκευής 18 και του Σαββάτου 19 Δεκεμβρίου 2026' in r[1] and 'Συγκάτοικός σας θα είναι ο Αδελφός ΔΟΚΙΜΟΣ ΑΛΛΟΣ' in r[1]
+    assert 'Δημήτριος Σκιαδόπουλος' in r[1] and 'Μέγας Γραμματέας' in r[1]
+    # ο πραγματικός πίνακας: κουμπιά «📤 Send» μόνο σε όσους έχουν συγκάτοικο
+    assert app.page.locator('button[data-send]').count() >= 2
+    assert not app.errors, app.errors
+
+
+def test_corfu_public_email_column_has_send_link(browser, base_url):
+    """Δημόσια λίστα: «📤 Send» δίπλα στο email όσων έχουν συγκάτοικο → εφαρμογή #/corfu-hosted?send=ΟΝΟΜΑ· χωρίς email → «🔎 Μητρώο»."""
+    page = browser.new_page()
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#mainTable td.name')
+    links = page.evaluate("""() => { rawAttendees = [{ name: 'Α ΑΛΦΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', roommate: 'Β ΒΗΤΑ', email: 'a@example.com' },
+        { name: 'Β ΒΗΤΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό' }, { name: 'Γ ΓΑΜΜΑ', room: 'Δίκλινο', email: 'g@example.com' }];
+      overrideRows = []; applyRecords(); render();
+      return [...document.querySelectorAll('#mainTable td.email')].map(td => [td.textContent, [...td.querySelectorAll('a')].map(a => a.getAttribute('href'))]) }""")
+    assert links[0] == ['a@example.com 📤 Send', ['../#/corfu-hosted?send=%CE%91%20%CE%91%CE%9B%CE%A6%CE%91']], links
+    assert links[1][0] == '🔎 Μητρώο 📤 Send' and links[2] == ['g@example.com', []], links

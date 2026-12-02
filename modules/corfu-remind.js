@@ -10,7 +10,7 @@ import { esc, fmtDate } from '../core/util.js';
 import { identify, person } from '../core/people.js';
 import { senderFor } from '../core/mail.js';
 import { publicOfficers } from './visits.js';
-import { applyLogisticsOverrides, summarizeLogistics } from '../core/corfu-logistics.js';
+import { applyLogisticsOverrides, summarizeLogistics, roomCategory } from '../core/corfu-logistics.js';
 import { galaCategoryHtml } from './home.js';
 
 export const REMIND_SUBJECT = 'Ευγενική Υπενθύμιση — Δήλωση Συμμετοχής σε Μετακίνηση & Διαμονή Μεγάλων Αξιωματικών';
@@ -211,7 +211,86 @@ ${relatedLetters()}
 <b>Ξενοδοχείο και λεωφορείο</b>
 <div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>
 <details class="gl-quick"><summary class="btn">Γρήγορη σύνοψη</summary><div role="status"></div></details>
-<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div></section>
+<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="#/corfu-hosted">🏨 Φιλοξενία ΕΜΣτΕ — email</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div></section>
 ${galaCategoryHtml()}</div>`; };
 
-module({ id: 'corfu-remind', routes: { '/corfu': page }, tile: { order: 96, render: glTile } });
+// ── Φιλοξενία ΕΜΣτΕ: email σε κάθε αδελφό με δωρεάν δίκλινο — Παρασκευή & Σάββατο, με τον συγκάτοικό του ──
+// Email: όποιο email έστειλε τη δήλωση· αλλιώς το ΚΥΡΙΟ email του Μητρώου (μόνο μέσα στην εφαρμογή — ποτέ στη δημόσια σελίδα).
+export const HOSTED_SUBJECT = 'Φιλοξενία ΕΜΣτΕ — Τακτική Μεγάλη Συνέλευση, Κέρκυρα 19 Δεκεμβρίου 2026';
+export const hostedBody = (name, mate) => `Αγαπητέ Αδελφέ ${name},
+
+Σας ενημερώνουμε ότι, σύμφωνα με τη δήλωσή σας για την Τακτική Μεγάλη Συνέλευση στην Κέρκυρα (Σάββατο 19 Δεκεμβρίου 2026), έχετε φιλοξενία από την Εθνική Μεγάλη Στοά της Ελλάδος σε δίκλινο δωμάτιο για τις βραδιές της Παρασκευής 18 και του Σαββάτου 19 Δεκεμβρίου 2026.
+
+Συγκάτοικός σας θα είναι ο Αδελφός ${mate}.
+
+Η ενημερωμένη λίστα μετακίνησης και διαμονής: https://webappngdsib.github.io/NGLG-Grand-Secretary/corfu-2026/
+
+Με Αφοσίωση και Αδελφική Αγάπη,
+
+Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος
+Μέγας Γραμματέας
+6951097562`;
+const okMail = (e) => e && !/@nglgreece\.gr$/i.test(e);
+// → [{ name, roommate, hosted, emails, source }] για όλους τους δηλούντες
+export function attendeeMails(records) {
+  return records.map((r) => {
+    const reg = emailsFor(r.name);
+    const declared = okMail(r.email) ? [r.email] : [];
+    const emails = declared.length ? declared : reg.emails;
+    return { name: r.display_name || r.name, key: r.name, roommate: r.roommate || '', hosted: roomCategory(r) === 'shared' && !!r.roommate,
+      emails, source: declared.length ? 'δήλωση' : emails.length ? 'Μητρώο' : '', inRegistry: reg.inRegistry };
+  });
+}
+const SENT_KEY = 'corfu_hosted_sent';
+const sentLog = () => { try { return JSON.parse(db.setting(SENT_KEY) || '{}'); } catch { return {}; } };
+
+async function hostedPage({ query = {} } = {}) {
+  let rows = [], err = '';
+  try {
+    const [a, o] = await Promise.all([getJson('corfu-2026/attendees.json'), getJson('corfu-2026/overrides.json').catch(() => ({}))]);
+    rows = attendeeMails(applyLogisticsOverrides(a.attendees || [], o.overrides || []).sort((x, y) => x.name.localeCompare(y.name, 'el')));
+  } catch (e) { err = `Δεν φορτώθηκε η λίστα δηλώσεων (${e.message || e}).`; }
+  const sent = sentLog(), hosted = rows.filter((x) => x.hosted), noMail = rows.filter((x) => !x.emails.length);
+  const rowHtml = (x, i) => `<tr${x.hosted ? ' style="background:#eef8f2"' : ''}><td>${i + 1}</td><td><b>${esc(x.name)}</b></td>
+<td>${x.roommate ? `👥 ${esc(x.roommate)}` : '<span class="muted">—</span>'}</td>
+<td>${x.emails.length ? `${x.emails.map(esc).join('<br>')} <small class="muted">(${x.source})</small>` : `<span class="warn">— χωρίς email${x.inRegistry ? ' στο Μητρώο' : ' (δεν βρέθηκε στο Μητρώο)'}</span>`}</td>
+<td>${x.hosted ? `<button class="btn ${sent[x.key] ? '' : 'primary'}" data-send="${i}"${x.emails.length ? '' : ' disabled'}>📤 Send</button>${sent[x.key] ? `<br><small style="color:#0d7a3e">✓ Στάλθηκε ${esc(fmtDate(sent[x.key]))}</small>` : ''}` : ''}</td></tr>`;
+  return {
+    title: 'Κέρκυρα — Φιλοξενία ΕΜΣτΕ',
+    html: `<h1>🏨 Κέρκυρα 2026 — Ενημέρωση φιλοξενίας ΕΜΣτΕ</h1>
+${err ? `<p class="warn">${esc(err)}</p>` : ''}
+<p class="muted">Email όλων των δηλωσάντων: από τη δήλωσή τους ή το <b>κύριο email του Μητρώου</b> (μόνο εδώ, όχι στη δημόσια σελίδα).
+Με <b>📤 Send</b> φεύγει στον αδελφό το επίσημο email της Μεγάλης Γραμματείας: φιλοξενία ΕΜΣτΕ Παρασκευή 18 & Σάββατο 19/12/2026 και ο συγκάτοικός του (πριν φύγει εμφανίζεται προεπισκόπηση).
+Φιλοξενούμενοι με συγκάτοικο: <b>${hosted.length}</b>${noMail.length ? ` · <span class="warn">χωρίς email: ${noMail.map((x) => esc(x.name)).join(', ')}</span>` : ''}.
+<a href="corfu-2026/" target="_blank" rel="noopener">Λίστα δηλώσεων ↗</a></p>
+<p class="muted">Αποστολή από <b>${esc(senderFor('general'))}</b>.</p>
+<div class="card tablecard"><table><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Συγκάτοικος</th><th>Email</th><th></th></tr></thead>
+<tbody>${rows.map(rowHtml).join('')}</tbody></table></div><div id="chState" class="muted" style="margin-top:8px"></div>`,
+    mount(el) {
+      const state = (h) => { el.querySelector('#chState').innerHTML = h; };
+      const send = async (x) => {
+        const { driveReady } = await import('../core/drive.js');
+        if (!driveReady()) { state('<span class="warn">Για αποστολή από την εφαρμογή χρειάζεται το Google Client ID (Ρυθμίσεις → Google).</span>'); return; }
+        const g = await import('../core/gmail.js');
+        const m = await g.confirmSend({ from: senderFor('general'), editable: true, note: `Φιλοξενία ΕΜΣτΕ · ${x.name} ↔ ${x.roommate}`,
+          msg: { to: x.emails.join(', '), cc: '', bcc: '', subject: HOSTED_SUBJECT, body: hostedBody(x.name, x.roommate) } });
+        if (!m) return;
+        state('⏳ Αποστολή…');
+        try {
+          await g.sendNow(m, [], 'general');
+          const log = { ...sentLog(), [x.key]: new Date().toISOString() };
+          await db.save(`Κέρκυρα: email φιλοξενίας ${x.name}`, (tx) => tx.setting(SENT_KEY, JSON.stringify(log)));
+          state(`<span style="color:#0d7a3e"><b>✓ Στάλθηκε</b> στον ${esc(x.name)} (${esc(m.to)}).</span>`); toast('✓ Το email φιλοξενίας στάλθηκε.');
+          const b = el.querySelector(`[data-send="${rows.indexOf(x)}"]`); if (b) { b.classList.remove('primary'); b.insertAdjacentHTML('afterend', '<br><small style="color:#0d7a3e">✓ Στάλθηκε τώρα</small>'); }
+        } catch (e) { state(`<span class="warn">${esc(e.message || e)}</span>`); }
+      };
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-send]'); if (b) send(rows[Number(b.dataset.send)]); });
+      // Από τη δημόσια λίστα: #/corfu-hosted?send=ΟΝΟΜΑ → ανοίγει αμέσως η προεπισκόπηση
+      const want = rows.find((x) => x.hosted && query.send && x.key === query.send);
+      if (want && want.emails.length) setTimeout(() => send(want), 0);
+      else if (query.send) state(`<span class="warn">Ο ${esc(query.send)} δεν έχει συγκάτοικο ή email — δείτε τη λίστα.</span>`);
+    },
+  };
+}
+
+module({ id: 'corfu-remind', routes: { '/corfu': page, '/corfu-hosted': hostedPage }, tile: { order: 96, render: glTile } });

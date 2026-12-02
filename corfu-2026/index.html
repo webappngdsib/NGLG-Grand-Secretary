@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#112443">
-<meta name="description" content="Δηλώσεις μετακίνησης και εκκρεμότητες διαμονής για την Τακτική Μεγάλη Συνέλευση στην Κέρκυρα, 19 Δεκεμβρίου 2026.">
+<meta name="description" content="Δηλώσεις μετακίνησης, διαμονή και συγκάτοικοι για την Τακτική Μεγάλη Συνέλευση στην Κέρκυρα, 19 Δεκεμβρίου 2026.">
 <title>Κέρκυρα 2026 | Μετακίνηση & Διαμονή — ΕΜΣτΕ</title>
 <style>
 :root{--navy:#10223d;--blue:#244d80;--gold:#af893e;--paper:#f5f7fb;--line:#dfe5ee;--muted:#64748b;--green:#0f766e;--ok:#0d7a3e;--okbg:#e6f6ec;--bad:#c01d1d;--badbg:#fdecec}*{box-sizing:border-box}
@@ -36,7 +36,7 @@ tbody.rec{border-bottom:1px solid #e3e8ef}tbody.rec:nth-of-type(even){background
 td.aa{width:30px;color:#75859a}td.email{white-space:nowrap;color:#41546d;font-size:12.5px}
 tr.crow td{padding:0 8px 6px 38px;color:#41546d;font-size:12px;line-height:1.3}tr.crow .clabel{font-weight:700;color:#8a6a2c;margin-right:6px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .name{font-weight:700;color:#142c48}.pill{display:inline-block;padding:2px 8px;border-radius:30px;font-size:12px;font-weight:700;white-space:nowrap;background:#e8f7f3;color:#117460}
-.pill.wait{background:#fff3da;color:#8f5c04}.verified{color:var(--ok);font-weight:650}.unver{color:#7a8aa0}.lodge{color:#5b6b80;font-size:.92em;white-space:nowrap}
+.pill.wait{background:#fff3da;color:#8f5c04}.mate{color:#0d7a3e;font-weight:650}.mate small{display:block;color:#64748b;font-weight:400;font-size:11px}select.matesel{font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid #b8c4d4;border-radius:6px;max-width:210px}#mateBtn[aria-pressed="true"]{background:#0d7a3e;color:#fff;border-color:#0d7a3e}.verified{color:var(--ok);font-weight:650}.unver{color:#7a8aa0}.lodge{color:#5b6b80;font-size:.92em;white-space:nowrap}
 span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}b.price.lbl{font-size:.82em;color:#8a6a2c}b.price{font-weight:800;font-size:1.18em;color:var(--navy);white-space:nowrap;flex:none}
 .footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);color:#64748b;font-size:12px}
 .empty{padding:50px;text-align:center;color:#64748b}
@@ -85,7 +85,6 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 <div class="metric"><strong id="nShared">—</strong><span>Δωρεάν δίκλινα ΕΜΣΤΕ · 2 αδελφοί ανά δωμάτιο</span></div>
 <div class="metric"><strong id="nPaid">—</strong><span>Δίκλινα 45€ · συνοδός ή ιδιωτικότητα</span></div>
 <div class="metric" id="mSpecial" hidden><strong id="nSpecial">—</strong><span>Δηλώσεις δίκλινου με ειδική ρύθμιση ή προς επιβεβαίωση</span></div>
-<div class="metric"><strong id="nPending">—</strong><span>Εκκρεμείς κρατήσεις</span></div>
 </div>
 <p class="sub" id="roomNote"></p>
 </section>
@@ -118,6 +117,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 <div class="tools">
 <input type="search" id="searchBox" placeholder="Αναζήτηση ονοματεπώνυμου…" aria-label="Αναζήτηση ονοματεπώνυμου">
 <button id="maxBtn" type="button" class="maxbtn" aria-expanded="false" aria-controls="maxPanel" title="Όλοι οι Μεγάλοι Αξιωματικοί εν ενεργεία: πράσινοι όσοι δήλωσαν, κόκκινοι όσοι όχι">🏛 Πινάκιο ΜΑΞ</button>
+<button id="mateBtn" type="button" aria-pressed="false" title="Μεγάλη Γραμματεία: ορισμός συγκατοίκων στα δίκλινα φιλοξενίας ΕΜΣτΕ">👥 Συγκάτοικοι</button>
 <button id="syncBtn" type="button" class="primary">↻ Ενημέρωση Gmail</button>
 <button id="refreshBtn" type="button" title="Επαναφόρτωση λίστας">⟳ Επαναφόρτωση</button>
 <button id="csvBtn" type="button" title="Εξαγωγή CSV">CSV</button>
@@ -131,7 +131,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 </table></div>
 <div class="footer"><span id="countShown"></span><span>Πηγή: δηλώσεις προς τη Μεγάλη Γραμματεία · χωρίς δημοσίευση τηλεφώνων ή κειμένων αλληλογραφίας</span></div>
 </section>
-<div class="instructions"><strong>Σημαντική διευκρίνιση · δημόσια σελίδα</strong><p>Η δήλωση μετακίνησης <strong>δεν ισοδυναμεί</strong> με επιβεβαιωμένη κράτηση ξενοδοχείου. Ως «Εκκρεμεί» εμφανίζονται όσοι δεν έχουν ρητή επιβεβαίωση κράτησης.</p><p>Η «Άμεση ενημέρωση από Gmail» εκκινεί εξουσιοδοτημένο συγχρονισμό μέσω Apps Script. Η αυτοματοποιημένη ανανέωση ανά δύο ώρες λειτουργεί μετά την αρχική ενεργοποίησή του.</p><p>Το «Πινάκιο ΜΑΞ» συγκρίνει τις δηλώσεις με τον κατάλογο εν ενεργεία Μεγάλων Αξιωματικών της Επετηρίδας (αντιστοίχιση κατά ονοματεπώνυμο).</p></div>
+<div class="instructions"><strong>Σημαντική διευκρίνιση · δημόσια σελίδα</strong><p>Η δήλωση μετακίνησης <strong>δεν ισοδυναμεί</strong> με επιβεβαιωμένη κράτηση ξενοδοχείου. Στη στήλη «Ξενοδοχείο» φαίνεται ο συγκάτοικος σε δίκλινο φιλοξενίας ΕΜΣτΕ· όταν ορίζεται συγκάτοικος σε έναν αδελφό, εμφανίζεται αυτόματα και στον άλλον.</p><p>Η «Άμεση ενημέρωση από Gmail» εκκινεί εξουσιοδοτημένο συγχρονισμό μέσω Apps Script. Η αυτοματοποιημένη ανανέωση ανά δύο ώρες λειτουργεί μετά την αρχική ενεργοποίησή του.</p><p>Το «Πινάκιο ΜΑΞ» συγκρίνει τις δηλώσεις με τον κατάλογο εν ενεργεία Μεγάλων Αξιωματικών της Επετηρίδας (αντιστοίχιση κατά ονοματεπώνυμο).</p></div>
 <div class="signature">Με Αφοσίωση και Αδελφική Αγάπη,<br><b>Μέγας Γραμματέας</b><br>Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος<br>6951097562 · <a href="mailto:grand.secretary@nglgreece.gr">grand.secretary@nglgreece.gr</a></div>
 <p class="safeguard">Η σελίδα περιέχει μόνο ονόματα συμμετεχόντων και πληροφορίες οργάνωσης διαμονής. Εμφανίζει τις διευθύνσεις email των δηλωσάντων, όχι το περιεχόμενο της αλληλογραφίας.</p>
 </main>
@@ -145,7 +145,7 @@ const dateFmt=value=>{if(!value)return "—";const d=new Date(value);return isNa
 // Δίκλινο: δίπλα το κόστος 45€ με έντονα και λίγο μεγαλύτερο μέγεθος
 const DOUBLE_RATE=45,HOSTED_DOUBLE_RATE=90;
 const DOUBLE_PRICE=DOUBLE_RATE+"€";
-let isResident,isUnknownTravel,isPrivate,roomCategory,applyLogisticsOverrides,summarizeLogistics;
+let isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics;
 const logisticsSummary=()=>summarizeLogistics(records);
 const roomNotes={
  shared:"Δωρεάν δίκλινο με συγκατοίκηση",
@@ -153,6 +153,18 @@ const roomNotes={
  special:"Ειδική ρύθμιση ή προς επιβεβαίωση"
 };
 const roomNote=r=>roomNotes[roomCategory(r)]||"";
+// ── Στήλη «Ξενοδοχείο»: ο συγκάτοικος (αμοιβαίος) — χωρίς ένδειξη «Εκκρεμεί» ──
+let rawAttendees=[],overrideRows=[],mateEdit=false;
+const hotelText=r=>r.roommate?"Συγκάτοικος: "+r.roommate:(r.hotel_status&&r.hotel_status!=="Εκκρεμεί"?r.hotel_status:"");
+function hotelHtml(r){
+ if(mateEdit&&roommateCandidate(r)){
+  const opts=records.filter(x=>x!==r&&roommateCandidate(x));
+  return `<select class="matesel" data-name="${esc(r.name)}" aria-label="Συγκάτοικος του ${esc(r.name)}"><option value="">— Ονοματεπώνυμο συγκατοίκου —</option>${opts.map(x=>`<option value="${esc(x.name)}"${x.name===r.roommate?" selected":""}>${esc(x.name)}${x.roommate&&x.roommate!==r.name?" (με "+esc(x.roommate)+")":""}</option>`).join("")}</select>`;
+ }
+ if(r.roommate)return `<span class="mate">👥 ${esc(r.roommate)}<small>συγκάτοικος</small></span>`;
+ const t=hotelText(r);return t?`<span class="pill">${esc(t)}</span>`:"—";
+}
+const applyRecords=()=>{records=applyLogisticsOverrides(rawAttendees,overrideRows).sort((a,b)=>a.name.localeCompare(b.name,"el"))};
 const nameHtml=r=>'<span class="nm"><span>'+esc(r.display_name||r.name)+'</span>'+(r.price_label?'<b class="price lbl">'+esc(r.price_label)+'</b>':roomCategory(r)==="paid"?'<b class="price">'+DOUBLE_PRICE+'</b>':"")+'</span>';
 const shortDate=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"/"+m[2]:""};
 
@@ -239,13 +251,12 @@ function render(){
   +" · Χρέωση ΕΜΣΤΕ "+(summary.shared*HOSTED_DOUBLE_RATE)+" € · Χρέωση δηλούντων "+(summary.paid*DOUBLE_RATE)+" €.";
  el("nCar").textContent=records.filter(isPrivate).length;
  const unk=records.filter(isUnknownTravel).length;el("nUnknown").textContent=unk;el("mUnknown").hidden=!unk;
- el("nPending").textContent=records.filter(x=>!isResident(x)&&x.hotel_status!=="Επιβεβαιωμένη κράτηση").length;
  el("countShown").textContent="Εμφανίζονται "+list.length+" από "+records.length+" δηλώσεις";
  if(!list.length){table.insertAdjacentHTML("beforeend",`<tbody><tr><td colspan="7" class="empty">${records.length?"Δεν βρέθηκε το όνομα.":"Δεν υπάρχουν επιβεβαιωμένες δηλώσεις ακόμη."}</td></tr></tbody>`);return}
  list.forEach((r,i)=>{
-  const v=view(r),status=r.hotel_status||"Εκκρεμεί";
+  const v=view(r);
   const cells=[[String(i+1),"aa"],[nameHtml(r),"name",true],[titleHtml(v),"ti",true],[travelShort(r),"tr nw"],[esc(r.room||"Δεν δηλώθηκε")+(roomNote(r)?"<br><small>"+esc(roomNote(r))+"</small>":""),"ro",true],
-   [`<span class="pill ${status==="Εκκρεμεί"?"wait":""}">${esc(status)}</span>`,"st nw",true],[r.email||"—","email"]];
+   [hotelHtml(r),"st",true],[r.email||"—","email"]];
   const main="<tr>"+cells.map(([t,c,html],k)=>`<td${c?` class="${c}"`:""} data-label="${LABELS[k]}">${html?t:esc(t)}</td>`).join("")+"</tr>";
   const com=r.comments?`<tr class="crow"><td colspan="7"><span class="clabel">Σχόλια</span>${esc(r.comments)}</td></tr>`:"";
   table.insertAdjacentHTML("beforeend",`<tbody class="rec">${main}${com}</tbody>`);
@@ -282,7 +293,7 @@ async function load(){
   const resp=await fetch("./attendees.json?fresh="+Date.now(),{cache:"no-store"});if(!resp.ok)throw Error("HTTP "+resp.status);
   const data=await resp.json();if(!Array.isArray(data.attendees))throw Error("Μη έγκυρο αρχείο");
   let ov=[];try{const o=await fetch("./overrides.json?fresh="+Date.now(),{cache:"no-store"});if(o.ok)ov=(await o.json()).overrides||[]}catch(e){}
-  lastPayload=data;records=applyLogisticsOverrides(data.attendees,ov).sort((a,b)=>a.name.localeCompare(b.name,"el"));
+  lastPayload=data;rawAttendees=data.attendees;if(!mateSaving&&Date.now()>mateHold)overrideRows=ov;applyRecords();
   el("lastUpdate").textContent="Τελευταίος συγχρονισμός: "+dateFmt(data.last_sync)+" · Πηγή: "+(data.mode==="automatic"?"Gmail (αυτόματα)":"ελεγμένες καταχωρίσεις");
   const banner=el("syncBanner");const active=data.mode==="automatic";
   banner.className="notice"+(active?" live":"");
@@ -323,7 +334,7 @@ function requestGmailSync(){
  },10000);
 }
 function exportCSV(){
- const lines=[["Ονοματεπώνυμο","Email","Αξίωμα","Έλεγχος επετηρίδας","Μετακίνηση","Δωμάτιο","Κατάσταση ξενοδοχείου","Σχόλια"]].concat(records.map(r=>{const v=view(r);return [r.name,r.email||"",v.title+(v.lodge?" — Στ. "+v.lodge:""),v.check,r.travel||"",r.room||"",r.hotel_status||"",r.comments||""]}));
+ const lines=[["Ονοματεπώνυμο","Email","Αξίωμα","Έλεγχος επετηρίδας","Μετακίνηση","Δωμάτιο","Ξενοδοχείο / Συγκάτοικος","Σχόλια"]].concat(records.map(r=>{const v=view(r);return [r.name,r.email||"",v.title+(v.lodge?" — Στ. "+v.lodge:""),v.check,r.travel||"",r.room||"",hotelText(r),r.comments||""]}));
  const csv="﻿"+lines.map(c=>c.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Kerkyra-2026-Diloseis.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -399,10 +410,10 @@ function pdfReady(btn,blob,filename,error){
 }
 function exportPDF(){
  const summary=logisticsSummary();
- const s=`<div class="sum"><span>Θέσεις λεωφορείου: <b>${summary.bus}</b></span><span>Δωρεάν δίκλινα: <b>${summary.shared}</b> (${summary.sharedBeds} αδελφοί${summary.sharedBeds%2?" · 1 διαθέσιμη κλίνη":""} · ${summary.shared*HOSTED_DOUBLE_RATE} € στην ΕΜΣΤΕ)</span><span>Δίκλινα 45€: <b>${summary.paid}</b> · ${summary.paid*DOUBLE_RATE} €</span>${summary.special?`<span>Ειδικές ή εκκρεμείς δηλώσεις δίκλινου: <b>${summary.special}</b></span>`:""}<span>Εκκρεμείς κρατήσεις: <b>${records.filter(x=>!isResident(x)&&x.hotel_status!=="Επιβεβαιωμένη κράτηση").length}</b></span><span>Τελευταίος συγχρονισμός: <b>${esc(dateFmt(lastPayload&&lastPayload.last_sync))}</b></span></div>`;
+ const s=`<div class="sum"><span>Θέσεις λεωφορείου: <b>${summary.bus}</b></span><span>Δωρεάν δίκλινα: <b>${summary.shared}</b> (${summary.sharedBeds} αδελφοί${summary.sharedBeds%2?" · 1 διαθέσιμη κλίνη":""} · ${summary.shared*HOSTED_DOUBLE_RATE} € στην ΕΜΣΤΕ)</span><span>Δίκλινα 45€: <b>${summary.paid}</b> · ${summary.paid*DOUBLE_RATE} €</span>${summary.special?`<span>Ειδικές ή εκκρεμείς δηλώσεις δίκλινου: <b>${summary.special}</b></span>`:""}<span>Τελευταίος συγχρονισμός: <b>${esc(dateFmt(lastPayload&&lastPayload.last_sync))}</b></span></div>`;
  return makePdf({btn:el("pdfBtn"),title:"ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ 19 ΔΕΚΕΜΒΡΙΟΥ ΜΣΥΝ 2026",sum:s,filename:"Kerkyra-2026-Metakinisi-Diamoni.pdf",
   cols:[["Α/Α",4],["Ονοματεπώνυμο",23],["Αξίωμα (Επετηρίδα)",22],["Μετακίνηση",11],["Δωμάτιο",13],["Ξενοδοχείο",9],["Email",18]],
-  items:records.map((r,i)=>{const v=view(r);return {cells:[i+1,nameHtml(r),(v.verified?"✓ ":"")+esc(v.title)+(v.lodge?" · Στ. "+esc(v.lodge):""),esc(travelShort(r).replace(/^\S+\s/,"")),esc([r.room||"Δεν δηλώθηκε",roomNote(r)].filter(Boolean).join(" · ")),esc(r.hotel_status||"Εκκρεμεί"),esc(r.email||"—")],comment:r.comments||""}})});
+  items:records.map((r,i)=>{const v=view(r);return {cells:[i+1,nameHtml(r),(v.verified?"✓ ":"")+esc(v.title)+(v.lodge?" · Στ. "+esc(v.lodge):""),esc(travelShort(r).replace(/^\S+\s/,"")),esc([r.room||"Δεν δηλώθηκε",roomNote(r)].filter(Boolean).join(" · ")),esc(r.roommate?"👥 "+r.roommate:hotelText(r)||"—"),esc(r.email||"—")],comment:r.comments||""}})});
 }
 function exportMaxPDF(){
  const {rows,others}=pinakio(),ok=rows.filter(x=>x.status==="ok").length,exc=rows.filter(x=>x.status==="exc").length;
@@ -417,8 +428,57 @@ el("maxBtn").addEventListener("click",()=>toggleMax());el("maxCloseBtn").addEven
 document.querySelectorAll(".filters button").forEach(b=>b.addEventListener("click",()=>{maxFilter=b.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderMax()}));
 el("maxPdfBtn").addEventListener("click",exportMaxPDF);el("pdfBtn").addEventListener("click",exportPDF);
 el("searchBox").addEventListener("input",render);el("refreshBtn").addEventListener("click",load);el("syncBtn").addEventListener("click",requestGmailSync);el("csvBtn").addEventListener("click",exportCSV);el("printBtn").addEventListener("click",()=>window.print());
+// ── Ορισμός συγκατοίκων (Μεγάλη Γραμματεία): γράφει το corfu-2026/overrides.json στο GitHub ──
+// Κλειδί GitHub (fine-grained, Contents: Read and write ΜΟΝΟ στο webappngdsib/NGLG-Grand-Secretary) μένει μόνο σε αυτή τη συσκευή.
+const GH_REPO="webappngdsib/NGLG-Grand-Secretary",GH_PATH="corfu-2026/overrides.json",TOKEN_KEY="corfu2026-gh-token";
+let mateSaving=false,mateHold=0;
+const getToken=()=>{try{return localStorage.getItem(TOKEN_KEY)||""}catch(e){return ""}};
+const b64enc=t=>{const b=new TextEncoder().encode(t);let s="";b.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const b64dec=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const nk=s=>plain(s).replace(/\s+/g," ").trim();
+// Αμοιβαία ανάθεση: Α↔Β· όποιος είχε πριν συγκάτοικο τον Α ή τον Β μένει χωρίς
+function assignMate(list,a,b){
+ const ensure=n=>{let o=list.find(x=>nk(x.name)===nk(n));if(!o){o={name:n};list.push(o)}return o};
+ const touched=new Set([nk(a),b&&nk(b)].filter(Boolean));
+ list.forEach(o=>{if(o.roommate&&(touched.has(nk(o.roommate))||touched.has(nk(o.name))))delete o.roommate});
+ if(b){ensure(a).roommate=b;ensure(b).roommate=a}
+ return list;
+}
+async function ghFetch(url,opt){
+ const r=await fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(url||""),{...opt,headers:{Authorization:"Bearer "+getToken(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opt&&opt.headers||{})}});
+ if(!r.ok)throw Error(r.status===401||r.status===403||r.status===404?"το κλειδί GitHub δεν έχει δικαίωμα εγγραφής (HTTP "+r.status+")":"HTTP "+r.status);
+ return r.json();
+}
+async function saveMate(a,b){
+ mateSaving=true;
+ // άμεση εμφάνιση (και στον άλλον αδελφό), μετά αποθήκευση στο GitHub
+ overrideRows=assignMate(overrideRows.map(o=>({...o})),a,b);applyRecords();render();
+ syncStatus("Αποθήκευση συγκατοίκου…");
+ try{
+  for(let attempt=0;attempt<2;attempt++){
+   const f=await ghFetch("?ref=main&t="+Date.now(),{cache:"no-store"});
+   const doc=JSON.parse(b64dec(f.content));doc.overrides=assignMate(doc.overrides||[],a,b);
+   try{
+    await ghFetch("",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Κέρκυρα 2026: συγκάτοικος "+a+(b?" ↔ "+b:" (καμία ανάθεση)"),content:b64enc(JSON.stringify(doc,null,1)+"\n"),sha:f.sha,branch:"main"})});
+    overrideRows=doc.overrides;mateHold=Date.now()+4*60*1000;applyRecords();render();
+    syncStatus("✅ Αποθηκεύτηκε: "+(b?a+" ↔ "+b:a+" χωρίς συγκάτοικο")+". Η δημόσια σελίδα ενημερώνεται σε 1–2 λεπτά.");return;
+   }catch(e){if(attempt)throw e}
+  }
+ }catch(e){syncStatus("⚠ Δεν αποθηκεύτηκε στο GitHub: "+(e.message||e)+". Η αλλαγή φαίνεται μόνο σε αυτή τη συσκευή μέχρι την επαναφόρτωση.")}
+ finally{mateSaving=false}
+}
+function toggleMateEdit(){
+ if(!mateEdit&&!getToken()){
+  const t=prompt("Ορισμός συγκατοίκων — μόνο για τη Μεγάλη Γραμματεία.\nΕπικολλήστε κλειδί GitHub (fine-grained, Contents: Read and write μόνο στο "+GH_REPO+"). Μένει μόνο σε αυτή τη συσκευή.");
+  if(!t||!t.trim())return;try{localStorage.setItem(TOKEN_KEY,t.trim())}catch(e){alert("Ο browser δεν επιτρέπει αποθήκευση.");return}
+ }
+ mateEdit=!mateEdit;el("mateBtn").setAttribute("aria-pressed",String(mateEdit));render();
+ if(mateEdit)syncStatus("Επιλέξτε στη στήλη «Ξενοδοχείο» το ονοματεπώνυμο του συγκατοίκου· ο άλλος αδελφός ενημερώνεται αυτόματα.");
+}
+el("mateBtn").addEventListener("click",toggleMateEdit);
+el("mainTable").addEventListener("change",e=>{const s=e.target.closest("select.matesel");if(s)saveMate(s.dataset.name,s.value)});
 import("../core/corfu-logistics.js").then(logistics=>{
- ({isResident,isUnknownTravel,isPrivate,roomCategory,applyLogisticsOverrides,summarizeLogistics}=logistics);
+ ({isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics}=logistics);
  load();loadSyncConfig();loadOfficers();setInterval(load,5*60*1000);
  if(location.hash==="#max")toggleMax(true);
 }).catch(()=>{el("syncBanner").textContent="Δεν φορτώθηκαν οι υπολογισμοί μετακίνησης και διαμονής."});

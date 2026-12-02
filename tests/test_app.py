@@ -5760,3 +5760,44 @@ def test_decree_characterize_artwork_positions_and_persistence(app):
     assert app.page.input_value('#dAction') == 'characterize'
     app.page.get_by_role('button', name='Αφαίρεση εικόνας «ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ»').click()
     preview.locator('[aria-label=ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ] img[src$="charaktirizomen.png"]').wait_for()
+
+
+def test_corfu_roommate_is_mutual_and_hotel_column_has_no_pending(browser, base_url):
+    """Κέρκυρα: στήλη «Ξενοδοχείο» = συγκάτοικος (αμοιβαίος), χωρίς «Εκκρεμεί»· «👥 Συγκάτοικοι» αποθηκεύει και στους δύο."""
+    ov = json.loads((ROOT / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
+    mates = {x['name']: x.get('roommate') for x in ov['overrides']}
+    assert mates['ΣΚΑΡΠΑΣ ΔΗΜΗΤΡΙΟΣ'] == 'ΠΑΝΤΟΥΛΑΣ ΓΕΩΡΓΙΟΣ' and mates['ΠΑΝΤΟΥΛΑΣ ΓΕΩΡΓΙΟΣ'] == 'ΣΚΑΡΠΑΣ ΔΗΜΗΤΡΙΟΣ'
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    saved = {}
+    def gh(route):
+        if route.request.method == 'PUT':
+            saved.update(json.loads(route.request.post_data))
+            return route.fulfill(json={})
+        import base64
+        doc = {'overrides': [{'name': 'Α ΑΛΦΑ', 'roommate': 'Β ΒΗΤΑ'}]}
+        return route.fulfill(json={'sha': 'x', 'content': base64.b64encode(json.dumps(doc).encode()).decode()})
+    page.route('https://api.github.com/**', gh)
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#mainTable td.name')
+    assert 'Εκκρεμ' not in page.inner_text('main')
+    hosted = 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό'
+    cells = page.evaluate("""(hosted) => { rawAttendees = [{ name: 'Α ΑΛΦΑ', room: hosted, hotel_status: 'Εκκρεμεί' },
+        { name: 'Β ΒΗΤΑ', room: hosted }, { name: 'Γ ΓΑΜΜΑ', room: hosted }, { name: 'Δ ΔΕΛΤΑ', room: 'Δίκλινο' }];
+      overrideRows = [{ name: 'Α ΑΛΦΑ', roommate: 'Β ΒΗΤΑ' }]; applyRecords(); render();
+      return [[...document.querySelectorAll('#mainTable td.st')].map(td => td.textContent), logisticsSummary().shared] }""", hosted)
+    assert cells[0][:2] == ['👥 Β ΒΗΤΑσυγκάτοικος', '👥 Α ΑΛΦΑσυγκάτοικος'] and cells[0][3] == '—', cells
+    assert cells[1] == 1, cells
+    page.evaluate("localStorage.setItem('corfu2026-gh-token', 'test')")
+    page.click('#mateBtn')
+    assert page.locator('select.matesel').count() == 3
+    page.select_option('select[data-name="Γ ΓΑΜΜΑ"]', 'Α ΑΛΦΑ')
+    page.wait_for_function("document.querySelector('#manualSyncStatus').textContent.includes('Αποθηκεύτηκε')")
+    page.click('#mateBtn')
+    st = page.evaluate("[...document.querySelectorAll('#mainTable td.st')].map(td => td.textContent)")
+    assert st[0] == '👥 Γ ΓΑΜΜΑσυγκάτοικος' and st[1] == '—' and st[2] == '👥 Α ΑΛΦΑσυγκάτοικος', st
+    import base64
+    doc = json.loads(base64.b64decode(saved['content']).decode())
+    assert {o['name']: o.get('roommate') for o in doc['overrides']} == {'Α ΑΛΦΑ': 'Γ ΓΑΜΜΑ', 'Γ ΓΑΜΜΑ': 'Α ΑΛΦΑ'}, doc
+    assert not errors, errors

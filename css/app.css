@@ -46,7 +46,7 @@ table{width:100%;border-collapse:collapse;background:#fff}
 th,td{padding:10px;border-bottom:1px solid #d8deea;text-align:left;vertical-align:top}
 th{background:#eef3fa;color:#123b7a}
 .auth{max-width:460px;margin:10vh auto;text-align:center}
-.logo{width:150px}
+.logo{width:auto;height:120px} /* θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ» */
 .paper{width:210mm;min-height:297mm;margin:18px auto;background:#fff;padding:13mm 16mm 18mm;box-shadow:0 8px 30px #0002;color:#1f355d;font-family:'Noto Serif',Georgia,'Times New Roman',serif;font-variant-numeric:lining-nums}
 .head{text-align:center}
 .head img{height:23mm;width:auto} /* θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ»: ίδιο ύψος με τον παλαιό */

@@ -43,7 +43,7 @@ function connectPage({ query }) {
   const fineToken = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('Μεγάλη Γραμματεία')}&target_name=${owner}&contents=write&expires_in=none`;
   return {
     title: 'Σύνδεση', bare: true,
-    html: `<div class="auth" style="max-width:640px;text-align:left"><div style="text-align:center"><img class="logo" src="img/header_emblem.png" alt=""><h1>Ψηφιακή Μεγάλη Γραμματεία</h1>
+    html: `<div class="auth" style="max-width:640px;text-align:left"><div style="text-align:center"><img class="logo" src="img/emblem.png" alt=""><h1>Ψηφιακή Μεγάλη Γραμματεία</h1>
 <p class="muted">Σύνδεση με τα δεδομένα — μία φορά σε κάθε συσκευή.</p></div>
 ${query.error ? `<div class="card toast error" style="position:static;white-space:pre-line">${esc(query.error)}</div>
 <div class="card" style="border-left:5px solid #187a3d"><b>Πώς να μπείτε από αυτή τη συσκευή</b><ol class="steps">
@@ -84,7 +84,7 @@ function loginPage({ query }) {
   if (!c || c.kind !== 'sealed') return { title: 'Είσοδος', bare: true, html: '<div class="auth"><h1>Είσοδος</h1><div class="card">Χρειάζεται ο προσωπικός σύνδεσμος πρόσκλησης. <a href="#/connect">Σύνδεση με κωδικό GitHub</a></div></div>' };
   return {
     title: 'Είσοδος', bare: true,
-    html: `<div class="auth" style="max-width:440px"><img class="logo" src="img/header_emblem.png" alt=""><h1>Ψηφιακή Μεγάλη Γραμματεία</h1>
+    html: `<div class="auth" style="max-width:440px"><img class="logo" src="img/emblem.png" alt=""><h1>Ψηφιακή Μεγάλη Γραμματεία</h1>
 ${query.error ? `<div class="card toast error" style="position:static">${esc(query.error)}</div>` : ''}
 <form class="card" id="lgForm" style="text-align:left"><h2 style="margin-top:0">Είσοδος</h2>
 <label>Email</label><input name="email" type="email" value="${esc(c.email || '')}" autocomplete="username" required>

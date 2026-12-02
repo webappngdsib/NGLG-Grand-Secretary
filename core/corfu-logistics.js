@@ -21,8 +21,12 @@ export function roomCategory(row) {
 
 export function applyLogisticsOverrides(attendees, overrides) {
   const byName = new Map(overrides.map(row => [nameKey(row.name), row]));
+  // name_fix: ορθό ονοματεπώνυμο όταν η δήλωση (Gmail) το γράφει λάθος — ο συγχρονισμός δεν το αναιρεί
   const rows = attendees.filter(row => row && typeof row.name === 'string')
-    .map(row => ({ ...row, ...byName.get(nameKey(row.name)), name: row.name }));
+    .map(row => {
+      const first = byName.get(nameKey(row.name)) || {}, name = first.name_fix || row.name;
+      return { ...row, ...first, ...(name !== row.name ? byName.get(nameKey(name)) : {}), name };
+    });
   return linkRoommates(rows);
 }
 

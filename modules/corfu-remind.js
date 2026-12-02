@@ -75,11 +75,13 @@ export function remindRows(attendees, officers, excused = []) {
   });
 }
 
+// Προσαρμογές Γραμματείας (corfu-2026/overrides.json): ορθά ονόματα (name_fix), συγκάτοικοι κ.λπ.
+async function withOverrides(attendees) { try { return applyLogisticsOverrides(attendees, (await getJson('corfu-2026/overrides.json')).overrides || []); } catch { return attendees; } }
 async function getJson(url) { const r = await fetch(url + '?fresh=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 async function page() {
   let attendees = [], officers = [], excused = [], src = '', err = '';
-  try { attendees = (await getJson('corfu-2026/attendees.json')).attendees || []; } catch (e) { err = `Δεν φορτώθηκε η λίστα δηλώσεων (${e.message || e}). `; }
+  try { attendees = await withOverrides((await getJson('corfu-2026/attendees.json')).attendees || []); } catch (e) { err = `Δεν φορτώθηκε η λίστα δηλώσεων (${e.message || e}). `; }
   try { const d = await getJson('corfu-2026/active-officers.json'); officers = d.officers || []; src = d.source || 'κατάλογος εν ενεργεία'; } catch { officers = publicOfficers(); src = 'Επετηρίδα της εφαρμογής'; }
   try { excused = (await getJson('corfu-2026/excused.json')).excused || []; } catch { excused = []; }
   const rows = remindRows(attendees, officers, excused);
@@ -187,7 +189,7 @@ async function glRefresh() {
   const box = tile.querySelector('.gl-live');
   try {
     const [a, o, x] = await Promise.all(['corfu-2026/attendees.json', 'corfu-2026/active-officers.json', 'corfu-2026/excused.json'].map((u) => getJson(u).catch(() => ({}))));
-    const rows = remindRows(a.attendees || [], o.officers || [], x.excused || []), c = (s) => rows.filter((r) => r.status === s).length;
+    const rows = remindRows(await withOverrides(a.attendees || []), o.officers || [], x.excused || []), c = (s) => rows.filter((r) => r.status === s).length;
     const sum = document.querySelector('[data-tile="grand-lodge-2026"] > summary');
     if (sum) { let b = sum.querySelector('.dnum'); if (!b) { b = document.createElement('span'); b.className = 'dnum'; sum.querySelector('.caret').before(b); } b.textContent = String((a.attendees || []).length); b.title = `${(a.attendees || []).length} δηλώσεις μετακίνησης · ${c('pending')} ΜΑΞ δεν δήλωσαν`; }
     box.innerHTML = `<div class="big">${(a.attendees || []).length} δηλώσεις μετακίνησης</div><small class="muted">ΜΑΞ: <b style="color:#0d7a3e">${c('ok')} δήλωσαν</b> · <b style="color:#b45309">${c('exc')} απόντες</b> · <b style="color:#c01d1d">${c('pending')} δεν δήλωσαν</b> (από ${rows.length})</small>`;

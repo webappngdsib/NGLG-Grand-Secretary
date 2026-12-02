@@ -5833,3 +5833,15 @@ def test_corfu_public_email_column_has_send_link(browser, base_url):
       return [...document.querySelectorAll('#mainTable td.email')].map(td => [td.textContent, [...td.querySelectorAll('a')].map(a => a.getAttribute('href'))]) }""")
     assert links[0] == ['a@example.com 📤 Send', ['../#/corfu-hosted?send=%CE%91%20%CE%91%CE%9B%CE%A6%CE%91']], links
     assert links[1][0] == '🔎 Μητρώο 📤 Send' and links[2] == ['g@example.com', []], links
+
+
+def test_corfu_name_fix_override_corrects_declared_name():
+    """overrides.json «name_fix»: ΔΗΜΗΤΡΙΟΣ ΠΑΠΑΝΑΓΑΚΟΣ (δήλωση) → ΔΗΜΗΤΡΙΟΣ ΠΑΝΑΓΑΚΟΣ σε λίστα, Πινάκιο και email."""
+    import subprocess
+    js = """import('%s').then(m => console.log(JSON.stringify(m.applyLogisticsOverrides(
+      [{ name: 'ΔΗΜΗΤΡΙΟΣ ΠΑΠΑΝΑΓΑΚΟΣ', room: 'Δίκλινο' }],
+      [{ name: 'ΔΗΜΗΤΡΙΟΣ ΠΑΠΑΝΑΓΑΚΟΣ', name_fix: 'ΔΗΜΗΤΡΙΟΣ ΠΑΝΑΓΑΚΟΣ', title: 'Πρώτος Μέγας Επόπτης' }]))))""" % (ROOT / 'core/corfu-logistics.js').as_uri()
+    out = json.loads(subprocess.run(['node', '--input-type=module', '-e', js], capture_output=True, text=True, check=True).stdout)
+    assert out[0]['name'] == 'ΔΗΜΗΤΡΙΟΣ ΠΑΝΑΓΑΚΟΣ' and out[0]['title'] == 'Πρώτος Μέγας Επόπτης', out
+    ov = json.loads((ROOT / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
+    assert any(o.get('name_fix') == 'ΔΗΜΗΤΡΙΟΣ ΠΑΝΑΓΑΚΟΣ' for o in ov['overrides'])

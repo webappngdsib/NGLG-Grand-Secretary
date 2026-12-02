@@ -17,6 +17,7 @@ import { gmName, lodgeRecipients } from './letter-fill.js';
 import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtocol, setProtocol } from './protocol.js';
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
+import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf } from './decree-catalog.js';
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513' });
@@ -289,7 +290,8 @@ export function decreePaper(d, opts = {}) {
       : w === 'ΔΙΟΡΙΖΟΜΕΝ' ? diorHtml(L, urls) : `<span class="${a.cls}" role="img" aria-label="${w}"><img src="${a.img}" alt=""></span>`), bodyHtml);
   const logoSrc = urls.lodgeLogo ? ` src="${esc(urls.lodgeLogo)}"` : logo?.file ? ` data-dfile="${esc(logo.file)}"` : '';
   const logoHtml = logo && logoSrc ? `<img class="decree-lodge-logo" alt="Λογότυπο Στοάς" draggable="false"${logoSrc} style="left:${+logo.x}mm;top:${+logo.y}mm;width:${+logo.w}mm">` : '';
-  const withOffice = officeImage(hmeisHtml, L, urls);
+  const { jewelDy, jewelSize } = storedForm(d);
+  const withOffice = officeImage(hmeisHtml, L, urls, { dy: jewelDy, size: jewelSize });
   return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead()}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
 <div class="dec-no official-number">${action === 'service_award' ? 'υπ’ αριθ. ' : 'υπ’ αριθμ. '}${esc(decreeNo(d))}, ημερ. ${esc(fmtDate(d.decree_date))}${esc(protoPhrase(d))}</div>
 <div class="decbody">${withOffice}</div>
@@ -305,21 +307,37 @@ const officeStyle = (px, x, dy, w = 1) => `width:${Math.round(px * w)}px;height:
 // Κοσμήματα αξιωμάτων/τίτλων της εφαρμογής: μπαίνουν αυτόματα δίπλα στη γραμμή τους, όταν το πρότυπο δεν έχει δική του εικόνα αξιώματος
 export const JEWELS = [{ text: 'την Τάξιν του Μεγάλου Διδασκάλου', src: 'img/jewels/taxis-md-metallio.jpg', label: 'Κόσμημα Τάξεως Μεγάλου Διδασκάλου', size: 180 },
   // Πρώτος / Δεύτερος Μέγας Διάκονος — απονομή «Πρώην» και διορισμός εν ενεργεία: το κόσμημα του Διακόνου (περιστέρι με κλαδί ελαίας)
-  { text: 'τον Τίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
-  { text: '(?:ΠΡΩΤΟΝ|ΔΕΥΤΕΡΟΝ) ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ', src: 'img/jewels/diakonos-peristeri.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150 },
+  { text: 'τον Τίτλον του Πρώην (?:Πρώτου|Δευτέρου) Μεγάλου Διακόνου', src: 'img/jewels/grand-deacon.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150, shift: 4 }, // η μακριά φράση 4 χαρακτήρες αριστερά, να μην την κρύβει το περιστέρι
+  { text: '(?:ΠΡΩΤΟΝ|ΔΕΥΤΕΡΟΝ) ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ', src: 'img/jewels/grand-deacon.jpg', label: 'Κόσμημα Μεγάλου Διακόνου', size: 150 },
   // Σεβάσμιος / Πρώην Σεβάσμιος Διδάσκαλος: το κόσμημα του Πρώην Σεβασμίου (γνώμων με το 47ο πρόβλημα του Ευκλείδη) — ΑΣΗΜΕΝΙΟ (κόσμημα Στοάς, όχι Μεγάλης Στοάς)
   { text: 'τον Τίτλον του (?:Πρώην )?Σεβασμίου Διδασκάλου', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Πρώην Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145, shift: 3 }, // w: πλατύτερο πλαίσιο (το κόσμημα είναι οριζόντιο)· x: λίγο αριστερότερα, να χωρά ολόκληρο
-  { text: 'ΣΕΒΑΣΜΙΟΝ ΔΙΔΑΣΚΑΛΟΝ', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145 }];
+  { text: 'ΣΕΒΑΣΜΙΟΝ ΔΙΔΑΣΚΑΛΟΝ', src: 'img/jewels/sevasmios-proin-asimi.jpg', label: 'Κόσμημα Σεβασμίου Διδασκάλου (ασημένιο)', size: 150, w: 1.2, x: 145 },
+  // Όλα τα υπόλοιπα αξιώματα / τίτλοι «Πρώην …» με κόσμημα στον κατάλογο (modules/jewel-catalog.js — αντιστοίχιση από τον φάκελο Drive):
+  // διορισμός → η γραμμή του αξιώματος σε αιτιατική (π.χ. ΜΕΓΑΝ ΞΙΦΟΦΟΡΟΝ)· απονομή → «τον Τίτλον του Πρώην Μεγάλου Ξιφοφόρου»
+  ...catalogJewels()];
+function catalogJewels() {
+  const re = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), out = [], seen = new Set();
+  const add = (text, office) => {
+    const j = jewelFor(office);
+    if (!j || seen.has(text)) return;
+    seen.add(text);
+    out.push({ text: re(text), src: j.file, label: 'Κόσμημα ' + office, size: 130 });
+  };
+  for (const [o, gen] of AWARD_OFFICES) add(`τον Τίτλον του ${gen}`, o);
+  for (const [, o] of DEC_OFFICES) if (OFFICE_FORMS[o]) add(OFFICE_FORMS[o][0], o);
+  return out;
+}
 // Η γραμμή του κοσμήματος, όποια μορφοποίηση κι αν έχει (έντονα, μέγεθος, κενά στην αρχή/τέλος)
 const jewelRe = (k) => new RegExp(`^((?:<[^>]+>|[ \\t])*)(${k.text})((?:</[^>]+>|[ \\t])*)$`, 'gm');
-export function officeImage(html, L, urls = {}) {
-  const o = L && L.office, own = !!(o && (o.file || urls.office)), j = o || {};
-  // 1. Τα κοσμήματα της εφαρμογής (Τάξις Μ.Δ., Μέγας Διάκονος) έχουν πάντα προτεραιότητα — και όταν το πρότυπο έχει δική του εικόνα αξιώματος
-  const st = (k) => officeStyle(Math.min(300, Math.max(20, (own ? 0 : +j.size) || k.size || OFFICE_DEFAULT.size)), +j.x || k.x || OFFICE_DEFAULT.x, +j.dy || 0, k.w);
+// adj: ρύθμιση του συγκεκριμένου Διατάγματος (φόρμα) — dy: κατακόρυφη μετατόπιση σε mm (+ κάτω / − πάνω), size: μέγεθος σε px
+export function officeImage(html, L, urls = {}, adj = {}) {
+  const o = L && L.office, own = !!(o && (o.file || urls.office)), j = o || {}, ady = +adj.dy || 0, asz = +adj.size || 0;
+  // 1. Τα κοσμήματα της εφαρμογής (Τάξις Μ.Δ., Μέγας Διάκονος, Μεγάλοι Αξιωματικοί) έχουν πάντα προτεραιότητα — και όταν το πρότυπο έχει δική του εικόνα αξιώματος
+  const st = (k) => officeStyle(Math.min(300, Math.max(20, asz || (own ? 0 : +j.size) || k.size || OFFICE_DEFAULT.size)), +j.x || k.x || OFFICE_DEFAULT.x, (+j.dy || 0) + ady, k.w);
   html = JEWELS.reduce((h, k) => h.replace(jewelRe(k), (_, a, t, b) => `${a}<span class="dec-office"${k.shift ? ` style="position:relative;left:-${k.shift}ch"` : ''}>${t}</span>${b}<img class="dec-office-img dec-jewel" data-layer="office" alt="${esc(k.label)}" src="${k.src}"${k.w ? ` data-w="${k.w}"` : ''} style="${st(k)}">`), html);
   if (!own) return html;
   // 2. Η εικόνα αξιώματος του προτύπου στις υπόλοιπες γραμμές αξιώματος
-  const px = Math.min(300, Math.max(20, +o.size || OFFICE_DEFAULT.size)), x = +o.x || OFFICE_DEFAULT.x, dy = +o.dy || 0;
+  const px = Math.min(300, Math.max(20, asz || +o.size || OFFICE_DEFAULT.size)), x = +o.x || OFFICE_DEFAULT.x, dy = (+o.dy || 0) + ady;
   const src = urls.office ? ` src="${esc(urls.office)}"` : ` data-dfile="${esc(o.file)}"`;
   const img = `<img class="dec-office-img" data-layer="office" alt=""${src} style="${officeStyle(px, x, dy)}">`;
   return html.replace(/^(ως\n)(?!(?:<[^>]+>|[ \t])*<span class="dec-office">)([^\n]+)$/gm, `$1<span class="dec-office">$2</span>${img}`).replace(/^(τον Τίτλον του [^\n]+)$/m, (m) => (m.includes('dec-office') ? m : `<span class="dec-office">${m}</span>${img}`));
@@ -368,13 +386,30 @@ function personRow(a = {}) {
 <div style="text-align:right"><button type="button" class="btn small" data-act="rmPerson">Αφαίρεση</button></div></div>`;
 }
 
+// Κανόνας 6 του Συντάγματος: προσφωνήσεις, συντομογραφίες και χαιρετισμοί ανά βαθμό
+const ADDRESS_RANKS = [
+  ['Σεβασμιώτατος', 'Σεβτ. Αδ.', 'Ο Μέγας Διδάσκαλος, ο Αντικαταστάτης Μέγας Διδάσκαλος, οι Πρώην Μεγάλοι Διδάσκαλοι και οι Πρώην Αντικαταστάται Μεγάλοι Διδάσκαλοι.', 'ένδεκα (11)'],
+  ['Πανσεβάσμιος', 'Πσεβ. Αδ.', 'Οι εν ενεργεία και πρώην Αναπληρωταί Μεγάλοι Διδάσκαλοι, Βοηθοί Μεγάλοι Διδάσκαλοι, Επαρχιακοί και Περιφερειακοί Μεγάλοι Διδάσκαλοι, Αντικαταστάται Επαρχιακοί και Περιφερειακοί Μεγάλοι Διδάσκαλοι και Μεγάλοι Επόπται.', 'Αναπληρωταί και Βοηθοί Μεγάλοι Διδάσκαλοι (εν ενεργεία και πρώην): εννέα (9)<br>Λοιποί Πσεβ. Αδελφοί: επτά (7)'],
+  ['Λίαν Σεβάσμιος', 'ΛΣεβ. Αδ.', 'Οι εν ενεργεία και πρώην: Μεγάλοι Ευχέται, Πρόεδροι του Συμβουλίου Γενικών Υποθέσεων, Μεγάλοι Νομοφύλακες, Μεγάλοι Γραμματείς, Μεγάλοι Καγκελάριοι, Μεγάλοι Γραμματείς Εκπαιδεύσεως, Μεγάλοι Θησαυροφύλακες, Πρόεδροι του Μεγάλου Αγαθοεργού Σώματος, Μεγάλοι Τελετάρχαι, Μεγάλοι Ξιφοφόροι, Μεγάλοι Επίτροποι των Έργων και Μεγάλοι Επιθεωρηταί.', 'πέντε (5)'],
+  ['Σεβάσμιος', 'Σεβ. Αδ.', 'Οι λοιποί Μεγάλοι Αξιωματικοί, εν ενεργεία και πρώην, και οι Σεβάσμιοι των Στοών, εν ενεργεία και πρώην.', 'Λοιποί Μεγάλοι Αξιωματικοί (εν ενεργεία και πρώην): τρεις (3)'],
+  ['Αδελφός', '—', 'Πάντες οι λοιποί Αδελφοί αποκαλούν αλλήλους «Αδελφέ» και μόνον.', '—'],
+];
 function infoTables() {
-  const rows = sortBy(DEC_OFFICES, (x) => (x[0] == null ? 9999 : x[0]), (x) => x[1]).map(([p, o, r]) => [`<b>${p ?? '—'}</b>`, esc(o), `<b>Καν. ${r}</b>`]);
+  const hon = (o) => (OFFICE_FORMS[o] ? `${esc(OFFICE_FORMS[o][1])} <small class="muted">(${esc(OFFICE_FORMS[o][2])})</small>` : '<small class="muted">«Αδελφέ» / κατά τον βαθμό του</small>');
+  const rows = sortBy(DEC_OFFICES, (x) => (x[0] == null ? 9999 : x[0]), (x) => x[1]).map(([p, o, r]) => [`<b>${p ?? '—'}</b>`, jewelThumb(o, 32) + esc(o), `<b>Καν. ${r}</b>`, hon(o)]);
   const groups = {};
   for (const [, o, r] of DEC_OFFICES) (groups[r] ||= []).push(o);
   const grows = [[`<b>Καν. 19</b>`, `<b>ΑΠΟΝΕΜΕΙ</b><br><small>${esc(DEC_BASIS['19'])}</small>`], ...sortBy(Object.keys(groups), Number).map((r) => [`<b>Καν. ${r}</b>`, `<small>${esc(DEC_BASIS[r] || '')}</small><div>${groups[r].map((o) => '• ' + esc(o)).join('<br>')}</div>`])];
   return `<details class="card fold"><summary><b>Πίνακες: Προβάδισμα — Αξίωμα — Κανόνας · Ομαδοποιήσεις κατά Κανόνα</b></summary><div class="cols2" style="margin-top:10px">
-${table(['Προβάδισμα', 'Αξίωμα / Διορισμός', 'Κανόνας'], rows)}${table(['Κανόνας', 'Ομαδοποίηση'], grows)}</div></details>
+${table(['Προβάδισμα', 'Αξίωμα / Διορισμός', 'Κανόνας', 'Προσφώνηση'], rows)}${table(['Κανόνας', 'Ομαδοποίηση'], grows)}</div></details>
+<details class="card fold" id="dec-addresses"><summary><b>Προσφωνήσεις ανά βαθμό (Κανόνας 6 — Τίτλοι, προσφωνήσεις και συντομογραφίαι)</b></summary>
+<p class="muted" style="margin-top:10px">Τα μέλη της Μεγάλης Στοάς, αναλόγως προς την τάξιν αυτών, προσφωνώνται υπό των Αδελφών όπως παρακάτω. Ο τίτλος ισχύει για τον <b>εν ενεργεία και τον πρώην</b> κάτοχο του αξιώματος· στο Διάταγμα γράφεται σε αιτιατική (π.χ. «τον Λίαν Σεβάσμιον Αδελφόν»).</p>
+${table(['Προσφώνηση', 'Συντομογραφία', 'Ποιοι (Κανόνας 6)', 'Χαιρετισμοί'], ADDRESS_RANKS.map(([t, a, w, g]) => [`<b>${esc(t)}</b>`, `<b>${esc(a)}</b>`, esc(w), g]))}
+<p class="muted"><small><b>Χαιρετισμοί εντός της ιδίας Επαρχίας/Περιφέρειας:</b> εν ενεργεία Αναπληρωταί και Βοηθοί Επαρχιακοί/Περιφερειακοί Μεγάλοι Διδάσκαλοι πέντε (5)· λοιποί Επαρχιακοί/Περιφερειακοί Μεγάλοι Αξιωματικοί, εν ενεργεία και πρώην, τρεις (3)· πρώην Αναπληρωταί ή Βοηθοί Επαρχιακοί/Περιφερειακοί Μεγάλοι Διδάσκαλοι πέντε (5), εφόσον υπηρέτησαν τουλάχιστον δύο έτη στην Περιφέρεια.</small></p>
+<p class="muted"><small>Παράδειγμα: ο Μέγας Γραμματεύς είναι «Λίαν Σεβάσμιος» (ΛΣεβ. Αδ.) εν ενεργεία και ως πρώην· ο Μέγας Διάκονος «Σεβάσμιος» (Σεβ. Αδ.)· ο Επαρχιακός Μέγας Διδάσκαλος «Πανσεβάσμιος» (Πσεβ. Αδ.). Πλήρες κείμενο: <a href="constitution/index.html" target="_blank" rel="noopener">Σύνταγμα — Κανόνας 6</a>.</small></p></details>
+<details class="card fold" id="dec-jewels"><summary><b>Κοσμήματα ↔ Αξιώματα / Τίτλοι (αντιστοίχιση από τον φάκελο Drive)</b></summary>
+<p class="muted" style="margin-top:10px">Κάθε κόσμημα εμφανίζεται αυτόματα στο Διάταγμα δίπλα στο αξίωμα (διορισμός) ή στον τίτλο «Πρώην …» (απονομή), καθώς και στο ιστορικό αξιωμάτων του Αδελφού. Όνομα αρχείου στο Drive (αγγλικά) → αξίωμα (ελληνικά). Πίνακας για εισαγωγή: <a href="img/jewels/kosmimata.csv" download>kosmimata.csv</a>.</p>
+${table(['Κόσμημα', 'Αρχείο Drive', 'Αξίωμα / Τίτλος', 'Κατηγορία'], JEWEL_CATALOG.map((j) => [`<img src="${j.file}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:contain">`, esc(j.drive), (j.offices.length ? j.offices.map(esc).join('<br>') : '—') + (j.note ? `<br><small class="muted">${esc(j.note)}</small>` : ''), esc(JEWEL_CATEGORIES[j.category] || '')]))}</details>
 <details class="card fold"><summary><b>Τάξις και προβάδισμα των μελών της Μεγάλης Στοάς (άρθρο 5)</b></summary><ol style="margin-top:10px">${PRECEDENCE.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></details>`;
 }
 
@@ -681,6 +716,8 @@ ${choices.map((t) => { const k = t.formKey || templateKey(t); return `<option va
   `<div data-art-field="${k}"><label>Εικόνα «${a.label}»<input type="file" data-decree-art="${k}" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn small" hidden>Αφαίρεση εικόνας «${a.label}»</button></div>`).join('')}
 <label>Πλάτος «ΗΜΕΙΣ» (mm)<input name="hmeis_width" type="number" min="5" max="175" step="any" placeholder="Προεπιλογή" value="${esc(storedForm(d).hmeisWidth ?? '')}"></label>
 <label>Κατακόρυφη μετατόπιση «ΗΜΕΙΣ» (mm)<input name="hmeis_offset" type="number" step="any" value="${esc(storedForm(d).hmeisOffset ?? 0)}"><small class="muted">Θετική τιμή προς τα κάτω, αρνητική προς τα πάνω.</small></label></div>
+<div class="grid" style="margin-top:8px"><label>Κατακόρυφη μετατόπιση κοσμήματος αξιώματος (mm)<input name="jewel_dy" type="number" step="0.5" value="${esc(storedForm(d).jewelDy ?? 0)}"><small class="muted">Ανεβάζει (αρνητική τιμή) ή κατεβάζει (θετική) το κόσμημα δίπλα στο αξίωμα/τίτλο, π.χ. ώστε να στέκεται σωστά κάτω από το «ΗΜΕΙΣ».</small></label>
+<label>Μέγεθος κοσμήματος (px)<input name="jewel_size" type="number" min="20" max="300" step="1" placeholder="Προεπιλογή" value="${esc(storedForm(d).jewelSize ?? '')}"></label></div>
 <small class="muted">Το ΗΜΕΙΣ κεντράρεται κάτω από τον τίτλο. Το ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ ακολουθεί τη φράση «και Κανονισμών».</small></div>
 <fieldset class="plainfs" id="generalPart"${gen ? '' : ' disabled hidden'}><div class="card"><div class="grid">
 <div class="full" id="decreeLodge" hidden><label for="dLodge">Στοά από τη βάση</label><select id="dLodge" name="lodge_id"><option value="">— Επιλογή Στοάς —</option>${lodgesAll().map((l) => `<option value="${l.id}">${esc(lodgeTitle(l, 'Συμβολική Στοά'))}</option>`).join('')}</select>
@@ -833,13 +870,15 @@ function mountDecreeForm(el, d, m0) {
   const dIn = f.querySelector('[name=decree_date]'), yIn = f.querySelector('[name=decree_year]');
   if (dIn && yIn) dIn.addEventListener('change', () => { const y = String(dIn.value).slice(0, 4); if (/^\d{4}$/.test(y)) yIn.value = y; });
   const pv = el.querySelector('#dprev');
+  // κόσμημα αξιώματος: κατακόρυφη μετατόπιση / μέγεθος του συγκεκριμένου Διατάγματος
+  const jewelAdj = () => ({ jewelDy: f.elements.jewel_dy?.valueAsNumber || undefined, jewelSize: f.elements.jewel_size?.valueAsNumber || undefined });
   let tmr;
   const preview = () => {
     clearTimeout(tmr);
     tmr = setTimeout(() => {
       try {
         const doc = draft();
-        doc.rules = JSON.stringify({ ...storedForm(doc), artwork: artwork.saved(), characterize: act.value === 'characterize', hmeisWidth: f.elements.hmeis_width.valueAsNumber || undefined, hmeisOffset: f.elements.hmeis_offset.valueAsNumber || undefined });
+        doc.rules = JSON.stringify({ ...storedForm(doc), artwork: artwork.saved(), characterize: act.value === 'characterize', hmeisWidth: f.elements.hmeis_width.valueAsNumber || undefined, hmeisOffset: f.elements.hmeis_offset.valueAsNumber || undefined, ...jewelAdj() });
         pv.innerHTML = decreePaper(doc, { urls: { lodgeLogo: extra.previewUrl(), formArtwork: artwork.previews() } });
         resolveFileImages(pv).catch(console.warn);
       } catch (e) { console.warn(e); }
@@ -847,7 +886,7 @@ function mountDecreeForm(el, d, m0) {
   };
   const artwork = mountDecreeArtwork(f, m0.source, preview);
   const saveArtwork = (tx, row, art) => {
-    row.rules = JSON.stringify({ ...storedForm(row), artwork: art.artwork, characterize: art.characterize, hmeisWidth: art.hmeisWidth, hmeisOffset: art.hmeisOffset });
+    row.rules = JSON.stringify({ ...storedForm(row), artwork: art.artwork, characterize: art.characterize, hmeisWidth: art.hmeisWidth, hmeisOffset: art.hmeisOffset, ...jewelAdj() });
     for (const file of art.files) tx.putFile(file.path, file.bytes);
   };
   f.addEventListener('input', preview); f.addEventListener('change', preview);

@@ -1,6 +1,7 @@
 // Μητρώο Μελών — αναζήτηση ανά πεδίο, νέο/επεξεργασία/διαγραφή, εισαγωγή (Excel πηγής ή εξαγωγής), εξαγωγή Excel.
 // Πίνακες: member_registry, member_lodges (Στοές κάθε μέλους), member_degrees_offices (Επετηρίδα).
 // Κάθε αλλαγή μένει στο ιστορικό του GitHub, άρα και μια διαγραφή μπορεί να ανακτηθεί.
+import { jewelThumb } from './jewel-catalog.js';
 import { db } from '../core/store.js';
 import { module, onSubmit, go, flash, bind, confirmDo, table, notice, pager, toast } from '../core/app.js';
 import { esc, fold, sortBy, readXlsx, XLSX, parsePasted, fmtDate, today } from '../core/util.js';
@@ -453,7 +454,7 @@ ${f('mm_lodge_name', 'Στοά Εγέρσεως (όπου έγινε Διδάσ�
 <div class="full"><label>Πρόσθετες Στοές / παλαιά πληροφορία</label><textarea name="additional_lodges" class="short">${esc(x.additional_lodges || '')}</textarea></div>
 <div class="full"><label>Στοές του μέλους</label>${lodgesEditor(ls)}</div></div>
 <div class="toolbar"><button class="btn primary">💾 Αποθήκευση</button><a class="btn" href="#/members">Ακύρωση</a>${m ? `<a class="btn" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a>` : ''}${m && !noContact(m) ? `<a class="btn" href="#/letters/new?to_name=${encodeURIComponent(`${m.first_name} ${m.surname}`)}&to_email=${encodeURIComponent(m.email || '')}">✉ Επιστολή</a>` : ''}${m ? '<button type="button" class="btn danger" data-act="del">Διαγραφή</button>' : ''}</div></form>
-${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων (Διατάγματα)</h2>${table(['Έτος', 'Αξίωμα / Τίτλος', 'Διάταγμα'], offices.map((o) => [esc(o.decree_year), esc(o.office), o.decree_id ? `<a href="#/decrees/${o.decree_id}">${esc(o.decree_no)}/${esc(o.decree_year)}</a>` : esc(o.decree_no ? `${o.decree_no}/${o.decree_year}` : '')]))}` : ''}`,
+${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων (Διατάγματα)</h2>${table(['Έτος', 'Αξίωμα / Τίτλος', 'Διάταγμα'], offices.map((o) => [esc(o.decree_year), jewelThumb(o.office) + esc(o.office), o.decree_id ? `<a href="#/decrees/${o.decree_id}">${esc(o.decree_no)}/${esc(o.decree_year)}</a>` : esc(o.decree_no ? `${o.decree_no}/${o.decree_year}` : '')]))}` : ''}`,
     mount(el) {
       if (m) bind(el, { async epSave() { await saveEp(m, el); flash('✓ Επετηρίδα: η Προσφώνηση ενημερώθηκε σε όλες τις λίστες.'); go(`/members/${m.id}`); },
         async gsSet() { const y = el.querySelector('#gsYearM').value; await setMemberSteward(m.id, el.querySelector('#gsLodge').value, y); flash(`✓ Μέγας Επιμελητής ${y}: ενημερώθηκε η Επετηρίδα του μέλους.`); go(`/members/${m.id}`); },

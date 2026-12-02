@@ -1,6 +1,7 @@
 // 🖨 Κάρτα Μέλους (Α4): όλα τα στοιχεία ενός μέλους από το ενιαίο Μητρώο — Αρ. Μητρώου, Δίπλωμα Διδασκάλου, τεκτονική πορεία
 // (Εισδοχή, Διέλευση, Έγερση, Στοά Εγέρσεως), Στοές με ιδιότητα, συνδρομή και ημερομηνίες Β΄/Α΄ Επόπτη και Σεβασμίου,
 // Επετηρίδα και Διατάγματα που τον αφορούν. (Το επίσημο Δίπλωμα Διδασκάλου Τέκτονος είναι ξεχωριστό έντυπο.)
+import { jewelThumb } from './jewel-catalog.js';
 import { db } from '../core/store.js';
 import { bind, go } from '../core/app.js';
 import { esc, sortBy, fmtDate, today } from '../core/util.js';
@@ -49,7 +50,7 @@ ${offices.length ? `<p class="mc-sub">Αξιώματα σε Στοές: ${office
     Number(r.tmd) ? `ΝΑΙ ${esc(r.tmd_decree || '')}` : '—', dash(r.province)]), 'Δεν υπάρχει στην Επετηρίδα.')}</section>
 ${(() => { const vs = memberVisits(m.id); return vs.length ? `<section><h3>Εκπροσωπήσεις του Μεγάλου Διδασκάλου</h3>${tbl(['Ημερομηνία', 'Στοά', 'Επαρχία'], vs.map((v) => [d(v.visit_date), esc(`${v.lodge || ''} Αρ. ${v.lodge_number || ''}`), dash(v.province)]), '')}</section>` : ''; })()}
 <section><h3>Διατάγματα</h3>${tbl(['Διάταγμα', 'Ημερομηνία', 'Αξίωμα / Τίτλος', 'Περί'],
-  decs.map((o) => [`<b>${esc(o.decree_no ? `${o.decree_no}/${o.decree_year || ''}` : o.decree_year || '')}</b>`, o.doc ? d(o.doc.decree_date) : '', dash(o.office), dash(o.doc && o.doc.matter)]), 'Δεν υπάρχουν Διατάγματα στο Αρχείο.')}</section>
+  decs.map((o) => [`<b>${esc(o.decree_no ? `${o.decree_no}/${o.decree_year || ''}` : o.decree_year || '')}</b>`, o.doc ? d(o.doc.decree_date) : '', (o.office ? jewelThumb(o.office, 22) : '') + dash(o.office), dash(o.doc && o.doc.matter)]), 'Δεν υπάρχουν Διατάγματα στο Αρχείο.')}</section>
 ${m.deregistered_note || m.additional_lodges ? `<section><h3>Σημειώσεις</h3>${m.deregistered_note ? `<p>${esc(m.deregistered_note)}</p>` : ''}${m.additional_lodges ? `<p class="mc-sub">${esc(m.additional_lodges)}</p>` : ''}</section>` : ''}
 <footer class="mc-foot">Εκτύπωση ${esc(fmtDate(today()))} · Μεγάλη Γραμματεία ΕΜΣτΕ · Ενιαίο Μητρώο Μελών</footer></article>`;
 }

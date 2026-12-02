@@ -4864,24 +4864,24 @@ def test_award_former_deacon_shows_dove_jewel(app):
     app.pick('.registry-search', 'Παπαδ')
     for office in ['Πρώτος Μέγας Διάκονος', 'Δεύτερος Μέγας Διάκονος']:
         app.page.select_option('#dOffice', office)
-        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.jpg"]')
+        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/grand-deacon.jpg"]')
         # η φράση «τον Τίτλον του Πρώην … Μεγάλου Διακόνου» 4 χαρακτήρες αριστερά, ώστε το περιστέρι να μην κρύβει το τέλος της
         assert app.page.evaluate("() => document.querySelector('#dprev .dec-office').style.left") == '-4ch'
         gap = app.page.evaluate("() => { const t = document.querySelector('#dprev .dec-office').getBoundingClientRect(), i = document.querySelector('#dprev img.dec-jewel').getBoundingClientRect(); return [Math.round(t.right), Math.round(i.left)]; }")
         assert gap[0] <= gap[1], gap  # το κείμενο τελειώνει πριν από το περιστέρι
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.page.wait_for_timeout(400)
-    assert app.page.locator('#dprev img[src="img/jewels/diakonos-peristeri.jpg"]').count() == 0
+    assert app.page.locator('#dprev img[src="img/jewels/grand-deacon.jpg"]').count() == 0
     # και στον διορισμό εν ενεργεία Πρώτου / Δευτέρου Μεγάλου Διακόνου (στο live preview)
     app.page.select_option('#dAction', 'appoint')
     app.page.select_option('#dTemplate', 'decree-appoint')
     for office in ['Πρώτος Μέγας Διάκονος', 'Δεύτερος Μέγας Διάκονος']:
         app.page.select_option('#dOffice', office)
-        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.jpg"]')
+        app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/grand-deacon.jpg"]')
         assert 'ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ' in app.page.inner_text('#dprev .dec-office')
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.page.wait_for_timeout(400)
-    assert app.page.locator('#dprev img[src="img/jewels/diakonos-peristeri.jpg"]').count() == 0
+    assert app.page.locator('#dprev img[src="img/jewels/grand-deacon.jpg"]').count() == 0
 
 
 def test_award_former_worshipful_master(app):
@@ -4990,14 +4990,14 @@ def test_deacon_dove_wins_over_template_office_image(app):
     app.page.select_option('#dTemplate', 'decree-appoint')
     app.pick('.registry-search', 'Παπαδ')
     app.page.select_option('#dOffice', 'Πρώτος Μέγας Διάκονος')
-    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/diakonos-peristeri.jpg"]')
-    assert app.page.locator('#dprev img.dec-office-img').count() == 1  # μόνο το περιστέρι, όχι και η εικόνα του προτύπου
-    app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
+    app.page.wait_for_selector('#dprev img.dec-jewel[src="img/jewels/grand-deacon.jpg"]')
+    assert app.page.locator('#dprev img.dec-office-img').count() == 1  # μόνο το κόσμημα, όχι και η εικόνα του προτύπου
+    app.page.select_option('#dOffice', 'Αντικαταστάτης Μέγας Διδάσκαλος')  # αξίωμα χωρίς κόσμημα στον κατάλογο
     app.page.wait_for_function("!document.querySelector('#dprev img.dec-jewel') && !!document.querySelector('#dprev img.dec-office-img[data-dfile]')")
     # εκδομένο Διάταγμα με μορφοποιημένη γραμμή αξιώματος
     html = app.page.evaluate("""async () => { const m = await import('./modules/decrees.js');
       return m.officeImage('ως\\n<b>ΔΕΥΤΕΡΟΝ ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ</b> \\nτον Αδελφόν', {}, {}); }""")
-    assert 'diakonos-peristeri.jpg' in html and '<span class="dec-office">ΔΕΥΤΕΡΟΝ ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ</span>' in html, html
+    assert 'grand-deacon.jpg' in html and '<span class="dec-office">ΔΕΥΤΕΡΟΝ ΜΕΓΑΝ ΔΙΑΚΟΝΟΝ</span>' in html, html
 
 
 def test_all_mail_from_info(app):
@@ -5876,3 +5876,36 @@ const p=L.summarizeLogistics(L.applyLogisticsOverrides(a,o));console.log(JSON.st
     assert s['hostedCost'] == s['shared'] * 90
     assert 'ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ 19 ΔΕΚΕΜΒΡΙΟΥ ΜΣΥΝ 2026' in s['html'] and 'https://webappngdsib.github.io/NGLG-Grand-Secretary/corfu-2026/' in s['text']
     assert '@' not in s['html'] and 'Συνολικό κόστος φιλοξενίας ΕΜΣΤΕ' in s['html']
+
+
+def test_award_former_sword_bearer_jewel_offset_and_tables(app):
+    # Κόσμημα από τον κατάλογο (Drive: Grand Sword Bearer ↔ Μέγας Ξιφοφόρος) δίπλα στον τίτλο «Πρώην …»,
+    # κατακόρυφη μετατόπιση του κοσμήματος από τη φόρμα, πίνακες Προσφωνήσεων (Κανόνας 6) και Κοσμημάτων
+    app.connect_local()
+    add_member(app)
+    app.go('/decrees/new')
+    app.page.select_option('#dTemplate', 'decree-provincial')
+    app.pick('.registry-search', 'Παπαδ')
+    app.page.select_option('#dOffice', 'Μέγας Ξιφοφόρος')
+    sel = '#dprev img.dec-jewel[src="img/jewels/grand-sword-bearer.jpg"]'
+    app.page.wait_for_selector(sel)
+    assert 'Πρώην Μεγάλου Ξιφοφόρου' in app.page.inner_text('#dprev .dec-office')
+    y0 = app.page.evaluate(f"() => document.querySelector('{sel}').getBoundingClientRect().top")
+    app.page.fill('[name=jewel_dy]', '-10')
+    app.page.wait_for_function(f"() => document.querySelector('{sel}') && document.querySelector('{sel}').getBoundingClientRect().top < {y0} - 20")
+    app.click('Έκδοση Διατάγματος')
+    app.page.wait_for_url('**/#/decrees/*')
+    app.page.wait_for_selector('.paper img.dec-jewel[src="img/jewels/grand-sword-bearer.jpg"]')
+    assert '37.79' in app.page.evaluate("() => document.querySelector('.paper img.dec-jewel').style.transform")  # −10 mm, αποθηκευμένο στο Διάταγμα
+    app.go('/decrees/new')
+    app.page.click('summary:has-text("Προσφωνήσεις ανά βαθμό")')
+    t = app.text('#dec-addresses')
+    assert 'Σεβασμιώτατος' in t and 'Πανσεβάσμιος' in t and 'Λίαν Σεβάσμιος' in t and 'ένδεκα (11)' in t and '«Αδελφέ»' in t, t
+    app.page.click('summary:has-text("Κοσμήματα ↔ Αξιώματα")')
+    t = app.text('#dec-jewels')
+    assert 'Grand Secretary' in t and 'Μέγας Γραμματεύς' in t and 'Grand Sword Bearer' in t, t
+    # κάθε αρχείο του καταλόγου υπάρχει και ανοίγει ως εικόνα
+    bad = app.page.evaluate("""async () => { const { JEWEL_CATALOG } = await import('./modules/jewel-catalog.js');
+      const r = await Promise.all(JEWEL_CATALOG.map((j) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth ? '' : j.file); i.onerror = () => ok(j.file); i.src = j.file; })));
+      return r.filter(Boolean); }""")
+    assert bad == [], bad

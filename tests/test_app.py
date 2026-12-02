@@ -5858,3 +5858,21 @@ def test_corfu_public_list_shows_registry_email_only_from_device_cache(browser, 
     cells = page.eval_on_selector_all('#mainTable td.email', 'tds => tds.map(t => t.textContent)')
     assert cells == ['a@example.com', 'b@example.com Μητρώο', '🔎 Μητρώο'], cells
     page.evaluate("localStorage.removeItem('corfu2026-registry-emails')")
+
+
+def test_corfu_email_summary_gs_matches_page_logistics(tmp_path):
+    """corfu-2026/email-summary.gs (πρωινό email): ίδιοι αριθμοί με τη σελίδα + σύνδεσμος ζωντανής λίστας, χωρίς email."""
+    import subprocess
+    js = r"""
+const fs=require('fs');const base=process.argv[1];
+global.UrlFetchApp={fetch:u=>{const f=u.replace(/^.*corfu-2026\//,'').replace(/\?.*/,'');const t=fs.readFileSync(base+f,'utf8');return{getResponseCode:()=>200,getContentText:()=>t}}};
+eval(fs.readFileSync(base+'email-summary.gs','utf8')+';global.f=corfuSummary_');
+import(process.argv[2]).then(L=>{const s=f();const a=JSON.parse(fs.readFileSync(base+'attendees.json')).attendees,o=JSON.parse(fs.readFileSync(base+'overrides.json')).overrides;
+const p=L.summarizeLogistics(L.applyLogisticsOverrides(a,o));console.log(JSON.stringify({s,p,n:a.length}))});"""
+    out = json.loads(subprocess.run(['node', '-e', js, str(ROOT / 'corfu-2026') + '/', (ROOT / 'core/corfu-logistics.js').as_uri()],
+                                    capture_output=True, text=True, check=True).stdout)
+    s, p = out['s'], out['p']
+    assert (s['bus'], s['shared'], s['paid'], s['total']) == (p['bus'], p['shared'], p['paid'], out['n'])
+    assert s['hostedCost'] == s['shared'] * 90
+    assert 'ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ 19 ΔΕΚΕΜΒΡΙΟΥ ΜΣΥΝ 2026' in s['html'] and 'https://webappngdsib.github.io/NGLG-Grand-Secretary/corfu-2026/' in s['text']
+    assert '@' not in s['html'] and 'Συνολικό κόστος φιλοξενίας ΕΜΣΤΕ' in s['html']

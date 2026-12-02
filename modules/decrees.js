@@ -18,7 +18,7 @@ import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtoc
 import { findMember, insertMember } from './members.js';
 import { identify } from '../core/people.js';
 import { jewelFor, jewelThumb, JEWEL_CATALOG, JEWEL_CATEGORIES } from './jewel-catalog.js';
-import { pendingAcceptance, intentMail, intentLetter } from './decree-intent.js';
+import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, watchIntentSent } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
 db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513', decree_open_intent: 'ναι' });
@@ -303,8 +303,9 @@ export function decreePaper(d, opts = {}) {
   const logoHtml = logo && logoSrc ? `<img class="decree-lodge-logo" alt="Λογότυπο Στοάς" draggable="false"${logoSrc} style="left:${+logo.x}mm;top:${+logo.y}mm;width:${+logo.w}mm">` : '';
   const { jewelDy, jewelSize, bodyDy } = storedForm(d);
   const withOffice = officeImage(hmeisHtml, L, urls, { dy: jewelDy, size: jewelSize });
-  // «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ»: κόκκινη διάφανη διαγώνια ταινία (4 εκ.) μέχρι να απαντήσουν «ΝΑΙ» όλοι οι Αδελφοί στην Πρόθεση
-  const pending = !general && !opts.noPending && pendingAcceptance(d) ? '<div class="dec-pending" aria-label="Εκκρεμεί αποδοχή"><span>ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ</span></div>' : '';
+  // Κόκκινη διάφανη διαγώνια ταινία (4 εκ.) μέχρι την αποδοχή και την εξόφληση (επιβεβαίωση Μεγάλου Θησαυροφύλακα) — βλ. decreeStage
+  const stage = general || opts.noPending ? 'final' : decreeStage(d);
+  const pending = STAGE_BAND[stage] ? `<div class="dec-pending" aria-label="${STAGE_BAND[stage]}"><span>${STAGE_BAND[stage]}</span></div>` : '';
   return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${pending}${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead()}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
 <div class="dec-no official-number">${action === 'service_award' ? 'υπ’ αριθ. ' : 'υπ’ αριθμ. '}${esc(decreeNo(d))}, ημερ. ${esc(fmtDate(d.decree_date))}${esc(protoPhrase(d))}</div>
 <div class="decbody"${+bodyDy ? ` style="margin-top:${+bodyDy}mm"` : ''}>${withOffice}</div>
@@ -359,6 +360,10 @@ export function officeImage(html, L, urls = {}, adj = {}) {
 
 // Εφάπαξ: όσα Διατάγματα (απονομής / διορισμού / ΤΜΔ) δεν είχαν περάσει ποτέ στην Επετηρίδα περνούν τώρα, με χρονολογική σειρά.
 // Μόνο αναβαθμίσεις (ανώτερο αξίωμα / Προσφώνηση· «Εν ενεργεία» από το νεότερο διορισμό) και με καταγραφή στο Διάταγμα (αναίρεση από τη σελίδα του).
+// Εφάπαξ: όσα Διατάγματα υπήρχαν πριν από τη ροή Πρόθεση → Αποδοχή → Εξόφληση θεωρούνται τελικά (χωρίς κόκκινη ταινία)
+db.migrate('decrees-final-legacy-2026-12', (tx) => {
+  for (const d of tx.all('decree_documents')) if (!d.final_at) tx.update('decree_documents', d.id, { final_at: d.sent_at || d.decree_date || today() });
+});
 db.migrate('decrees-to-epeteirida-all-2026-11', (tx) => {
   const ds = tx.all('decree_documents').filter((d) => !isGeneralDecree(d) && !syncInfo(d))
     .sort((a, b) => (Number(a.decree_year) || 0) - (Number(b.decree_year) || 0) || (Number(a.decree_no) || 0) - (Number(b.decree_no) || 0));
@@ -1010,11 +1015,21 @@ export const sentBadge = (d) => (d.sent_at ? `<span class="vok">✓ Στάλθη
 // 📨 Αποστολή του ειδικού email της Πρόθεσης (διορισμός / απονομή / ΤΜΔ) από τη σελίδα του Διατάγματος, με Κοιν. τις Ρυθμίσεις «intent_cc»
 function intentPanel(d) {
   if (isGeneralDecree(d) || !apps(d).length) return '';
-  const cc = db.setting('intent_cc');
-  const rows = apps(d).map((a, i) => `<li><b>${esc(intentLetter(d, a, i).recipient)}</b> ${a.email ? mailButtons(intentMail(d, a, i), '✉ Email Πρόθεσης') : '<span class="vwarn">χωρίς email</span>'}</li>`).join('');
-  return `<section class="card noprint intent-panel"><h3>📨 Πρόθεση Διορισμού – Απονομής — ${pendingAcceptance(d) ? '<span class="vwarn">ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ</span>' : '<span class="vok">✓ Αποδέχθηκαν όλοι</span>'}</h3>
-<ul class="intent-mails">${rows}</ul><p class="muted">Κοιν.: ${cc ? esc(cc) : '<span class="vwarn">δεν έχει οριστεί — Ρυθμίσεις → «📨 Πρόθεση Διορισμού – Απονομής» (π.χ. email Μεγάλου Θησαυροφύλακα)</span>'} · Το email περιέχει το ποσό, τον λογαριασμό κατάθεσης και την αιτιολογία. Η ταινία «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ» φεύγει όταν σημειωθεί «ΝΑΙ» για όλους στην <a href="#/decrees/${d.id}/intent">Πρόθεση</a>.</p>
-<div class="toolbar"><a class="btn" href="#/decrees/${d.id}/intent">📨 Άνοιγμα Πρόθεσης / PDF / Καταγραφή</a></div></section>`;
+  const cc = db.setting('intent_cc'), stage = decreeStage(d), rows = intentRows(d);
+  const step = (n, label, done, cur) => `<li class="${done ? 'done' : cur ? 'cur' : ''}"><b>${done ? '✓' : n}</b> ${label}</li>`;
+  const sent = rows.every((r, i) => (apps(d)[i] || {}).email ? !!r.sent_at : true) && rows.some((r) => r.sent_at);
+  const who = rows.map((r, i) => {
+    const a = apps(d)[i], x = intentLetter(d, a, i);
+    const st = r.due > 0 ? (r.paid >= r.due ? `<span class="vok">✓ εξοφλήθηκε ${r.paid}€${r.paid_at ? ' · ' + esc(fmtDate(r.paid_at)) : ''}</span>` : `<span class="vwarn">οφείλει ${r.due - r.paid}€</span>`) : r.free ? '<span class="vok">επί τιμή ΜΔ (0€)</span>' : '';
+    const ans = r.answer === 'yes' ? '<span class="vok">✓ αποδέχθηκε</span>' : r.answer === 'no' ? '<span class="vwarn">✗ αρνήθηκε</span>' : '<span class="muted">αναμένεται απάντηση</span>';
+    return `<li><b>${esc(x.recipient)}</b> — ${ans} · ${st}${r.sent_at ? ` · <small class="muted">Πρόθεση στάλθηκε ${esc(fmtDate(r.sent_at))}</small>` : ''}<br>
+${a.email ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email Πρόθεσης')}</span>` : '<span class="vwarn">χωρίς email</span>'}
+${r.answer !== 'yes' ? ` <button type="button" class="btn small" data-act="intentYes" data-i="${i}">✓ Αποδέχθηκε</button>` : ''}${r.due > 0 && r.paid < r.due ? ` <button type="button" class="btn small primary" data-act="intentPaid" data-i="${i}" data-due="${r.due}" title="Επιβεβαίωση από τον Μεγάλο Θησαυροφύλακα ότι κατατέθηκε το ποσό">💶 Εξοφλήθηκε ${r.due}€ (επιβεβαίωση Μ. Θησαυροφύλακα)</button>` : ''}</li>`;
+  }).join('');
+  return `<section class="card noprint intent-panel"><h3>📨 Πορεία Διατάγματος — ${stage === 'final' ? '<span class="vok">✓ ΤΕΛΙΚΟ — έτοιμο για εκτύπωση και αποστολή</span>' : `<span class="vwarn">${STAGE_BAND[stage]}</span>`}</h3>
+<ol class="dec-steps">${step(1, 'Έκδοση', true)}${step(2, 'Πρόθεση (email)', sent, !sent)}${step(3, 'Αποδοχή', stage !== 'accept', sent && stage === 'accept')}${step(4, 'Εξόφληση — επιβεβαίωση Μ. Θησαυροφύλακα', stage === 'final', stage === 'pay')}${step(5, 'Τελικό Διάταγμα: εκτύπωση / αποστολή', stage === 'final', stage === 'final')}</ol>
+<ul class="intent-mails">${who}</ul><p class="muted">Κοιν. email Πρόθεσης: ${cc ? esc(cc) : '<span class="vwarn">δεν έχει οριστεί — Ρυθμίσεις → «📨 Πρόθεση Διορισμού – Απονομής» (π.χ. email Μεγάλου Θησαυροφύλακα)</span>'}. Η κόκκινη ταινία μένει μέχρι να επιβεβαιωθεί η εξόφληση για όλους· τότε το Διάταγμα γίνεται <b>τελικό</b>.</p>
+<div class="toolbar"><a class="btn" href="#/decrees/${d.id}/intent">📨 Πρόθεση: PDF / είδος / καταγραφή</a><a class="btn" href="#/intents">📋 ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ (όλα τα Διατάγματα)</a></div></section>`;
 }
 function viewDecree({ params }) {
   const d = db.get('decree_documents', params.id);
@@ -1032,11 +1047,18 @@ function viewDecree({ params }) {
 <div class="toolbar noprint">${!isGeneralDecree(d) && apps(d).length ? `<a class="btn" href="#/decrees/${d.id}/intent">📨 Πρόθεση Διορισμού – Απονομής</a>` : ''}${!isGeneralDecree(d) && apps(d).length === 1 ? `<a class="btn" href="#/decrees/${d.id}/dress">👔 Ενδυμασία</a>` : ''}<a class="btn" href="#/decrees/${d.id}/edit">Επεξεργασία Διατάγματος</a><a class="btn" href="#/decrees/new?copy_from=${d.id}">Νέο πάνω σε αυτό</a><a class="btn" href="#/decrees">Αρχείο Διαταγμάτων</a>
 <button class="btn danger" data-act="del">Διαγραφή</button></div>${syncCard(d)}<div class="print-area">${decreePaper(d)}</div>`,
     mount(el) {
+      watchIntentSent(el, d);
       // Αποστολή email με το PDF του Διατάγματος: μετά την αποστολή σημειώνεται «✓ Στάλθηκε» (φαίνεται και στο Αρχείο Διαταγμάτων)
       mailSheet(el, { kind: 'official', pdfName: fileName(d), onSent: () => markDecreeSent(d),
         getMsg: () => ({ to: to.join(', '), cc: db.setting('decree_cc'), bcc: '', subject: d.subject, body: d.body }),
         getPdf: async () => ({ blob: await (await import('../core/pdf.js')).paperPdf(el.querySelector('.print-area .paper'), { title: fileName(d) }), name: fileName(d) + '.pdf' }) });
       bind(el, {
+        async intentYes(_, b) { await db.save(`Διάταγμα ${decreeNo(d)}: αποδοχή`, (tx) => setTrack(tx, d, Number(b.dataset.i), { answer: 'yes' })); flash('Καταγράφηκε η αποδοχή.'); go(`/decrees/${d.id}`); },
+        async intentPaid(_, b) {
+          if (!confirm(`Επιβεβαιώνετε ότι ο Μέγας Θησαυροφύλαξ βεβαίωσε την κατάθεση ${b.dataset.due}€;`)) return;
+          await db.save(`Διάταγμα ${decreeNo(d)}: εξόφληση`, (tx) => setTrack(tx, d, Number(b.dataset.i), { answer: 'yes', paid: Number(b.dataset.due), paid_at: today() }));
+          flash(decreeStage(db.get('decree_documents', d.id)) === 'final' ? '✓ Εξοφλήθηκε — το Διάταγμα είναι πλέον ΤΕΛΙΚΟ.' : 'Καταγράφηκε η εξόφληση.'); go(`/decrees/${d.id}`);
+        },
         async markSent() { await markDecreeSent(d); flash('Το Διάταγμα σημειώθηκε ως σταλμένο με email.'); go(`/decrees/${d.id}`); },
         async unsent() { await db.save(`Διάταγμα ${decreeNo(d)}: αναίρεση «στάλθηκε»`, (tx) => { tx.update('decree_documents', d.id, { sent_at: '' }); }); flash('Αναιρέθηκε η σημείωση «Στάλθηκε».'); go(`/decrees/${d.id}`); },
         pdf: () => printPaper(fileName(d)),

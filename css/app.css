@@ -829,3 +829,7 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .paper .dec-pending span{color:#fff;font:700 15mm/1 'Noto Serif',Georgia,serif;letter-spacing:2mm;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.25)}
 /* Προοίμιο Διατάγματος («Ο Σεβασμιώτατος Αδελφός …», «λαβόντες υπ’ όψιν …»): πλήρης στοίχιση σε όλο το πλάτος */
 .decbody .dec-just{display:block;text-align:justify;text-align-last:left;hyphens:manual}
+.dec-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:8px 0}
+.dec-steps li{border:1px solid #c9d2e3;border-radius:999px;padding:4px 10px;background:#fff;font-size:.92em}
+.dec-steps li.done{background:#e6f4ea;border-color:#7cb98b}.dec-steps li.cur{background:#fdecea;border-color:#d9534f;font-weight:600}
+.intent-mails{padding-left:18px}.intent-mails li{margin:6px 0}

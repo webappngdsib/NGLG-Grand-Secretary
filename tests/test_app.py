@@ -3055,7 +3055,7 @@ def test_decree_number_editable_and_protocol_button(app):
     app.page.fill('[name=decree_no]', '610')
     app.page.fill('[name=decree_date]', '2026-10-21')  # επεξεργάσιμη ημερομηνία
     app.page.wait_for_function("() => document.querySelector('#dprev').innerText.includes('21ην Οκτωβρίου 2026')")
-    app.page.click('button:has-text("Αποθήκευση Διατάγματος")')
+    app.page.click('button:visible:has-text("Αποθήκευση Διατάγματος")')
     app.page.wait_for_url('**/#/decrees/2')
     st = app.page.evaluate("async () => { const d = (await import('./core/store.js')).db.get('decree_documents', 2); return [d.decree_no, d.decree_date, d.body]; }")
     assert st[0] == 610 and st[1] == '2026-10-21' and '21ην Οκτωβρίου 2026' in st[2], st
@@ -4579,13 +4579,13 @@ def test_every_decree_has_protocol_number(app):
     app.go('/decrees/2/edit')
     assert app.page.input_value('[name=protocol_seq]') == '20602'
     app.page.fill('[name=protocol_seq]', '20610')
-    app.page.click('button:has-text("Αποθήκευση Διατάγματος")')
+    app.page.click('button:visible:has-text("Αποθήκευση Διατάγματος")')
     app.page.wait_for_url('**/#/decrees/2')
     assert 'υπ’ αριθμ. 518/2026, ημερ. 29/10/2026 και με αριθμ. πρωτ. 20610' in app.text('.paper')
     # η αρίθμηση συνεχίζει από εκεί· η επεξεργασία χωρίς αλλαγή κρατά τον αριθμό
     app.go('/decrees/2/edit')
     assert app.page.input_value('[name=protocol_seq]') == '20610'
-    app.page.click('button:has-text("Αποθήκευση Διατάγματος")')
+    app.page.click('button:visible:has-text("Αποθήκευση Διατάγματος")')
     app.page.wait_for_url('**/#/decrees/2')
     st = app.page.evaluate("async () => { const m = await import('./modules/protocol.js'); return [m.suggestedProtocol(), m.protocolBook().map((r) => [r.cat, r.protocol_seq])]; }")
     assert st == [20611, [['Διάταγμα', 20610], ['Διάταγμα', 20601], ['Επιστολή', 20600]]], st
@@ -5980,12 +5980,14 @@ def test_decree_pending_acceptance_band_and_intent_email_cc(app):
     assert q['to'] == ['g@example.com'] and q['cc'] == ['treasurer@example.com'], q
     body = q['body'][0]
     assert 'Τράπεζα Δοκιμής' in body and 'GR00 0000 0000 0000 0000 0000 000' in body and 'ΣΥΛΛΟΓΟΣ ΔΟΚΙΜΗΣ' in body and '«Γεώργιος Νικολάου ΠρΑΜΔιάκονος»' in body, body
-    # «ΝΑΙ» στην Πρόθεση → η ταινία φεύγει
-    app.page.evaluate(f"""async () => {{ const {{db}} = await import('./core/store.js'); const m = await import('./modules/decree-intent.js');
-      await db.save('y', (tx) => m.setTrack(tx, db.get('decree_documents', {did}), 0, {{ answer: 'yes' }})); }}""")
-    app.go(f'/decrees/{did}')
-    app.page.wait_for_selector('.paper')
-    assert app.page.locator('.paper .dec-pending').count() == 0 and 'Αποδέχθηκαν όλοι' in app.text('.intent-panel')
+    # «✓ Αποδέχθηκε» → η ταινία γίνεται «ΕΚΚΡΕΜΕΙ ΕΞΟΦΛΗΣΗ»· «💶 Εξοφλήθηκε» (επιβεβαίωση Μ. Θησαυροφύλακα) → ΤΕΛΙΚΟ, χωρίς ταινία
+    app.page.click('.intent-panel [data-act=intentYes]')
+    app.page.wait_for_function("() => document.querySelector('.paper .dec-pending') && document.querySelector('.paper .dec-pending').innerText === 'ΕΚΚΡΕΜΕΙ ΕΞΟΦΛΗΣΗ'")
+    app.page.once('dialog', lambda dlg: dlg.accept())
+    app.page.click('.intent-panel [data-act=intentPaid]')
+    app.page.wait_for_function("() => document.querySelector('.intent-panel') && document.querySelector('.intent-panel').innerText.includes('ΤΕΛΙΚΟ')")
+    assert app.page.locator('.paper .dec-pending').count() == 0
+    assert app.page.locator('.dec-steps li.done').count() >= 4  # Έκδοση · Αποδοχή · Εξόφληση · Τελικό (η Πρόθεση μετρά όταν πατηθεί το email)
 
 
 def test_issue_decree_opens_intent_automatically(app):

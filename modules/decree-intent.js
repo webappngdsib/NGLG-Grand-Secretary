@@ -111,13 +111,26 @@ export function intentMail(d, a, i) {
   const x = intentLetter(d, a, i), proto = intentProtocol(d);
   return { to: a.email ? [a.email] : [], cc: splitEmails(db.setting('intent_cc')).join(', '), subject: `${proto ? `Αρ. Πρωτ. ${proto} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' };
 }
-// «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ»: Διάταγμα με Αδελφούς που δεν έχουν απαντήσει «ΝΑΙ» στην Πρόθεση (εκτός από τις «Ευχαριστίες»)
-export function pendingAcceptance(d) {
-  const m = decreeMeta(d);
-  if (m.action === 'general') return false;
-  const ppl = decreePeople(d), tr = intentTrack(d);
-  return ppl.some((a, i) => !isThanks(intentType(d, a, i)) && (tr[i] || {}).answer !== 'yes');
+// Ροή Διατάγματος (μία πηγή: το ίδιο το Διάταγμα — πεδία intent_track και final_at):
+//   1. Έκδοση → 2. Πρόθεση (email) → 3. Αποδοχή («ΝΑΙ») → 4. Εξόφληση (επιβεβαίωση Μεγάλου Θησαυροφύλακα, ή «επί τιμή ΜΔ») → 5. Τελικό Διάταγμα
+// Μέχρι το 5 το Διάταγμα έχει την κόκκινη ταινία («ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ» / «ΕΚΚΡΕΜΕΙ ΕΞΟΦΛΗΣΗ»). Οι «Ευχαριστίες» δεν μετρούν.
+export function decreeStage(d) {
+  if (decreeMeta(d).action === 'general' || d.final_at) return 'final';
+  const rows = intentRows(d).filter((r) => !isThanks(r.type));
+  const paidUp = (r) => r.due > 0 && r.paid >= r.due;
+  if (rows.some((r) => r.answer !== 'yes' && !paidUp(r))) return 'accept';
+  if (rows.some((r) => r.due > 0 && r.paid < r.due)) return 'pay';
+  return 'final';
 }
+// Πάτημα «✉ Email Πρόθεσης» → καταγράφεται η ημερομηνία αποστολής στον Αδελφό (βήμα 2 της ροής)
+export function watchIntentSent(el, d) {
+  el.querySelectorAll('[data-intent-sent] a').forEach((x) => x.addEventListener('click', () => {
+    const i = Number(x.closest('[data-intent-sent]').dataset.intentSent);
+    db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: στάλθηκε Πρόθεση`, (tx) => setTrack(tx, d, i, { sent_at: today() })).catch(console.warn);
+  }));
+}
+export const STAGE_BAND = { accept: 'ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ', pay: 'ΕΚΚΡΕΜΕΙ ΕΞΟΦΛΗΣΗ' };
+export const pendingAcceptance = (d) => decreeStage(d) !== 'final';
 export function officeHonorific(d, a) {
   const m = decreeMeta(d);
   const o = m.action === 'award' ? m.award_office : m.action === 'appoint' ? a.office || m.decree_office : '';
@@ -159,7 +172,7 @@ export function intentRows(d) {
   return decreePeople(d).map((a, i) => {
     const t = intentType(d, a, i), T = INTENT_TYPES[t], k = tr[i] || {}, fee = feeOf(t), free = !!k.free, due = free ? 0 : fee, paid = Number(k.paid) || 0;
     return { i, name: name(a), honorific: a.honorific || '', office: officeOf(d, a).nom, type: t, label: isThanks(t) ? T.label : `${intentLabel(t)} · ${T.label}`, fee, free, due, answer: k.answer || '',
-      paid, paid_at: k.paid_at || '', remainder: Math.max(0, due - paid), mobile: k.mobile ?? a.mobile ?? '', email: k.email ?? a.email ?? '' };
+      paid, paid_at: k.paid_at || '', sent_at: k.sent_at || '', remainder: Math.max(0, due - paid), mobile: k.mobile ?? a.mobile ?? '', email: k.email ?? a.email ?? '' };
   });
 }
 // Αρ. πρωτοκόλλου της Πρόθεσης = ο αριθμός πρωτοκόλλου του αντίστοιχου Διατάγματος, με «ΠΡΟΘΕΣΗ» δίπλα (π.χ. «20546 ΠΡΟΘΕΣΗ»)
@@ -195,6 +208,7 @@ function intentPage({ params, query }) {
         await db.save(`Διάταγμα ${d.decree_no}/${d.decree_year}: είδος πρόθεσης`, (tx) => tx.update('decree_documents', d.id, { intent: JSON.stringify(c) }));
         toast('Αποθηκεύτηκε το είδος της πρόθεσης.'); go(`/decrees/${d.id}/intent`, query);
       }));
+      watchIntentSent(el, d);
       bind(el, {
         pdf: () => printPaper(only == null ? safeFileName(`${intentProtocol(d) ? intentProtocol(d) + ' - ' : ''}ΠΡΟΘΕΣΕΙΣ ΔΙΑΤΑΓΜΑΤΟΣ ${d.decree_no}-${d.decree_year}`) : fileName(d, xs[only].a, xs[only].x)),
         async saveRow(_, b) { await saveTrackRow(b.closest('tr')); go(`/decrees/${d.id}/intent`, query); },
@@ -210,7 +224,7 @@ function intentTable(xs, opts, d) {
     return [`<b>${esc(x.recipient)}</b>${a.email ? `<br><small>${esc(a.email)}</small>` : ''}`, esc(officeOf(d, a).nom),
       `<select class="intent-type" data-i="${i}">${opts(x.type)}</select>${chosen[i] ? '' : '<br><small class="muted">αυτόματα από την Επετηρίδα</small>'}`, T.fee ? (free ? `<s class="vwarn">${T.fee}€</s> <b>0€</b><br><small>επί τιμή από ΜΔ</small>` : `<b>${T.fee}€</b><br><small>${esc(T.rule)}</small>`) : '—',
       T.fee ? `<label class="chk"><input type="checkbox" class="intent-free" data-i="${i}"${free ? ' checked' : ''}> 0€ — επί τιμή</label>` : '—',
-      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${a.email ? mailButtons(intentMail(d, a, i), '✉ Email') : ''}`];
+      `<a class="btn small" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή / PDF</a> ${a.email ? `<span data-intent-sent="${i}">${mailButtons(intentMail(d, a, i), '✉ Email')}</span>` : ''}`];
   })) + `<div class="toolbar"><button type="button" class="btn small" data-act="reset">↺ Αυτόματα είδη από την Επετηρίδα</button><small class="muted">Το «Είδος πρόθεσης» αποθηκεύεται στο Διάταγμα· κάθε αλλαγή του Διατάγματος (αξίωμα, Αδελφοί, έτος) αλλάζει αυτόματα και το κείμενο.</small></div>`;
 }
 

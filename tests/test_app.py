@@ -5967,7 +5967,7 @@ def test_decree_pending_acceptance_band_and_intent_email_cc(app):
     # Διάταγμα με Αδελφούς: κόκκινη διαγώνια ταινία «ΕΚΚΡΕΜΕΙ ΑΠΟΔΟΧΗ» μέχρι «ΝΑΙ» στην Πρόθεση· email Πρόθεσης με Κοιν. (Ρυθμίσεις), τράπεζα και αιτιολογία
     app.connect_local()
     app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => {
-        tx.setting('intent_cc', 'treasurer@example.com'); tx.setting('intent_bank', 'Τράπεζα Δοκιμής'); tx.setting('intent_iban', 'GR00 0000 0000 0000 0000 0000 000'); tx.setting('intent_beneficiary', 'ΣΥΛΛΟΓΟΣ ΔΟΚΙΜΗΣ');
+        tx.setting('intent_cc', 'treasurer@example.com'); tx.setting('gm_email', 'gm@example.com'); tx.setting('intent_bank', 'Τράπεζα Δοκιμής'); tx.setting('intent_iban', 'GR00 0000 0000 0000 0000 0000 000'); tx.setting('intent_beneficiary', 'ΣΥΛΛΟΓΟΣ ΔΟΚΙΜΗΣ');
         tx.insert('decree_documents', { decree_no: 960, decree_year: 2026, decree_date: '2026-12-02', protocol_seq: 20700, protocol_no: '20700', matter: 'Απονομής', body: 'ΑΠΟΝΕΜΟΜΕΝ', template_key: 'decree-provincial',
           rules: JSON.stringify({ action: 'award', award_office: 'Πρώτος Μέγας Διάκονος' }), appointments: JSON.stringify([{ first_name: 'Γεώργιος', last_name: 'Νικολάου', email: 'g@example.com' }]) }); }); }""")
     did = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.all('decree_documents').find((d) => d.decree_no === 960).id; }")
@@ -5979,7 +5979,7 @@ def test_decree_pending_acceptance_band_and_intent_email_cc(app):
     # «📤 Αποστολή Πρόθεσης με PDF» → σελίδα της Πρόθεσης του Αδελφού με email (Προς, Κοιν. Μ. Θησαυροφύλαξ) και συνημμένο το PDF της επιστολής
     app.page.click('.intent-panel a:has-text("Αποστολή Πρόθεσης με PDF")')
     app.page.wait_for_selector('.intent-send .mailsheet .ms-input[data-f=to]')
-    assert app.page.input_value('.mailsheet .ms-input[data-f=to]') == 'g@example.com' and app.page.input_value('.mailsheet .ms-input[data-f=cc]') == 'treasurer@example.com'
+    assert app.page.input_value('.mailsheet .ms-input[data-f=to]') == 'g@example.com' and app.page.input_value('.mailsheet .ms-input[data-f=cc]') == 'treasurer@example.com, gm@example.com'  # + πάντα ο Μέγας Διδάσκαλος
     assert '20700 ΠΡΟΘΕΣΗ' in app.page.inner_text('.mailsheet .mchip.att') and app.page.locator('.mailsheet [data-ms=send]').count() == 1
     body = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const m = await import('./modules/decree-intent.js'); const d = db.get('decree_documents', {did}); return m.intentMail(d, JSON.parse(d.appointments)[0], 0).body; }}")
     app.go(f'/decrees/{did}')

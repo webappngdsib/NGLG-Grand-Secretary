@@ -49,7 +49,7 @@ th{background:#eef3fa;color:#123b7a}
 .logo{width:150px}
 .paper{width:210mm;min-height:297mm;margin:18px auto;background:#fff;padding:13mm 16mm 18mm;box-shadow:0 8px 30px #0002;color:#1f355d;font-family:'Noto Serif',Georgia,'Times New Roman',serif;font-variant-numeric:lining-nums}
 .head{text-align:center}
-.head img{width:34mm}
+.head img{height:23mm;width:auto} /* θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ»: ίδιο ύψος με τον παλαιό */
 .head h1{font-size:22pt;margin:2mm 0 0}
 .gold{color:#b18a43}
 .rule{border-top:1px solid #b18a43;margin:4mm 0}
@@ -442,7 +442,7 @@ input[type=file]{max-width:100%;min-width:0}
 /* Κάρτα Μέλους (Α4): όλα τα στοιχεία ενός μέλους */
 .paper.member-card{padding:12mm 13mm;font-size:9.5pt;color:#111}
 .mc-head{display:flex;align-items:center;gap:5mm;border-bottom:2px solid #b18a43;padding-bottom:3mm}
-.mc-head img{width:18mm}
+.mc-head img{height:14mm;width:auto}
 .mc-head>div:nth-child(2){flex:1}
 .mc-org{font:600 8.5pt/1.3 'Noto Serif',serif;letter-spacing:.06em;color:#1d2f5e}
 .mc-title{font:900 18pt/1.2 Georgia,'Noto Serif',serif;letter-spacing:.08em;color:#8a6d1d}

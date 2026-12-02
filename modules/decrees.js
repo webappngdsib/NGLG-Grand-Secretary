@@ -1024,7 +1024,7 @@ export const sentBadge = (d) => (d.sent_at ? `<span class="vok">✓ Στάλθη
 // 📨 Αποστολή του ειδικού email της Πρόθεσης (διορισμός / απονομή / ΤΜΔ) από τη σελίδα του Διατάγματος, με Κοιν. τις Ρυθμίσεις «intent_cc»
 function intentPanel(d) {
   if (isGeneralDecree(d) || !apps(d).length) return '';
-  const cc = db.setting('intent_cc'), stage = decreeStage(d), rows = intentRows(d);
+  const cc = [db.setting('intent_cc'), db.setting('gm_email')].filter(Boolean).join(', '), stage = decreeStage(d), rows = intentRows(d);
   const step = (n, label, done, cur) => `<li class="${done ? 'done' : cur ? 'cur' : ''}"><b>${done ? '✓' : n}</b> ${label}</li>`;
   const sent = rows.every((r, i) => (apps(d)[i] || {}).email ? !!r.sent_at : true) && rows.some((r) => r.sent_at);
   const who = rows.map((r, i) => {

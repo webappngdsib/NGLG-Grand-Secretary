@@ -109,7 +109,7 @@ export const intentLabel = (t) => (isThanks(t) ? 'Ευχαριστίες' : INTE
 // Το email της Πρόθεσης για τον Αδελφό a: Προς τον Αδελφό, Κοιν. οι παραλήπτες της Ρύθμισης «intent_cc» (π.χ. Μέγας Θησαυροφύλαξ)
 export function intentMail(d, a, i) {
   const x = intentLetter(d, a, i), proto = intentProtocol(d), em = (intentTrack(d)[i] || {}).email || a.email; // το διορθωμένο email της καταγραφής
-  return { to: em ? [em] : [], cc: splitEmails(db.setting('intent_cc')).join(', '), subject: `${proto ? `Αρ. Πρωτ. ${proto} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' };
+  return { to: em ? [em] : [], cc: [...new Set([...splitEmails(db.setting('intent_cc')), ...splitEmails(db.setting('gm_email'))].map((e) => e.toLowerCase()))].join(', '), /* + πάντα ο Μέγας Διδάσκαλος (Ρυθμίσεις → Email Μεγάλου Διδασκάλου) */ subject: `${proto ? `Αρ. Πρωτ. ${proto} — ` : ''}${x.subject}`, body: freePlain(x.body).replace(/\[\/?[bi]\]/g, ''), kind: 'official' };
 }
 // Ροή Διατάγματος (μία πηγή: το ίδιο το Διάταγμα — πεδία intent_track και final_at):
 //   1. Έκδοση → 2. Πρόθεση (email) → 3. Αποδοχή («ΝΑΙ») → 4. Εξόφληση (επιβεβαίωση Μεγάλου Θησαυροφύλακα, ή «επί τιμή ΜΔ») → 5. Τελικό Διάταγμα

@@ -34,7 +34,7 @@ export function mailHtml(body) {
 <div>${txt}</div></div></body></html>`;
 }
 // Θυρεός στην κεφαλίδα του κειμένου: από το info@nglgreece.gr ο έγχρωμος θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ» (img/email_emblem.png), αλλιώς ο κλασικός
-const EMBLEM_INFO = 'img/email_emblem.png', EMBLEM_DEFAULT = 'img/header_emblem.png';
+const EMBLEM_INFO = 'img/email_emblem.png' /* μικρότερο αντίγραφο του img/emblem.png */, EMBLEM_DEFAULT = 'img/header_emblem.png';
 export const emailEmblem = (from) => (/^\s*(?:.*<)?info@nglgreece\.gr>?\s*$/i.test(String(from || '')) ? EMBLEM_INFO : EMBLEM_DEFAULT);
 const logoCache = {};
 async function loadLogo(from) {

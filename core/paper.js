@@ -25,7 +25,7 @@ db.migrate('gs-name-honours-2026-10', (tx) => {
   for (const k of ['grand_secretary_name', 'visits_signer_name']) if (/^\s*Πσεβ\. Αδ\. Δημήτριος Σκιαδόπουλος\s*$/.test(String(tx.setting(k) || ''))) tx.setting(k, GS_NAME);
 });
 
-export const IMG = { emblem: 'img/header_emblem.png', seal: 'img/seal.png', signature: 'img/signature.png', nikolaos: 'img/signature_nikolaos.png', grandMaster: 'img/signature_grand_master.png', hmeis: 'img/hmeis.png', diorizomen: 'img/diorizomen.png', aponemei: 'img/aponemei.png', evarestoumetha: 'img/evarestoumetha.png' };
+export const IMG = { emblem: 'img/emblem.png', seal: 'img/seal.png', signature: 'img/signature.png', nikolaos: 'img/signature_nikolaos.png', grandMaster: 'img/signature_grand_master.png', hmeis: 'img/hmeis.png', diorizomen: 'img/diorizomen.png', aponemei: 'img/aponemei.png', evarestoumetha: 'img/evarestoumetha.png' };
 
 export function signerProfile(key) {
   if (key === 'nikolaos') return { key, name: 'Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδημητρίου', title: 'Αν. Μέγας Γραμματεύς', img: IMG.nikolaos };
@@ -53,7 +53,7 @@ export function defaultHead() {
 export const headOn = (h) => !!(h && h.on && Array.isArray(h.lines));
 export function customHead(h) {
   const line = (l) => `<div class="hl" style="font-size:${Math.min(40, Math.max(6, +l.size || 11))}pt;font-weight:${l.bold ? 700 : 400};font-style:${l.italic ? 'italic' : 'normal'};color:${HEAD_COLORS[l.color] || HEAD_COLORS.navy}">${esc(l.text || '')}</div>`;
-  return `<div class="head head-custom">${h.emblem !== false ? `<img src="${IMG.emblem}" alt="" style="width:${Math.min(80, Math.max(8, +h.emblem_w || 34))}mm">` : ''}${(h.lines || []).map(line).join('')}<div class="rule"></div></div>`;
+  return `<div class="head head-custom">${h.emblem !== false ? `<img src="${IMG.emblem}" alt="" style="height:${Math.round(Math.min(80, Math.max(8, +h.emblem_w || 34)) * 0.68 * 10) / 10}mm;width:auto">` : ''}${(h.lines || []).map(line).join('')}<div class="rule"></div></div>`;
 }
 
 export function signatureBlock(signer, protoImg = '') {

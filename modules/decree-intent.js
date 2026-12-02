@@ -15,7 +15,7 @@ import { trackTable, saveTrackRow } from './intent-portal.js';
 
 // Είδη πρόθεσης (πίνακας της Μεγάλης Γραμματείας): ρήμα επιστολής, φράση αποδοχής, τέλη, Κανόνας, Αγγλικά
 export const INTENT_TYPES = {
-  1: { label: 'Διορισμός', verb: 'διορίσει εις την θέσιν του', accept: 'τον διορισμό μου εις την θέση του', fee: 80, rule: 'Κανόνας 270.2 - επαναδιορισμός', en: 'appoint you to the office of', kind: 'appoint' },
+  1: { label: 'Διορισμός (όχι πρώτη φορά)', verb: 'διορίσει εις την θέσιν του', accept: 'τον διορισμό μου εις την θέση του', fee: 80, rule: 'Κανόνας 270.2 - διορισμός Μεγάλου Αξιωματικού που έχει ήδη αξίωμα', en: 'appoint you to the office of', kind: 'appoint' },
   2: { label: 'Επαναδιορισμός', verb: 'επαναδιορίσει εις την θέσιν του', accept: 'τον επαναδιορισμό μου εις την θέσιν του', fee: 80, rule: 'Κανόνας 270.2 - επαναδιορισμός', en: 'reappoint you to the office of', kind: 'appoint' },
   3: { label: 'Διορισμός πρώτη φορά', verb: 'διορίσει πρώτη φορά εις την θέσιν του', accept: 'τον διορισμό μου εις την θέση του', fee: 150, rule: 'Κανόνας 270.1 - πρώτος διορισμός', en: 'appoint you to the office of', kind: 'appoint' },
   4: { label: 'Προαγωγή', verb: 'προάγει εις την θέσιν του', accept: 'την προαγωγή μου εις την θέσιν του', fee: 80, rule: 'Κανόνας 270.2 - προαγωγή', en: 'promote you to the office of', kind: 'appoint' },
@@ -80,6 +80,13 @@ export function officeOf(d, a) {
   return { nom: o, gen: officeGen(o), en: OFFICE_EN[o] || '' };
 }
 // Προτεινόμενο είδος από την Επετηρίδα: ίδιο αξίωμα στο παρελθόν → επαναδιορισμός· κανένα αξίωμα Μεγάλης Στοάς → πρώτη φορά
+// Γιατί προτάθηκε αυτό το είδος: το προηγούμενο αξίωμα του Αδελφού (Επετηρίδα / Διατάγματα), π.χ. «Πρώην Πρώτος Μέγας Διάκονος (504/2026)»
+export function autoReason(d, a) {
+  let mid = a.member_id;
+  if (!mid) { try { mid = identify({ surname: a.last_name, first_name: a.first_name, email: a.email, mobile: a.mobile }, db); } catch { mid = null; } }
+  const prev = mid ? db.all('member_degrees_offices').filter((o) => o.member_id === mid && o.decree_id !== d.id && (o.record_type === 'appoint' || o.record_type === 'award' || /Μέγ|Μεγάλ|Πρώην/.test(o.office || ''))) : [];
+  return prev.length ? 'προηγούμενο αξίωμα: ' + prev.map((o) => `${o.office}${o.decree_no ? ` (${o.decree_no}/${o.decree_year})` : ''}`).join(', ') : 'χωρίς προηγούμενο αξίωμα Μεγάλης Στοάς';
+}
 export function autoType(d, a) {
   const m = decreeMeta(d);
   if (m.action === 'service_award') return 6;
@@ -221,7 +228,7 @@ function intentTable(xs, opts, d) {
   return table(['Αδελφός', 'Αξίωμα', 'Είδος πρόθεσης', 'Τέλη', 'Επί τιμή ΜΔ', 'Ενέργειες'], xs.map(({ a, i, x }) => {
     const T = INTENT_TYPES[x.type], free = isFree(d, i);
     return [`<b>${esc(x.recipient)}</b>${a.email ? `<br><small>${esc(a.email)}</small>` : ''}`, esc(officeOf(d, a).nom),
-      `<select class="intent-type" data-i="${i}">${opts(x.type)}</select>${chosen[i] ? '' : '<br><small class="muted">αυτόματα από την Επετηρίδα</small>'}`, T.fee ? (free ? `<s class="vwarn">${T.fee}€</s> <b>0€</b><br><small>επί τιμή από ΜΔ</small>` : `<b>${T.fee}€</b><br><small>${esc(T.rule)}</small>`) : '—',
+      `<select class="intent-type" data-i="${i}">${opts(x.type)}</select>${chosen[i] ? '' : `<br><small class="muted">αυτόματα από την Επετηρίδα — ${esc(autoReason(d, a))}</small>`}`, T.fee ? (free ? `<s class="vwarn">${T.fee}€</s> <b>0€</b><br><small>επί τιμή από ΜΔ</small>` : `<b>${T.fee}€</b><br><small>${esc(T.rule)}</small>`) : '—',
       T.fee ? `<label class="chk"><input type="checkbox" class="intent-free" data-i="${i}"${free ? ' checked' : ''}> 0€ — επί τιμή</label>` : '—',
       `<a class="btn small primary" href="#/decrees/${d.id}/intent?p=${i}">📄 Μόνο αυτή: PDF / 📤 αποστολή με συνημμένο</a>`];
   })) + `<div class="toolbar"><button type="button" class="btn small" data-act="reset">↺ Αυτόματα είδη από την Επετηρίδα</button><small class="muted">Το «Είδος πρόθεσης» αποθηκεύεται στο Διάταγμα· κάθε αλλαγή του Διατάγματος (αξίωμα, Αδελφοί, έτος) αλλάζει αυτόματα και το κείμενο.</small></div>`;

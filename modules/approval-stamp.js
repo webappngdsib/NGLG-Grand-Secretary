@@ -96,7 +96,7 @@ export function drawApproval(canvas, { protocol = '', date = '', lodge = null },
 
 // Παράθυρο της εφαρμογής: στοιχεία έγκρισης → προεπισκόπηση → «Χρήση στην επιστολή» (PNG data URL) ή «Αποθήκευση JPEG».
 // → Promise<string|null>
-export function openApprovalStamp({ protocol = '', date = '', lodge = '', onDate = null } = {}) { // onDate: η ημερομηνία του σήματος → και στην επιστολή
+export function openApprovalStamp({ protocol = '', date = '', lodge = '', onDate = null, onLodge = null } = {}) { // onDate: η ημερομηνία του σήματος → και στην επιστολή· onLodge: ο αριθμός της Στοάς (φυλάσσεται στην επιστολή)
   return new Promise((done) => {
     const ov = Object.assign(document.createElement('div'), { className: 'gprev approval-app' });
     ov.innerHTML = `<div class="gprev-box" role="dialog" aria-label="Ειδικό σήμα έγκρισης εσωτερικού κανονισμού"><div class="gprev-bar"><b>🏛 ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ</b><button type="button" class="btn small" data-no>✕</button></div>
@@ -145,7 +145,7 @@ export function openApprovalStamp({ protocol = '', date = '', lodge = '', onDate
     const key = (e) => { if (e.key === 'Escape') close(null); };
     ov.addEventListener('click', (e) => {
       if (e.target === ov || e.target.closest('[data-no]')) close(null);
-      else if (e.target.closest('[data-use]')) { if (!check()) return; const c = document.createElement('canvas'); c.width = 1000; c.height = Math.round((1000 * H) / W); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); close(c.toDataURL('image/png')); }
+      else if (e.target.closest('[data-use]')) { const ok = check(); if (!ok) return; if (onLodge) onLodge(ok.lodge.number); const c = document.createElement('canvas'); c.width = 1000; c.height = Math.round((1000 * H) / W); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); close(c.toDataURL('image/png')); }
       else if (e.target.closest('[data-jpeg]')) { const c = check(); if (!c) return; canvas.toBlob((b) => { if (b) { download(approvalFileName(c.protocol, c.date), b, 'image/jpeg'); st.textContent = 'Το JPEG δημιουργήθηκε και ξεκίνησε η λήψη.'; } }, 'image/jpeg', 0.97); }
     });
     ov.addEventListener('input', (e) => { if (e.target === $('search')) options(); render(); });
@@ -155,4 +155,16 @@ export function openApprovalStamp({ protocol = '', date = '', lodge = '', onDate
     options(); render();
     images().then((x) => { im = x; render(); });
   });
+}
+
+// Το σήμα χωρίς παράθυρο (π.χ. με την «Αποθήκευση» της επιστολής, ώστε να φέρει τον τελικό αριθμό πρωτοκόλλου) → PNG data URL 1000px
+export async function approvalDataUrl({ protocol = '', date = '', lodge = null }) {
+  if (!lodge) return '';
+  const im = await images(); if (!im.seal || !im.signature) return '';
+  let logo = null;
+  const l = db.all('lodges').find((x) => String(x.number) === String(lodge.number));
+  if (l && l.logo_file) logo = await dfileUrl(l.logo_file).then((u) => (u ? loadImg(u) : null)).catch(() => null);
+  const big = drawApproval(document.createElement('canvas'), { protocol, date, lodge }, { ...im, logo });
+  const c = document.createElement('canvas'); c.width = 1000; c.height = Math.round((1000 * H) / W); c.getContext('2d').drawImage(big, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
 }

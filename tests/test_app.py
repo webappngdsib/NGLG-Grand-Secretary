@@ -1565,7 +1565,9 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     """Έγκριση Εσωτερικού Κανονισμού: «ΕΙΔΙΚΟ ΣΗΜΑ» → ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ· δεύτερο PDF (Κανονισμός) στο email και στο Αρχείο."""
     app.connect_local()
     reg = tmp_path / 'Κανονισμός ΟΜΗΡΟΣ.pdf'
-    reg.write_bytes(b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
+    import pypdf
+    w = pypdf.PdfWriter(); w.add_blank_page(595, 842); w.add_blank_page(595, 842); w.add_blank_page(842, 595)
+    buf = io.BytesIO(); w.write(buf); reg.write_bytes(buf.getvalue())
     sent = []
 
     def gmail(route, request):
@@ -1605,10 +1607,23 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     app.page.wait_for_url('**/#/letters/1')
     l = app.page.evaluate("async () => (await import('./core/store.js')).db.get('letters', 1)")
     assert l['reg_name'] == 'Κανονισμός ΟΜΗΡΟΣ.pdf' and l['reg_file'].startswith('letters/kanonismos-1-') and l['protocol_image']
+    # «Αποθήκευση»: η Στοά του σήματος φυλάσσεται, ο αριθμός πρωτοκόλλου μπαίνει παντού, τελικό PDF Κανονισμού
+    assert l['approval_lodge'] == '59' and '{' not in l['subject'] and '20545' in l['subject'] and '20545' in l['body']
+    assert l['reg_final_file'] == 'letters/kanonismos-1-final.pdf' and l['reg_final_of'] == l['reg_file'] and l['reg_final_name'] == '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf'
     assert app.page.locator('.print-area .proto-img').count() == 1
     with app.page.expect_download() as dl:
         app.page.click('[data-act=regpdf]')
-    assert dl.value.suggested_filename == 'Κανονισμός ΟΜΗΡΟΣ.pdf' and Path(dl.value.path()).read_bytes()[:4] == b'%PDF'
+    assert dl.value.suggested_filename == '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf'
+    fin = pypdf.PdfReader(dl.value.path())
+    cover = len(fin.pages) - 3
+    assert cover >= 1  # εξώφυλλο: η επιστολή έγκρισης (όλες οι σελίδες της)
+    for pg in fin.pages[cover:]:  # κάθε σελίδα του Κανονισμού: η αρχική σελίδα (σμικρυμένη) + το ειδικό σήμα στο κάτω μέρος
+        xo = pg['/Resources']['/XObject']
+        assert sum(1 for k in xo if xo[k].get('/Subtype') == '/Image') == 1 and sum(1 for k in xo if xo[k].get('/Subtype') == '/Form') == 1
+    assert [round(float(p.mediabox.width)) for p in fin.pages[cover:]] == [595, 595, 842]
+    with app.page.expect_download() as dl:
+        app.page.click('[data-act=regorig]')
+    assert dl.value.suggested_filename == 'Κανονισμός ΟΜΗΡΟΣ.pdf' and len(pypdf.PdfReader(dl.value.path()).pages) == 3
     # email: το PDF της επιστολής και (επιλεγμένος) ο Κανονισμός
     app.page.wait_for_selector('[data-extra="0"]')
     assert app.page.is_checked('[data-extra="0"]')
@@ -1629,7 +1644,7 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     app.go('/letters')
     with app.page.expect_download() as dl:
         app.page.locator('tr', has_text='ΟΜΗΡΟΣ').locator('[data-act=regpdf]').click()
-    assert dl.value.suggested_filename == 'Κανονισμός ΟΜΗΡΟΣ.pdf'
+    assert dl.value.suggested_filename == '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf'
 
 
 def test_protocol_suggested_or_manual(app):
@@ -2160,7 +2175,9 @@ def test_letter_dual_signatures_kanonismos(app):
     html = app.page.evaluate("""async () => { const m = await import('./modules/letters.js'), p = await import('./core/paper.js');
       return p.letterPaper({ subject: 'x', body: m.KANONISMOS_BODY, page_mode: 'a4' }); }""")
     assert html.count('class="dualsig-img') == 2 and 'signature_gs_natural.png' in html and 'signature_grand_master_natural.png' in html
-    assert 'ΠΣεβ. Αδ. Δημήτριος Σκιαδόπουλος</div><img' in html and 'Σεβτ. Αδ. Ιωάννης Μπενετάτος</div><img' in html
+    # πάνω οι υπογραφές (σε χρυσή οριζόντια γραμμή), από κάτω τίτλος και όνομα
+    assert re.search(r'signature_gs_natural\.png" alt=""><div class="t">Ο Μέγας Γραμματεύς</div><div class="n">ΠΣεβ\. Αδ\. Δημήτριος Σκιαδόπουλος</div>', html)
+    assert re.search(r'signature_grand_master_natural\.png" alt=""><div class="t">Ο Μέγας Διδάσκαλος</div><div class="n">Σεβτ\. Αδ\. Ιωάννης Μπενετάτος</div>', html)
     assert app.page.evaluate("async () => (await import('./core/paper.js')).dualSignatures('Απλό κείμενο')") == 'Απλό κείμενο'
     from PIL import Image
     for f in ('img/signature_gs_natural.png', 'img/signature_grand_master_natural.png'):

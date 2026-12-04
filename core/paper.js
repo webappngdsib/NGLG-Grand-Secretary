@@ -85,11 +85,12 @@ export const pageMode = (x) => (x && x.page_mode === 'a4' ? 'a4' : 'continuous')
 
 // Διπλή υπογραφή στο τέλος του κειμένου (π.χ. «Έγκριση Εσωτερικού Κανονισμού»): οι γραμμές
 //   «Ο Μέγας Γραμματεύς      Ο Μέγας Διδάσκαλος» + «όνομα      όνομα»
-// γίνονται δύο στήλες με τις ιδιόχειρες υπογραφές (διάφανο φόντο, μελάνι) ακριβώς κάτω από τα ονόματα.
+// γίνονται δύο στήλες: οι ιδιόχειρες υπογραφές (διάφανο φόντο, μελάνι) πάνω σε χρυσή οριζόντια γραμμή, από κάτω τίτλος και όνομα.
 const DUAL_SIG_RE = /\n*[ \t]*Ο Μέγας Γραμματεύς[ \t]{2,}Ο Μέγας Διδάσκαλος[ \t]*\n[ \t]*(\S[^\n]*?)[ \t]{2,}(\S[^\n]*?)[ \t]*(?=\n|$)/u;
 export function dualSignatures(html) {
-  return String(html).replace(DUAL_SIG_RE, (_, gs, gm) => `<div class="dualsig"><div><div class="t">Ο Μέγας Γραμματεύς</div><div class="n">${gs}</div><img class="dualsig-img gs" src="${IMG.gsNatural}" alt=""></div>`
-    + `<div><div class="t">Ο Μέγας Διδάσκαλος</div><div class="n">${gm}</div><img class="dualsig-img gm" src="${IMG.gmNatural}" alt=""></div></div>`);
+  // πάνω οι υπογραφές, πάνω σε μία χρυσή οριζόντια γραμμή· ακριβώς από κάτω τίτλος και όνομα
+  const col = (img, cls, t, n) => `<div><img class="dualsig-img ${cls}" src="${img}" alt=""><div class="t">${t}</div><div class="n">${n}</div></div>`;
+  return String(html).replace(DUAL_SIG_RE, (_, gs, gm) => `<div class="dualsig"><div class="dualsig-sigs">${col(IMG.gsNatural, 'gs', 'Ο Μέγας Γραμματεύς', gs)}${col(IMG.gmNatural, 'gm', 'Ο Μέγας Διδάσκαλος', gm)}</div></div>`);
 }
 
 export function letterPaper(x) {

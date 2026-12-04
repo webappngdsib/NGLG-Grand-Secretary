@@ -67,10 +67,13 @@ th{background:#eef3fa;color:#123b7a}
 .sign{text-align:center}
 .sign canvas{width:55mm;height:22mm}
 .seal canvas{width:48mm;height:48mm}
-.dualsig{display:grid;grid-template-columns:1fr 1fr;gap:10mm;text-align:center;white-space:normal;margin:4mm 0 2mm;break-inside:avoid;page-break-inside:avoid}
-.dualsig .t{font-weight:700}.dualsig .n{margin-top:1mm}
-.dualsig-img{display:block;margin:-3mm auto 0;height:auto;mix-blend-mode:multiply;opacity:.93;filter:saturate(1.05);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.dualsig-img.gs{width:46mm;transform:rotate(-2.5deg) translateX(2mm)}.dualsig-img.gm{width:48mm;transform:rotate(-1.5deg) translateX(-1mm)}
+.dualsig{white-space:normal;margin:6mm 0 2mm;break-inside:avoid;page-break-inside:avoid;text-align:center}
+.dualsig-sigs{display:grid;grid-template-columns:1fr 1fr;gap:12mm;position:relative}
+.dualsig-sigs::before{content:"";position:absolute;left:0;right:0;top:24mm;border-top:1.4px solid #b18a43;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dualsig-sigs>div{display:flex;flex-direction:column;align-items:center}
+.dualsig-img{display:block;height:24mm;width:auto;max-width:100%;object-fit:contain;object-position:center bottom;margin:0 auto -2.5mm;position:relative;z-index:1;mix-blend-mode:multiply;opacity:.93;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dualsig-img.gs{transform:rotate(-2.5deg)}.dualsig-img.gm{height:20mm;margin-top:4mm;transform:rotate(-1.5deg)}
+.dualsig .t{font-weight:700;margin-top:4mm}.dualsig .n{margin-top:.5mm}
 .signature-img{width:55mm;height:22mm;object-fit:contain;display:block;margin:0 auto}
 .seal-img{width:48mm;height:48mm;object-fit:contain;display:block}
 .proto-stamp{display:flex;justify-content:center;margin-top:4mm}.proto-img{width:106mm;height:53mm;max-width:100%;object-fit:contain;display:block}

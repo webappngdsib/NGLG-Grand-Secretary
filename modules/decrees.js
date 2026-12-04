@@ -63,14 +63,20 @@ export function previousDecree(a, self = {}) {
     && (self.id == null || o.decree_id !== self.id) && !isSelf(o.decree_no, o.decree_year));
   const ep = db.all('epeteirida').find((e) => e.member_id === mid && e.decree_no && e.rank);
   if (ep && !isSelf(ep.decree_no, ep.decree_year)) xs.push({ office: ep.rank, decree_no: ep.decree_no, decree_year: ep.decree_year });
-  const last = sortBy(xs, (o) => Number(o.decree_year) || 0, (o) => Number(o.decree_no) || 0).pop();
+  const all = sortBy(xs, (o) => Number(o.decree_year) || 0, (o) => Number(o.decree_no) || 0), last = all.pop();
   if (!last) return null;
-  const doc = (last.decree_id && db.get('decree_documents', last.decree_id)) || db.all('decree_documents').find((x) => Number(x.decree_no) === Number(last.decree_no) && Number(x.decree_year) === Number(last.decree_year));
-  return { no: last.decree_no, year: last.decree_year, date: doc ? doc.decree_date : '', office: last.office, gen: titleGen(last.office) };
+  const info = (o) => {
+    const doc = (o.decree_id && db.get('decree_documents', o.decree_id)) || db.all('decree_documents').find((x) => Number(x.decree_no) === Number(o.decree_no) && Number(x.decree_year) === Number(o.decree_year));
+    return { no: o.decree_no, year: o.decree_year, date: doc ? doc.decree_date : '', office: o.office, gen: titleGen(o.office) };
+  };
+  // και ο προηγούμενος τίτλος (άλλο Διάταγμα, άλλος τίτλος) πριν από τον τελευταίο
+  const prior = all.reverse().find((o) => o.office !== last.office && !(Number(o.decree_no) === Number(last.decree_no) && Number(o.decree_year) === Number(last.decree_year)));
+  return { ...info(last), prior: prior ? info(prior) : null };
 }
 const prevClause = (apps, self) => {
   const ps = apps.map((a) => ({ a, p: previousDecree(a, self) })).filter((x) => x.p);
-  const one = (p) => `το Διάταγμα ${p.no}/${p.year}${p.date ? `, ημερ. ${fmtDate(p.date)}` : ''}, με τον τίτλον του ${p.gen}`;
+  const dec = (p) => `${p.no}/${p.year}${p.date ? `, ημερ. ${fmtDate(p.date)}` : ''}, με τον τίτλον του ${p.gen}`;
+  const one = (p) => `το Διάταγμα ${dec(p)}${p.prior ? ` και το προηγούμενον Διάταγμα ${dec(p.prior)}` : ''}`;
   if (!ps.length) return '';
   if (apps.length === 1) return ` και ${one(ps[0].p)}`;
   return ` και ${ps.length === 1 ? '' : 'τα Διατάγματα: '}${ps.map((x) => `${one(x.p)} (Αδελφός ${displayName(x.a)})`).join('· ')}`;

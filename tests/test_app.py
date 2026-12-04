@@ -6088,3 +6088,18 @@ def test_decree_preview_true_a4_on_foldable_width(app):
     r = app.page.evaluate("""() => { const p = document.querySelector('#dprev .paper'), s = document.querySelectorAll('#dprev .decsig > div');
       return [p.getBoundingClientRect().width <= p.parentElement.getBoundingClientRect().width + 1, Math.abs(s[0].getBoundingClientRect().top - s[2].getBoundingClientRect().top) < 5]; }""")
     assert r == [True, True], r
+
+
+def test_menu_grid_on_foldable_and_bold_field_values(app):
+    # Fold ανοιχτό (690px): οι κατηγορίες του μενού σε πλέγμα, η ανοιχτή σε όλο το πλάτος· τιμές πεδίων έντονες
+    app.page.set_viewport_size({'width': 690, 'height': 900})
+    app.connect_local()
+    app.page.click('.navtoggle')
+    tops = app.page.evaluate("() => [...document.querySelectorAll('.top nav > details.navdrop')].slice(0, 3).map((d) => Math.round(d.getBoundingClientRect().top))")
+    assert len(set(tops)) == 1, tops  # τρεις κατηγορίες στην ίδια σειρά
+    app.page.locator('details.navdrop summary').nth(1).click()
+    w = app.page.evaluate("() => [document.querySelector('details.navdrop[open]').getBoundingClientRect().width, document.querySelector('.top nav').getBoundingClientRect().width]")
+    assert abs(w[0] - w[1]) < 2, w
+    app.page.click('.navtoggle')
+    app.go('/members/new')
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('main input:not([type=checkbox])')).fontWeight") == '600'

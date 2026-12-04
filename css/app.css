@@ -833,3 +833,16 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 .intent-mails{padding-left:18px}.intent-mails li{margin:6px 0}
 /* Τίτλος της απονομής («Πρώην Μεγάλου Ξιφοφόρου»): έντονα, ίδιο μέγεθος με το ονοματεπώνυμο (22px) */
 .decbody .dec-titlename{display:inline-block;font-weight:700;font-size:22px;line-height:1.35;margin:1mm 0}
+/* Μενού σε Fold ανοιχτό / tablet (560–1180px): όλες οι κατηγορίες σε πλέγμα (χωρίς κύλιση), η ανοιχτή κατηγορία σε όλο το πλάτος με τις ενότητές της σε στήλες */
+@media screen and (min-width:560px) and (max-width:1180px){
+.top.nav-open nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));grid-auto-flow:row dense;gap:8px;align-items:start}
+.top nav>a{min-height:46px;font-size:16px}
+.navdrop summary{min-height:46px;font-size:16px}
+.navdrop[open]{grid-column:1/-1}
+.navdrop[open] .navdrop-menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 16px;align-items:start}
+.navdrop-menu a{min-height:42px;font-size:16px;padding:8px 10px}
+.navdrop-menu .navdrop-sep{grid-column:1/-1}
+}
+/* Τιμές πεδίων: έντονα, σκούρο χρώμα, για να διαβάζονται καλύτερα (η υπόδειξη μένει κανονική) */
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea{font-weight:600;color:#0b1f3f}
+input::placeholder,textarea::placeholder{font-weight:400;color:#8a94a6}

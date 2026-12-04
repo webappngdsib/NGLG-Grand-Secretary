@@ -11,7 +11,7 @@ import { senderBanner } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
 import { DECREE_KINDS, DECREE_PLACEHOLDERS, GENERAL_BODY, PROVINCIAL_OFFICES, keyFor, decreeKey, decreeTemplate, layoutOf, decreeChoices, templateKey, decreeProfile, isAffiliation, isGeneralDecree, hasDecreeTitle } from './decree-templates.js';
-import { planDecreeSync, planChanges, planText, applyDecreeSync, revertDecreeSync, syncInfo, EP_LABEL, decreePeople } from './decree-sync.js';
+import { planDecreeSync, planChanges, planText, applyDecreeSync, revertDecreeSync, syncInfo, EP_LABEL, decreePeople, placeByPrecedence } from './decree-sync.js';
 import { lodgesAll, lodgeTitle } from './lodges.js';
 import { gmName, lodgeRecipients } from './letter-fill.js';
 import { nextProtocol, askProtocol, claimProtocol, suggestedProtocol, formProtocol, setProtocol } from './protocol.js';
@@ -402,6 +402,16 @@ db.migrate('decree-sent-before-final-2026-12', (tx) => {
     let open = false; try { open = !!d.sent_at && !d.final_at && decreeStage(d) !== 'final'; } catch { open = false; }
     if (open) tx.update('decree_documents', d.id, { sent_at: '' });
   }
+});
+// Εφάπαξ διόρθωση (Δεκ. 2026, κατ’ εντολή Μ. Γραμματέα): μέλος #1571 — το Διάταγμα 414/2024 ήταν «Πρώην Μέγας Ευχέτης», όχι «Πρώην Μέγας Ξιφοφόρος»
+// (Επετηρίδα και ιστορικό αξιωμάτων)· αλλάζει μόνο αν η εγγραφή είναι ακόμη η λανθασμένη
+db.migrate('ep-fix-1571-414-2024-2026-12', (tx) => {
+  const wrong = (x) => x.member_id === 1571 && Number(x.decree_no) === 414 && Number(x.decree_year) === 2024;
+  for (const e of tx.all('epeteirida').filter((e) => wrong(e) && e.rank === 'Πρώην Μέγας Ξιφοφόρος')) {
+    tx.update('epeteirida', e.id, { rank: 'Πρώην Μέγας Ευχέτης', title: e.title === 'Πρώην Μέγας Ξιφοφόρος' ? 'Πρώην Μέγας Ευχέτης' : e.title });
+    placeByPrecedence(tx, e.id);
+  }
+  for (const o of tx.all('member_degrees_offices').filter((o) => wrong(o) && o.office === 'Πρώην Μέγας Ξιφοφόρος')) tx.update('member_degrees_offices', o.id, { office: 'Πρώην Μέγας Ευχέτης', notes: 'ΠρΜΕυχ' });
 });
 db.migrate('decrees-to-epeteirida-all-2026-11', (tx) => {
   const ds = tx.all('decree_documents').filter((d) => !isGeneralDecree(d) && !syncInfo(d))

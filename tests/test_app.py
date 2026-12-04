@@ -2185,6 +2185,25 @@ def test_letter_dual_signatures_kanonismos(app):
         assert im.mode == 'RGBA' and im.getpixel((0, 0))[3] == 0
 
 
+def test_kanonismos_email_approval_text_as_image(app):
+    # Στο email: το κείμενο για το τέλος του Κανονισμού + οι δύο υπογραφές → ενσωματωμένη εικόνα (cid), σκούρα μπλε γράμματα
+    app.connect_local()
+    app.go('/letters/new')
+    r = app.page.evaluate("""async () => { const L = await import('./modules/letters.js'), A = await import('./core/approval-mail.js'), G = await import('./core/gmail.js');
+      const body = L.KANONISMOS_BODY.replaceAll('{Αριθμός Πρωτοκόλλου}', '20612').replaceAll('{Ημερομηνία επιστολής}', '04/12/2026') + '\\n\\nΜε αφοσίωση και εκτίμηση,';
+      const b = A.approvalBlock(body), img = await A.approvalImage(body), html = G.mailHtml(body);
+      const mime = G.buildMime({ from: 'a@b.gr', to: 'c@d.gr', subject: 's', body, logo: 'AAAA', inline: [img] });
+      const c = await A.drawApprovalText(b), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let blue = 0; for (let i = 0; i < px.length; i += 4) if (px[i] < 60 && px[i + 1] < 80 && px[i + 2] > 70 && px[i + 2] < 140) blue++;
+      return { start: b.block.slice(0, 30), end: b.block.slice(-28), gs: b.gs, gm: b.gm, before: b.before.includes('Φίλτατε'), after: b.after.includes('Με αφοσίωση'), w: img.width,
+        html, mime, blue, none: A.approvalBlock('Απλό κείμενο'), plain: G.mailHtml('Απλό κείμενο').includes('cid:nglg-approval-text') }; }""")
+    assert r['start'] == 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ' and r['end'] == 'Σεβτ. Αδ. Ιωάννης Μπενετάτος'
+    assert r['gs'] == 'ΠΣεβ. Αδ. Δημήτριος Σκιαδόπουλος' and r['gm'] == 'Σεβτ. Αδ. Ιωάννης Μπενετάτος' and r['before'] and r['after'] and r['w'] == 600
+    assert r['html'].count('src="cid:nglg-approval-text"') == 1 and 'Φίλτατε Αδ. Γραμματέα' in r['html'] and 'Με αφοσίωση' in r['html']
+    assert 'Content-ID: <nglg-approval-text>' in r['mime'] and 'Content-ID: <nglg-emblem>' in r['mime'] and r['mime'].count('multipart/related') == 1
+    assert r['blue'] > 5000 and r['none'] is None and not r['plain']
+
+
 def test_letter_word_link_preview_pdf_and_plain(app):
     # [ΔΗΛΩΣΗ](https://…): η λέξη γίνεται σύνδεσμος στην προεπισκόπηση και κλικαρίσιμη περιοχή (/Link /URI) στο PDF· στο απλό κείμενο «ΔΗΛΩΣΗ (url)»
     import pypdf

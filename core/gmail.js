@@ -7,6 +7,7 @@ import { senderFor, gmailUrl, withMailHeader, MAIL_HEADER, MAIL_SENDERS } from '
 import { richPlain, richHtml } from './rich.js';
 import { googleToken, driveReady } from './drive.js';
 import { copyText } from './mail.js';
+import { approvalBlock, approvalImage, APPROVAL_CID } from './approval-mail.js';
 
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
 const UA = navigator.userAgent || '';
@@ -27,7 +28,10 @@ const wrap = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 const LOGO_CID = 'nglg-emblem';
 export function mailHtml(body) {
   const t = String(body || '').replace(/^\s+/, '').replace(new RegExp('^' + MAIL_HEADER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
-  const txt = richHtml(t).replace(/\r?\n/g, '<br>');
+  const br = (x) => richHtml(x).replace(/\r?\n/g, '<br>');
+  // Έγκριση Εσωτ. Κανονισμού: το κείμενο για το τέλος του Κανονισμού + οι δύο υπογραφές → ενσωματωμένη εικόνα (σκούρα μπλε γράμματα)
+  const ab = approvalBlock(t);
+  const txt = ab ? `${br(ab.before.replace(/\n$/, ''))}<div style="margin:14px 0"><img src="cid:${APPROVAL_CID}" alt="${esc(richPlain(ab.block))}" width="600" style="display:block;width:600px;max-width:100%;height:auto;border:0"></div>${br(ab.after.replace(/^\n/, ''))}` : br(t);
   return `<!doctype html><html><body style="margin:0;padding:0"><div style="font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.55;color:#1f2a44">
 <div style="text-align:center;margin:0 0 18px"><img src="cid:${LOGO_CID}" alt="ΕΜΣτΕ" height="96" style="height:96px;width:auto;display:block;margin:0 auto 6px">
 <div style="color:#1d2f5e;font-weight:bold;font-size:16px;letter-spacing:.02em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:14px;font-weight:normal;color:#1f2a44">Μεγάλη Γραμματεία</div></div>
@@ -44,15 +48,17 @@ async function loadLogo(from) {
   return logoCache[f];
 }
 // htmlBody: έτοιμο HTML (π.χ. ευχές με την πλακέτα) αντί του προεπιλεγμένου με τον θυρεό
-export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], logo = '', htmlBody = '' }) {
+// inline: [{ cid, b64 }] — πρόσθετες ενσωματωμένες εικόνες PNG του κειμένου (π.χ. το κείμενο έγκρισης Εσωτ. Κανονισμού)
+export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], logo = '', htmlBody = '', inline = [] }) {
   const B = 'nglg_' + Math.random().toString(36).slice(2), A = B + '_alt', R = B + '_rel';
   const h = [`From: ${from}`, `To: ${list(to).join(', ')}`, list(cc).length && `Cc: ${list(cc).join(', ')}`, list(bcc).length && `Bcc: ${list(bcc).join(', ')}`,
     `Subject: ${hdr(subject || '')}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`].filter(Boolean).join('\r\n');
   const plain = `Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(richPlain(withMailHeader(body))))}`;
   const html = `Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(htmlBody || mailHtml(body)))}`;
   const alt = `Content-Type: multipart/alternative; boundary="${A}"\r\n\r\n--${A}\r\n${plain}\r\n--${A}\r\n${html}\r\n--${A}--`;
-  const part = logo && !htmlBody
-    ? `Content-Type: multipart/related; boundary="${R}"\r\n\r\n--${R}\r\n${alt}\r\n--${R}\r\nContent-Type: image/png; name="emblem.png"\r\nContent-ID: <${LOGO_CID}>\r\nContent-Disposition: inline; filename="emblem.png"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(logo)}\r\n--${R}--`
+  const imgs = htmlBody ? [] : [...(logo ? [{ cid: LOGO_CID, b64: logo, name: 'emblem.png' }] : []), ...inline.filter((i) => i && i.b64).map((i) => ({ name: `${i.cid}.png`, ...i }))];
+  const part = imgs.length
+    ? `Content-Type: multipart/related; boundary="${R}"\r\n\r\n--${R}\r\n${alt}${imgs.map((i) => `\r\n--${R}\r\nContent-Type: image/png; name="${i.name}"\r\nContent-ID: <${i.cid}>\r\nContent-Disposition: inline; filename="${i.name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(i.b64)}`).join('')}\r\n--${R}--`
     : alt;
   let m = `${h}\r\n\r\n--${B}\r\n${part}`;
   for (const a of attachments) {
@@ -61,10 +67,11 @@ export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], 
   return m + `\r\n--${B}--\r\n`;
 }
 
+const inlineImages = async (msg) => { if (msg.htmlBody) return []; try { const a = await approvalImage(msg.body); return a ? [a] : []; } catch { return []; } };
 // → { id, messageId }
 export async function createDraft(msg, attachments, kind) {
   const from = senderFor(kind), token = await googleToken(GMAIL_SCOPE, from);
-  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from), inline: await inlineImages(msg) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: { raw } }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`Gmail ${r.status}: ${(j.error && j.error.message) || r.statusText}`); }
   const j = await r.json();
@@ -79,7 +86,7 @@ export async function sendNow(msg, attachments, kind) {
     const me = String((await pr.json()).emailAddress || '').toLowerCase();
     if (me && me !== from.toLowerCase()) throw new Error(`Ο λογαριασμός Google που επιλέχθηκε είναι ${me}, όχι ${from}. Δεν στάλθηκε τίποτα — πατήστε ξανά και επιλέξτε τον ${from}.`);
   }
-  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from), inline: await inlineImages(msg) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`Gmail ${r.status}: ${(j.error && j.error.message) || r.statusText}`); }
   return r.json();
@@ -97,7 +104,9 @@ export const gmailAppUrl = (kind, messageId) => (isIOS() ? 'googlegmail:///'
 export function confirmSend({ from, msg, attachments = [], note = '', editable = false }) {
   return new Promise((done) => {
     const m = { ...msg };
-    const htmlOf = () => (m.htmlBody || mailHtml(m.body)).replace(`cid:${LOGO_CID}`, new URL('../' + emailEmblem(from), import.meta.url).href);
+    let apx = null; // η εικόνα του κειμένου έγκρισης (όταν υπάρχει), για την προεπισκόπηση
+    const htmlOf = () => (m.htmlBody || mailHtml(m.body)).replace(`cid:${LOGO_CID}`, new URL('../' + emailEmblem(from), import.meta.url).href).replace(`cid:${APPROVAL_CID}`, apx && apx.block === approvalBlock(m.body)?.block ? apx.dataUrl : '');
+    const refreshApx = () => { if (m.htmlBody || !approvalBlock(m.body)) return; const blk = approvalBlock(m.body).block; approvalImage(m.body).then((a) => { if (!a) return; apx = { ...a, block: blk }; const fr = ov.querySelector('.send-preview-body'); if (fr) fr.srcdoc = htmlOf(); }).catch(() => {}); };
     const ov = Object.assign(document.createElement('div'), { className: 'gprev send-preview' + (editable ? ' send-edit' : '') });
     const addr = (f, label) => (editable
       ? `<div class="ms-row"><span>${label}</span><div><textarea class="ms-input" data-f="${f}" rows="1" placeholder="email, χωρισμένα με κόμμα" autocomplete="off">${esc(list(m[f]).join(', '))}</textarea>
@@ -119,7 +128,7 @@ ${note ? `<p class="warn">${esc(note)}</p>` : ''}<p class="warn ms-err" hidden><
       const body = ov.querySelector('.ms-body');
       body.value = m.body || '';
       let t = 0;
-      body.addEventListener('input', () => { m.body = body.value; m.htmlBody = ''; clearTimeout(t); t = setTimeout(() => { ov.querySelector('.send-preview-body').srcdoc = htmlOf(); }, 250); });
+      body.addEventListener('input', () => { m.body = body.value; m.htmlBody = ''; clearTimeout(t); t = setTimeout(() => { ov.querySelector('.send-preview-body').srcdoc = htmlOf(); refreshApx(); }, 250); });
       for (const i of ov.querySelectorAll('.ms-input:not(.ms-body)')) i.addEventListener('input', () => { m[i.dataset.f] = i.value; counts(); err(''); });
       const addTo = (f, emails) => { const inp = ov.querySelector(`.ms-input[data-f="${f}"]`); inp.value = [...new Map([...list(inp.value), ...emails].map((e) => [e.toLowerCase(), e])).values()].join(', '); m[f] = inp.value; counts(); err(''); };
       import('./pickers.js').then(({ attachPicker, contactItems, recipientGroups, recipientGroup }) => {
@@ -145,6 +154,7 @@ ${note ? `<p class="warn">${esc(note)}</p>` : ''}<p class="warn ms-err" hidden><
     });
     document.addEventListener('keydown', key);
     document.body.append(ov);
+    refreshApx();
   });
 }
 

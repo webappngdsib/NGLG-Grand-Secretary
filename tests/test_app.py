@@ -6074,3 +6074,17 @@ def test_decree_preamble_mentions_previous_decree_and_title(app):
     app.page.wait_for_function("() => document.querySelector('#dprev .decbody').innerText.includes('504/2026')")
     t = app.page.inner_text('#dprev .decbody')
     assert 'Κανονισμών και το Διάταγμα 504/2026, ημερ. 12/03/2026, με τον τίτλον του Πρώην Πρώτου Μεγάλου Διακόνου και ενασκούντες' in t, t
+
+
+def test_decree_preview_true_a4_on_foldable_width(app):
+    # Samsung Fold ανοιχτό (~690px): η προεπισκόπηση είναι πραγματικό Α4 σε σμίκρυνση (υπογραφές σε μία σειρά, χωρά στο πλάτος)
+    app.page.set_viewport_size({'width': 690, 'height': 1000})
+    app.connect_local()
+    add_member(app)
+    app.go('/decrees/new')
+    app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
+    app.pick('.registry-search', 'Παπαδ')
+    app.page.wait_for_function("() => { const p = document.querySelector('#dprev .paper'); return p && p.classList.contains('a4') && p.style.zoom; }")
+    r = app.page.evaluate("""() => { const p = document.querySelector('#dprev .paper'), s = document.querySelectorAll('#dprev .decsig > div');
+      return [p.getBoundingClientRect().width <= p.parentElement.getBoundingClientRect().width + 1, Math.abs(s[0].getBoundingClientRect().top - s[2].getBoundingClientRect().top) < 5]; }""")
+    assert r == [True, True], r

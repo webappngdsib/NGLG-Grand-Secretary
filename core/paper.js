@@ -230,10 +230,27 @@ export function overflowsPage(p) {
   p.style.zoom = keep.zoom; p.classList.toggle('a4', keep.a4); p.style.minHeight = keep.mh;
   return h > A4_PX + 1;
 }
+const A4_W = (210 * 96) / 25.4;
 const screenA4 = (p) => window.innerWidth >= 800 || !!p.closest('.dec-live');
+// Οθόνες 560–800px (π.χ. Samsung Fold ανοιχτό, tablet) και κάθε προεπισκόπηση Διατάγματος: πραγματικό Α4 (ίδια διάταξη με το PDF:
+// στοίχιση, κοσμήματα, τρεις στήλες υπογραφών) σε σμίκρυνση ώστε να χωρά στο πλάτος — όχι «ρευστό» κείμενο σε όλο το πλάτος
+const scaledA4 = (p) => !!p.closest('.dec-live') || (window.innerWidth >= 560 && window.innerWidth < 800);
+export function fitScreenA4(p) {
+  p.style.zoom = '1'; p.classList.add('a4');
+  const mh = p.style.minHeight; p.style.minHeight = '0';
+  const h = p.scrollHeight; p.style.minHeight = mh;
+  const s = h ? Math.min(1, A4_PX / h) : 1;
+  const box = p.parentElement, cs = box ? getComputedStyle(box) : null;
+  const avail = box ? box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2 : A4_W;
+  const w = Math.max(0.2, Math.min(1, avail / A4_W));
+  p.style.zoom = String(+(w * s).toFixed(4));
+  p.dataset.fit = String(+s.toFixed(4));
+  return s;
+}
 export function fitPapers(root = document, print = false) {
   for (const p of root.querySelectorAll(DOC)) {
-    if (print || screenA4(p)) fitPaper(p, print);
+    if (!print && scaledA4(p)) fitScreenA4(p);
+    else if (print || screenA4(p)) fitPaper(p, print);
     else { p.classList.remove('a4'); p.style.zoom = ''; delete p.dataset.fit; }
   }
 }

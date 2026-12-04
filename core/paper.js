@@ -25,7 +25,7 @@ db.migrate('gs-name-honours-2026-10', (tx) => {
   for (const k of ['grand_secretary_name', 'visits_signer_name']) if (/^\s*Πσεβ\. Αδ\. Δημήτριος Σκιαδόπουλος\s*$/.test(String(tx.setting(k) || ''))) tx.setting(k, GS_NAME);
 });
 
-export const IMG = { emblem: 'img/emblem.png', seal: 'img/seal.png', signature: 'img/signature.png', nikolaos: 'img/signature_nikolaos.png', grandMaster: 'img/signature_grand_master.png', hmeis: 'img/hmeis.png', diorizomen: 'img/diorizomen.png', aponemei: 'img/aponemei.png', evarestoumetha: 'img/evarestoumetha.png' };
+export const IMG = { emblem: 'img/emblem.png', seal: 'img/seal.png', signature: 'img/signature.png', nikolaos: 'img/signature_nikolaos.png', grandMaster: 'img/signature_grand_master.png', gsNatural: 'img/signature_gs_natural.png', gmNatural: 'img/signature_grand_master_natural.png', hmeis: 'img/hmeis.png', diorizomen: 'img/diorizomen.png', aponemei: 'img/aponemei.png', evarestoumetha: 'img/evarestoumetha.png' };
 
 export function signerProfile(key) {
   if (key === 'nikolaos') return { key, name: 'Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδημητρίου', title: 'Αν. Μέγας Γραμματεύς', img: IMG.nikolaos };
@@ -83,12 +83,21 @@ export function letterFields(text, x) {
 export const PAGE_MODES = { continuous: 'Συνεχόμενο (ένα φύλλο)', a4: 'Σελιδοποίηση Α4 (σελίδες)' };
 export const pageMode = (x) => (x && x.page_mode === 'a4' ? 'a4' : 'continuous');
 
+// Διπλή υπογραφή στο τέλος του κειμένου (π.χ. «Έγκριση Εσωτερικού Κανονισμού»): οι γραμμές
+//   «Ο Μέγας Γραμματεύς      Ο Μέγας Διδάσκαλος» + «όνομα      όνομα»
+// γίνονται δύο στήλες με τις ιδιόχειρες υπογραφές (διάφανο φόντο, μελάνι) ακριβώς κάτω από τα ονόματα.
+const DUAL_SIG_RE = /\n*[ \t]*Ο Μέγας Γραμματεύς[ \t]{2,}Ο Μέγας Διδάσκαλος[ \t]*\n[ \t]*(\S[^\n]*?)[ \t]{2,}(\S[^\n]*?)[ \t]*(?=\n|$)/u;
+export function dualSignatures(html) {
+  return String(html).replace(DUAL_SIG_RE, (_, gs, gm) => `<div class="dualsig"><div><div class="t">Ο Μέγας Γραμματεύς</div><div class="n">${gs}</div><img class="dualsig-img gs" src="${IMG.gsNatural}" alt=""></div>`
+    + `<div><div class="t">Ο Μέγας Διδάσκαλος</div><div class="n">${gm}</div><img class="dualsig-img gm" src="${IMG.gmNatural}" alt=""></div></div>`);
+}
+
 export function letterPaper(x) {
   const paged = pageMode(x) === 'a4';
   const inner = `${letterhead()}
 <div class="meta"><div>Αρ. Πρωτ.: <b class="official-number">${esc(x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || 'θα δοθεί όταν οριστεί «Έτοιμη»'))}</b></div><div>Ημερομηνία: <b class="official-number">${esc(fmtDate(x.letter_date))}</b></div></div>
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
-<div class="body">${richHtml(letterFields(x.body, x))}</div>`;
+<div class="body">${dualSignatures(richHtml(letterFields(x.body, x)))}</div>`;
   const close = `<p style="margin-top:10mm">${esc(x.closing || db.setting('closing'))}</p>${signatureBlock(x.signer, protocolImage(x))}`;
   if (!paged) return `<article class="paper">${inner}${close}</article>`;
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
@@ -100,7 +109,7 @@ ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x
 // ── Σελιδοποίηση Α4 ─────────────────────────────────────────────────────────────────────────────────────
 // Το περιεχόμενο ρέει σε φύλλα .sheet (210×297mm, μικρά περιθώρια). Μπλοκ που δεν χωρούν περνούν στην επόμενη σελίδα·
 // παράγραφοι κόβονται ανάμεσα σε λέξεις. Ατόφια (δεν κόβονται): κεφαλίδα, στοιχεία πρωτοκόλλου, εικόνες, υπογραφή.
-const ATOMIC = '.head,.meta,.keep,.sigrow,.proto-stamp,img,br,hr,table,tr,svg,canvas';
+const ATOMIC = '.head,.meta,.keep,.sigrow,.dualsig,.proto-stamp,img,br,hr,table,tr,svg,canvas';
 function flowSheets(p) {
   const src = p.querySelector(':scope > template.paged-src');
   if (!src) return 0;

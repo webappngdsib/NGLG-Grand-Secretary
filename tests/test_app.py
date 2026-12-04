@@ -2153,6 +2153,21 @@ def test_letter_body_formatting_bar(app):
 
 
 
+def test_letter_dual_signatures_kanonismos(app):
+    # «Ο Μέγας Γραμματεύς … Ο Μέγας Διδάσκαλος» + ονόματα στο τέλος του κειμένου → δύο στήλες με τις ιδιόχειρες υπογραφές (διάφανο φόντο)
+    app.connect_local()
+    app.go('/letters/new')
+    html = app.page.evaluate("""async () => { const m = await import('./modules/letters.js'), p = await import('./core/paper.js');
+      return p.letterPaper({ subject: 'x', body: m.KANONISMOS_BODY, page_mode: 'a4' }); }""")
+    assert html.count('class="dualsig-img') == 2 and 'signature_gs_natural.png' in html and 'signature_grand_master_natural.png' in html
+    assert 'ΠΣεβ. Αδ. Δημήτριος Σκιαδόπουλος</div><img' in html and 'Σεβτ. Αδ. Ιωάννης Μπενετάτος</div><img' in html
+    assert app.page.evaluate("async () => (await import('./core/paper.js')).dualSignatures('Απλό κείμενο')") == 'Απλό κείμενο'
+    from PIL import Image
+    for f in ('img/signature_gs_natural.png', 'img/signature_grand_master_natural.png'):
+        im = Image.open(ROOT / f)
+        assert im.mode == 'RGBA' and im.getpixel((0, 0))[3] == 0
+
+
 def test_letter_word_link_preview_pdf_and_plain(app):
     # [ΔΗΛΩΣΗ](https://…): η λέξη γίνεται σύνδεσμος στην προεπισκόπηση και κλικαρίσιμη περιοχή (/Link /URI) στο PDF· στο απλό κείμενο «ΔΗΛΩΣΗ (url)»
     import pypdf

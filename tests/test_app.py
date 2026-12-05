@@ -1379,6 +1379,13 @@ def test_letter_and_decree_saved_to_drive_word_and_pdf(app):
     assert len(uploads) == 2 and uploads[1]['name'].startswith('20546 - ΔΙΑΤΑΓΜΑ 513') and uploads[1]['name'].endswith('.pdf') and uploads[1]['pdf']
     # όνομα αρχείου: Αδελφός + Αξίωμα με κεφαλαία (όχι το «Περί»)
     assert 'ΠΑΠΑΔ' in uploads[1]['name'] and uploads[1]['name'].endswith(' ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ.pdf') and 'διορισμού' not in uploads[1]['name'], uploads[1]['name']
+    # Αρχείο Επιστολών: και τα Διατάγματα (ενιαίο πρωτόκολλο), με μπλε, ταξινομημένα κατά αρ. πρωτ.
+    app.go('/letters')
+    rows = app.page.locator('.tablecard tr:not(.stack-head)')
+    assert rows.count() == 2 and '20546' in rows.nth(0).inner_text() and 'ΔΙΑΤΑΓΜΑ' in rows.nth(0).inner_text() and '20545' in rows.nth(1).inner_text()
+    assert rows.nth(0).locator('td').first.evaluate('e => getComputedStyle(e).color') == 'rgb(23, 71, 166)'
+    assert rows.nth(1).locator('td').first.evaluate('e => getComputedStyle(e).color') != 'rgb(23, 71, 166)'
+    assert rows.nth(0).locator('a[href="#/decrees/1"]').count() == 1 and '1 διατάγματα' in app.text()
     # Επιστολή από Επίσκεψη → κατηγορία ΕΠΙΣΚΕΨΗ
     app.go('/visits')
     rid = app.page.evaluate("async () => (await import('./core/store.js')).db.all('reps')[0].id")

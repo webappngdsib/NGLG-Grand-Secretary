@@ -662,15 +662,23 @@ function archive({ query }) {
   if (LETTER_CATEGORIES[query.category]) xs = xs.filter((x) => category(x) === query.category);
   if (query.from) xs = xs.filter((x) => (x.letter_date || '') >= query.from);
   if (query.to) xs = xs.filter((x) => (x.letter_date || '') <= query.to);
-  const shown = xs.slice(0, 500);
+  // Διατάγματα (ενιαία αρίθμηση πρωτοκόλλου): εμφανίζονται κι αυτά στο Αρχείο, με μπλε χρώμα
+  let ds = LETTER_CATEGORIES[query.category] ? [] : db.all('decree_documents').filter((d) => d.protocol_seq != null);
+  if (query.q) ds = ds.filter((d) => matches(query.q, d.protocol_no, d.subject, d.matter, d.recipient_name));
+  if (query.from) ds = ds.filter((d) => (d.decree_date || '') >= query.from);
+  if (query.to) ds = ds.filter((d) => (d.decree_date || '') <= query.to);
+  const all = sortBy([...xs.map((x) => ({ x })), ...ds.map((d) => ({ d, x: d }))], (r) => -(r.x.protocol_seq || 0));
+  const shown = all.slice(0, 500);
+  const decreeRow = (d) => [`<span class="official-number decree-mark">${esc(d.protocol_no || d.protocol_seq)}</span> <span class="decree-tag">ΔΙΑΤΑΓΜΑ</span>`, esc(fmtDate(d.decree_date)),
+    esc(d.subject || `ΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${d.decree_no}/${d.decree_year}`), esc(d.recipient_name || ''), statusPill(d.status), `<a href="#/decrees/${d.id}">Άνοιγμα Διατάγματος</a>`];
   return {
     title: 'Αρχείο Επιστολών',
     html: `<div class="hero"><h1>Αρχείο Επιστολών</h1><div class="toolbar"><a class="btn primary" href="#/letters/new">+ Νέα Επιστολή</a><a class="btn" href="#/letter-import">📎 Καταχώριση έτοιμης επιστολής (PDF)</a>${outgoingProtocolBtn('📂 ΑΡΧΕΙΟ ΕΞΕΡΧΟΜΕΝΩΝ', 'protogreen')}</div></div>${notice(query.msg)}
 <div class="card protonext"><span>Επόμενος αριθμός πρωτοκόλλου: <b class="official-number" id="protonext">${suggestedProtocol()}</b></span><button type="button" class="btn small" data-act="nextproto">✏ Αλλαγή επόμενου αριθμού</button>
 <small class="muted">Ενιαία αρίθμηση Επιστολών και Διαταγμάτων. Όταν γράφετε αριθμό σε ένα έγγραφο, η αρίθμηση συνεχίζει από εκεί· οι αριθμοί που υπάρχουν ήδη παραλείπονται.</small></div>
 <form class="filters" id="flt"><input name="q" value="${esc(query.q || '')}" placeholder="Αρ. πρωτ., θέμα, παραλήπτης" autofocus><input type="date" name="from" value="${esc(query.from || '')}"><input type="date" name="to" value="${esc(query.to || '')}"><button>Αναζήτηση</button></form>
-<p class="muted">${xs.length} επιστολές${xs.length > 500 ? ' (εμφανίζονται οι 500 πιο πρόσφατες)' : ''}</p>
-${table(['Αρ. Πρωτ.', 'Ημερομηνία', 'Θέμα', 'Παραλήπτης', 'Κατάσταση', 'Ενέργειες'], shown.map((x) => [`<span class="official-number">${esc(x.protocol_no)}</span> <button type="button" class="btn small" data-act="dlpdf" data-id="${x.id}" title="Λήψη PDF">⬇ PDF</button>${x.reg_file ? ` <button type="button" class="btn small" data-act="regpdf" data-id="${x.id}" title="${esc(x.reg_name || '')}">📎 Κανονισμός</button>` : ''}`, esc(fmtDate(x.letter_date)), esc(letterFields(x.subject, x)), esc(x.recipient_name), statusPill(x.status),
+<p class="muted">${xs.length} επιστολές${ds.length ? ` και <span class="decree-tag">${ds.length} διατάγματα</span> (με μπλε)` : ''}${all.length > 500 ? ' (εμφανίζονται οι 500 πιο πρόσφατες)' : ''}</p>
+${table(['Αρ. Πρωτ.', 'Ημερομηνία', 'Θέμα', 'Παραλήπτης', 'Κατάσταση', 'Ενέργειες'], shown.map(({ x, d }) => d ? decreeRow(d) : [`<span class="official-number">${esc(x.protocol_no)}</span> <button type="button" class="btn small" data-act="dlpdf" data-id="${x.id}" title="Λήψη PDF">⬇ PDF</button>${x.reg_file ? ` <button type="button" class="btn small" data-act="regpdf" data-id="${x.id}" title="${esc(x.reg_name || '')}">📎 Κανονισμός</button>` : ''}`, esc(fmtDate(x.letter_date)), esc(letterFields(x.subject, x)), esc(x.recipient_name), statusPill(x.status),
   `<a href="#/letters/${x.id}">Άνοιγμα</a> · <a href="#/letters/${x.id}/edit">Επεξεργασία</a> · <a href="#/letters/new?copy_from=${x.id}">Νέα πάνω σε αυτή</a> · ${x.protocol_seq ? `<button type="button" class="btn small" data-act="proto" data-id="${x.id}">✏ Αλλαγή αρ. πρωτ.</button>` : `<button type="button" class="btn small" data-act="addproto" data-id="${x.id}">➕ Αρ. πρωτοκόλλου</button>`} · <button type="button" class="btn wa-btn" data-act="wapdf" data-id="${x.id}">🟢 WhatsApp / Business PDF</button> · <button type="button" class="btn small danger" data-act="dellet" data-id="${x.id}">🗑 Διαγραφή</button>`]), 'Δεν βρέθηκαν επιστολές.')}`,
     mount(el) {
       onSubmit(el.querySelector('#flt'), (d) => go('/letters', d));

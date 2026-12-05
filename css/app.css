@@ -860,3 +860,7 @@ input::placeholder,textarea::placeholder{font-weight:400;color:#8a94a6}
 .pdf-choice { display: inline-flex; gap: 0; align-items: stretch; }
 .pdf-choice select { border: 1px solid #c9a24a; border-right: 0; border-radius: 8px 0 0 8px; padding: 0 .5em; font: inherit; max-width: 22em; background: #fffdf6; }
 .pdf-choice .btn { border-radius: 0 8px 8px 0; margin: 0; }
+/* Αρχείο Επιστολών: τα Διατάγματα (ενιαίο πρωτόκολλο) με μπλε */
+tr:has(.decree-mark) td { color: #1747a6; background: #eef3fd; }
+tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
+.decree-tag { color: #1747a6; font-weight: 700; font-size: .78em; letter-spacing: .03em; }

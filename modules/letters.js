@@ -732,11 +732,22 @@ module({
       const x = db.get('letters', params.id);
       if (!x) return { title: 'Επιστολή', bare: true, html: '<p class="lmsg">Δεν βρέθηκε η επιστολή.</p>' };
       return { title: `Επιστολή ${x.protocol_seq || ''}`, bare: true,
-        html: `<div class="lbar noprint"><a class="back" href="javascript:history.back()">← Πίσω</a><span>Αρ. Πρωτ. ${esc(String(x.protocol_seq || x.protocol_no || ''))}</span><button type="button" class="btn" data-act="print">🖨 Εκτύπωση</button><button type="button" class="btn" data-act="pdf">⬇ PDF</button></div>
+        html: `<div class="lbar noprint"><a class="back" href="javascript:history.back()">← Πίσω</a><span>Αρ. Πρωτ. ${esc(String(x.protocol_seq || x.protocol_no || ''))}</span>${isKanFull(x) ? '<select name="pdf_scope" aria-label="Ποιο PDF" title="Ποιο PDF / εκτύπωση"><option value="full">Ολικό PDF: εισαγωγική επιστολή + εγκεκριμένος Κανονισμός</option><option value="intro">Μόνο η εισαγωγική επιστολή</option></select>' : ''}<button type="button" class="btn" data-act="print">🖨 Εκτύπωση</button><button type="button" class="btn" data-act="pdf">⬇ PDF</button></div>
 <div class="print-area lwrap">${letterPaper(x)}</div>`,
         mount(el) {
           const p = el.querySelector('.paper'); if (p) fitPaper(p);
-          bind(el, { print: () => window.print(), async pdf() { const r = await letterPdf(x); download(r.name, r.blob, 'application/pdf'); } });
+          // Έγκριση Κανονισμού: επιλογή εισαγωγικής επιστολής ή ολικού PDF (επιστολή + εγκεκριμένος Κανονισμός)
+          const full = () => { const sc = el.querySelector('[name=pdf_scope]'); return !!sc && sc.value === 'full'; };
+          const busy = async (b, fn) => { const old = b.textContent; b.disabled = true; b.textContent = '⏳'; try { await fn(); } catch (e) { toast(e.message || String(e), 'error'); } finally { b.disabled = false; b.textContent = old; } };
+          bind(el, {
+            print: (_, b) => (full() ? busy(b, async () => {
+              const r = await kanFullPdf(db.get('letters', x.id) || x), f = document.createElement('iframe');
+              f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; f.className = 'kan-print-frame';
+              f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { download(r.name, r.blob, 'application/pdf'); } };
+              f.src = URL.createObjectURL(r.blob); document.body.appendChild(f);
+            }) : window.print()),
+            pdf: (_, b) => busy(b, async () => { const r = full() ? await kanFullPdf(db.get('letters', x.id) || x) : await letterPdf(x); download(r.name, r.blob, 'application/pdf'); }),
+          });
         } };
     },
     '/letters/:id/edit': ({ params }) => {

@@ -1635,6 +1635,17 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     app.page.select_option('[name=pdf_scope]', 'intro')
     app.page.click('[data-act=pdfpick]')
     app.page.wait_for_function('window.__printed === 1')
+    # η ίδια επιλογή στη σελίδα προεπισκόπησης
+    app.go('/letters/1/preview')
+    assert app.page.input_value('[name=pdf_scope]') == 'full'
+    with app.page.expect_download() as dl:
+        app.page.click('[data-act=pdf]')
+    assert dl.value.suggested_filename == '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf' and len(pypdf.PdfReader(dl.value.path()).pages) == len(fin.pages)
+    app.page.select_option('[name=pdf_scope]', 'intro')
+    with app.page.expect_download() as dl:
+        app.page.click('[data-act=pdf]')
+    assert len(pypdf.PdfReader(dl.value.path()).pages) == cover
+    app.go('/letters/1')
     # «☁ Αποθήκευση στο Drive»: το ολικό PDF (εισαγωγική επιστολή + εγκεκριμένος Κανονισμός)
     uploads = []
 

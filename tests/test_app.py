@@ -5788,6 +5788,11 @@ def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
                totals: document.querySelector('#roomTotals').textContent } }""")
     assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β ΒΕΜΣτΕ', 'Δωμάτιο 2Γ Γ45€'], r
     assert 'Χρέωση ΕΜΣτΕ135 €270 €' in r['totals'] and 'Σύνολο ξενοδοχείου180 €360 €' in r['totals'], r
+    bus = page.evaluate("() => [...document.querySelectorAll('#busTable td.name')].map(td => td.textContent)")
+    assert bus == ['Α Α', 'Β Β'], bus
+    mob = page.evaluate("""() => { localStorage.setItem('corfu2026-registry-emails', JSON.stringify({ map: {}, mobiles: { 'Α Α': '6900000000' } }));
+      loadRegEmails(); render(); const t = document.querySelector('#busTable tbody').textContent; localStorage.removeItem('corfu2026-registry-emails'); return t }""")
+    assert '6900000000' in mob and '🔎 Μητρώο' in mob, mob
     assert not errors, errors
     page.close()
 

@@ -58,7 +58,7 @@ const uniq = (xs) => [...new Map(xs.filter(Boolean).map((e) => [String(e).toLowe
 export const primaryEmail = (p) => (p && p.member && String(p.member.email || '').split(/[;,\s]+/).find(Boolean)) || (p ? p.email : '') || '';
 function emailsFor(name, extra = []) {
   const id = identify({ full_name: name }), p = id ? person(id) : null;
-  return { emails: uniq([primaryEmail(p), ...extra]), memberId: p ? p.id : null, inRegistry: !!p };
+  return { emails: uniq([primaryEmail(p), ...extra]), memberId: p ? p.id : null, inRegistry: !!p, mobile: p && !p.no_contact ? String(p.mobile || '').trim() : '' };
 }
 // → [{ name, title, status: ok|exc|pending, reason, emails, memberId }] σε τάξη προβαδίσματος
 export function remindRows(attendees, officers, excused = []) {
@@ -241,7 +241,7 @@ export function attendeeMails(records) {
     const declared = okMail(r.email) ? [r.email] : [];
     const emails = declared.length ? declared : reg.emails;
     return { name: r.display_name || r.name, key: r.name, roommate: r.roommate || '', hosted: roomCategory(r) === 'shared' && !!r.roommate,
-      emails, source: declared.length ? 'δήλωση' : emails.length ? 'Μητρώο' : '', inRegistry: reg.inRegistry };
+      emails, source: declared.length ? 'δήλωση' : emails.length ? 'Μητρώο' : '', inRegistry: reg.inRegistry, mobile: reg.mobile };
   });
 }
 const SENT_KEY = 'corfu_hosted_sent';
@@ -250,8 +250,9 @@ const SENT_KEY = 'corfu_hosted_sent';
 export const EMAIL_CACHE_KEY = 'corfu2026-registry-emails';
 export function cacheEmails(mails) {
   if (!db.all('member_registry').length) return 0;
-  const map = {}; for (const x of mails) if (x.emails.length) map[x.key] = x.emails[0];
-  try { localStorage.setItem(EMAIL_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), map })); } catch { return 0; }
+  const map = {}, mobiles = {}; for (const x of mails) { if (x.emails.length) map[x.key] = x.emails[0]; if (x.mobile) mobiles[x.key] = x.mobile; }
+  // κινητά (Πίνακας Λεωφορείου): επίσης μόνο σε αυτή τη συσκευή — ποτέ στο δημόσιο αποθετήριο
+  try { localStorage.setItem(EMAIL_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), map, mobiles })); } catch { return 0; }
   return Object.keys(map).length;
 }
 async function refreshEmailCache() {

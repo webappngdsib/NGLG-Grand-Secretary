@@ -57,7 +57,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .pdfready a.alt,.pdfready button.alt{background:#fff;color:#19385f}
 .signature{margin:10px 0 0;padding:9px 14px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;font-size:13px;line-height:1.45}.signature b{color:var(--navy)}
 /* Πίνακας Διαμονής */
-#roomTable td{border-bottom:1px solid #eef1f5}#roomTable td.rn{white-space:nowrap;font-weight:700;color:#8a6a2c;width:110px}#roomTable td.who{font-weight:650;color:#142c48}#roomTable td.who small{font-weight:400;color:#64748b;margin-left:6px}#roomTable td.fee{white-space:nowrap;text-align:right;width:90px}#roomTable tr.free td.fee{color:#0d7a3e;font-size:12px}
+#busTable td{border-bottom:1px solid #eef1f5}#roomTable td{border-bottom:1px solid #eef1f5}#roomTable td.rn{white-space:nowrap;font-weight:700;color:#8a6a2c;width:110px}#roomTable td.who{font-weight:650;color:#142c48}#roomTable td.who small{font-weight:400;color:#64748b;margin-left:6px}#roomTable td.fee{white-space:nowrap;text-align:right;width:90px}#roomTable tr.free td.fee{color:#0d7a3e;font-size:12px}
 .roomtot{padding:10px 14px;border-top:2px solid var(--navy);font-size:13.5px}.roomtot table{width:auto;min-width:min(520px,100%)}.roomtot td{padding:3px 10px 3px 0}.roomtot td.v{text-align:right;font-weight:700;white-space:nowrap}.roomtot tr.grand td{border-top:1px solid var(--line);font-size:15px;color:var(--navy);font-weight:800}
 /* Κινητό/tablet: συμπαγής κάρτα — όνομα & 45€, μετά αξίωμα · μετακίνηση · δωμάτιο · κατάσταση, email, σχόλια */
 @media(max-width:1000px){#mainTable thead{display:none}#mainTable,#mainTable tbody{display:block;width:100%}
@@ -95,6 +95,10 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 <div class="top"><div><h2 id="roomHeading">Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · 45€ όπου διαμένει ένας αδελφός (ανά βραδιά)</p></div></div>
 <div class="tablebox"><table id="roomTable"><thead><tr><th>Δωμάτιο</th><th>Διαμένοντες</th><th style="text-align:right">Χρέωση</th></tr></thead><tbody id="roomRows"><tr><td colspan="3" class="empty">Φόρτωση…</td></tr></tbody></table></div>
 <div class="roomtot" id="roomTotals"></div>
+</section>
+<section class="panel" id="leoforeio" aria-labelledby="busHeading">
+<div class="top"><div><h2 id="busHeading">🚌 Πίνακας Λεωφορείου</h2><p class="sub">Όσοι δήλωσαν μετακίνηση με το πούλμαν της ΕΜΣτΕ · 18–20/12/2026 · τα κινητά (από το Μητρώο Μελών) εμφανίζονται μόνο σε συσκευή συνδεδεμένη στην εφαρμογή</p></div></div>
+<div class="tablebox"><table id="busTable"><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Αξίωμα</th><th>Κινητό</th><th>Email</th></tr></thead><tbody id="busRows"><tr><td colspan="5" class="empty">Φόρτωση…</td></tr></tbody></table></div>
 </section>
 <div id="syncBanner" class="notice" role="status">Φόρτωση στοιχείων…</div>
 <div id="manualSyncStatus" class="notice" role="status" hidden></div>
@@ -176,8 +180,8 @@ function hotelHtml(r){
 const APP_HOSTED="../#/corfu-hosted";
 // Email Μητρώου: μόνο σε συσκευή συνδεδεμένη στην εφαρμογή (localStorage, ίδιο origin) — όχι στο δημόσιο αποθετήριο
 const EMAIL_CACHE_KEY="corfu2026-registry-emails";
-let regEmails={};
-const loadRegEmails=()=>{try{regEmails=(JSON.parse(localStorage.getItem(EMAIL_CACHE_KEY)||"{}").map)||{}}catch(e){regEmails={}}};
+let regEmails={},regMobiles={};
+const loadRegEmails=()=>{try{const c=JSON.parse(localStorage.getItem(EMAIL_CACHE_KEY)||"{}");regEmails=c.map||{};regMobiles=c.mobiles||{}}catch(e){regEmails={};regMobiles={}}};
 loadRegEmails();
 window.addEventListener("storage",e=>{if(e.key===EMAIL_CACHE_KEY){loadRegEmails();render()}});
 const emailOf=r=>r.email||regEmails[r.name]||"";
@@ -259,7 +263,7 @@ function view(r){
 function render(){
  const q=plain(el("searchBox").value),list=records.filter(x=>plain(x.name).includes(q)),table=el("mainTable");
  table.querySelectorAll("tbody").forEach(t=>t.remove());
- el("nTotal").textContent=records.length;renderRooms();
+ el("nTotal").textContent=records.length;renderRooms();renderBus();
  const summary=logisticsSummary();
  el("nBus").textContent=summary.bus;
  el("nShared").textContent=summary.shared;
@@ -301,6 +305,10 @@ function renderRooms(){
   +row(`<b>Χρέωση διαμενόντων</b> · ${t.paid} × ${ROOM_RATE} €`,eur(t.occupants),eur(t.occupants*N))
   +(t.special?row(`Ειδική ρύθμιση χωρίς χρέωση: <b>${t.special}</b>`,"—","—"):"")
   +row("Σύνολο ξενοδοχείου",eur(t.total),eur(t.total*N),"grand")+"</tbody></table>";
+}
+function renderBus(){
+ const bus=records.filter(r=>!isResident(r)&&!isPrivate(r)&&!isUnknownTravel(r)).sort((a,b)=>a.name.localeCompare(b.name,"el"));
+ el("busRows").innerHTML=bus.length?bus.map((r,i)=>`<tr><td class="aa">${i+1}</td><td class="name">${esc(r.name)}</td><td>${esc(view(r).title)}</td><td class="nw">${regMobiles[r.name]?esc(regMobiles[r.name]):`<a class="reg" href="${APP_HOSTED}" target="_blank" rel="noopener" title="Κινητό από το Μητρώο Μελών (στην εφαρμογή, με σύνδεση)">🔎 Μητρώο</a>`}</td><td class="email">${esc(emailOf(r)||"—")}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">Καμία δήλωση λεωφορείου.</td></tr>';
 }
 // ── Πινάκιο ΜΑΞ ──
 function renderMax(){

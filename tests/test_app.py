@@ -1386,6 +1386,11 @@ def test_letter_and_decree_saved_to_drive_word_and_pdf(app):
     assert rows.nth(0).locator('td').first.evaluate('e => getComputedStyle(e).color') == 'rgb(23, 71, 166)'
     assert rows.nth(1).locator('td').first.evaluate('e => getComputedStyle(e).color') != 'rgb(23, 71, 166)'
     assert rows.nth(0).locator('a[href="#/decrees/1"]').count() == 1 and '1 διατάγματα' in app.text()
+    # Βιβλίο Πρωτοκόλλου: τα Διατάγματα με μπλε
+    app.go('/database/protocol')
+    rows = app.page.locator('.tablecard tr:not(.stack-head)')
+    assert 'ΔΙΑΤΑΓΜΑ' in rows.nth(0).inner_text() and rows.nth(0).locator('td').first.evaluate('e => getComputedStyle(e).color') == 'rgb(23, 71, 166)'
+    assert rows.nth(1).locator('td').first.evaluate('e => getComputedStyle(e).color') != 'rgb(23, 71, 166)'
     # Επιστολή από Επίσκεψη → κατηγορία ΕΠΙΣΚΕΨΗ
     app.go('/visits')
     rid = app.page.evaluate("async () => (await import('./core/store.js')).db.all('reps')[0].id")

@@ -26,12 +26,18 @@ const hdr = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${u8b64(s)}?=`);
 const wrap = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 // Κείμενο email σε HTML: θυρεός (80px), «ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ» (μπλε, έντονα 16px), «Μεγάλη Γραμματεία» (14px), μετά το κείμενο
 const LOGO_CID = 'nglg-emblem';
-export function mailHtml(body) {
+// stamp: data URL του ΕΙΔΙΚΟΥ ΣΗΜΑΤΟΣ ΕΓΚΡΙΣΗΣ (Έγκριση Εσωτ. Κανονισμού) → ενσωματωμένη εικόνα μετά το «Σας υπενθυμίζεται…»
+export const STAMP_CID = 'nglg-approval-stamp';
+const STAMP_AT = /^[ \t]*(?:\[b\])?(?:Σύντομο ιστορικό εγκρίσεων|Στον εγκεκριμ)/mu;
+export function mailHtml(body, stamp = '') {
   const t = String(body || '').replace(/^\s+/, '').replace(new RegExp('^' + MAIL_HEADER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
   const br = (x) => richHtml(x).replace(/\r?\n/g, '<br>');
   // Έγκριση Εσωτ. Κανονισμού: το κείμενο για το τέλος του Κανονισμού + οι δύο υπογραφές → ενσωματωμένη εικόνα (σκούρα μπλε γράμματα)
   const ab = approvalBlock(t);
-  const txt = ab ? `${br(ab.before.replace(/\n$/, ''))}<div style="margin:14px 0"><img src="cid:${APPROVAL_CID}" alt="${esc(richPlain(ab.block))}" width="600" style="display:block;width:600px;max-width:100%;height:auto;border:0"></div>${br(ab.after.replace(/^\n/, ''))}` : br(t);
+  const sm = ab && stamp ? STAMP_AT.exec(ab.before) : null;
+  const stampImg = `<div style="margin:12px 0;text-align:center"><img src="cid:${STAMP_CID}" alt="ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ" width="420" style="display:inline-block;width:420px;max-width:100%;height:auto;border:0"></div>`;
+  const before = !ab ? '' : sm ? `${br(ab.before.slice(0, sm.index).replace(/\s+$/, ''))}${stampImg}${br(ab.before.slice(sm.index).replace(/\n$/, ''))}` : `${br(ab.before.replace(/\n$/, ''))}${ab && stamp ? stampImg : ''}`;
+  const txt = ab ? `${before}<div style="margin:14px 0"><img src="cid:${APPROVAL_CID}" alt="${esc(richPlain(ab.block))}" width="600" style="display:block;width:600px;max-width:100%;height:auto;border:0"></div>${br(ab.after.replace(/^\n/, ''))}` : br(t);
   return `<!doctype html><html><body style="margin:0;padding:0"><div style="font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.55;color:#1f2a44">
 <div style="text-align:center;margin:0 0 18px"><img src="cid:${LOGO_CID}" alt="ΕΜΣτΕ" height="96" style="height:96px;width:auto;display:block;margin:0 auto 6px">
 <div style="color:#1d2f5e;font-weight:bold;font-size:16px;letter-spacing:.02em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:14px;font-weight:normal;color:#1f2a44">Μεγάλη Γραμματεία</div></div>
@@ -49,12 +55,12 @@ async function loadLogo(from) {
 }
 // htmlBody: έτοιμο HTML (π.χ. ευχές με την πλακέτα) αντί του προεπιλεγμένου με τον θυρεό
 // inline: [{ cid, b64 }] — πρόσθετες ενσωματωμένες εικόνες PNG του κειμένου (π.χ. το κείμενο έγκρισης Εσωτ. Κανονισμού)
-export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], logo = '', htmlBody = '', inline = [] }) {
+export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], logo = '', htmlBody = '', inline = [], stamp = '' }) {
   const B = 'nglg_' + Math.random().toString(36).slice(2), A = B + '_alt', R = B + '_rel';
   const h = [`From: ${from}`, `To: ${list(to).join(', ')}`, list(cc).length && `Cc: ${list(cc).join(', ')}`, list(bcc).length && `Bcc: ${list(bcc).join(', ')}`,
     `Subject: ${hdr(subject || '')}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`].filter(Boolean).join('\r\n');
   const plain = `Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(richPlain(withMailHeader(body))))}`;
-  const html = `Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(htmlBody || mailHtml(body)))}`;
+  const html = `Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(htmlBody || mailHtml(body, stamp)))}`;
   const alt = `Content-Type: multipart/alternative; boundary="${A}"\r\n\r\n--${A}\r\n${plain}\r\n--${A}\r\n${html}\r\n--${A}--`;
   const imgs = htmlBody ? [] : [...(logo ? [{ cid: LOGO_CID, b64: logo, name: 'emblem.png' }] : []), ...inline.filter((i) => i && i.b64).map((i) => ({ name: `${i.cid}.png`, ...i }))];
   const part = imgs.length
@@ -67,7 +73,12 @@ export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], 
   return m + `\r\n--${B}--\r\n`;
 }
 
-const inlineImages = async (msg) => { if (msg.htmlBody) return []; try { const a = await approvalImage(msg.body); return a ? [a] : []; } catch { return []; } };
+const inlineImages = async (msg) => {
+  if (msg.htmlBody) return [];
+  let a = null; try { a = await approvalImage(msg.body); } catch { a = null; }
+  const st = a && /^data:image\/png;base64,/.test(String(msg.stamp || '')) ? { cid: STAMP_CID, b64: msg.stamp.slice(msg.stamp.indexOf(',') + 1), name: 'eidiko-sima.png' } : null;
+  return [a, st].filter(Boolean);
+};
 // → { id, messageId }
 export async function createDraft(msg, attachments, kind) {
   const from = senderFor(kind), token = await googleToken(GMAIL_SCOPE, from);
@@ -105,7 +116,7 @@ export function confirmSend({ from, msg, attachments = [], note = '', editable =
   return new Promise((done) => {
     const m = { ...msg };
     let apx = null; // η εικόνα του κειμένου έγκρισης (όταν υπάρχει), για την προεπισκόπηση
-    const htmlOf = () => (m.htmlBody || mailHtml(m.body)).replace(`cid:${LOGO_CID}`, new URL('../' + emailEmblem(from), import.meta.url).href).replace(`cid:${APPROVAL_CID}`, apx && apx.block === approvalBlock(m.body)?.block ? apx.dataUrl : '');
+    const htmlOf = () => (m.htmlBody || mailHtml(m.body, m.stamp)).replace(`cid:${STAMP_CID}`, m.stamp || '').replace(`cid:${LOGO_CID}`, new URL('../' + emailEmblem(from), import.meta.url).href).replace(`cid:${APPROVAL_CID}`, apx && apx.block === approvalBlock(m.body)?.block ? apx.dataUrl : '');
     const refreshApx = () => { if (m.htmlBody || !approvalBlock(m.body)) return; const blk = approvalBlock(m.body).block; approvalImage(m.body).then((a) => { if (!a) return; apx = { ...a, block: blk }; const fr = ov.querySelector('.send-preview-body'); if (fr) fr.srcdoc = htmlOf(); }).catch(() => {}); };
     const ov = Object.assign(document.createElement('div'), { className: 'gprev send-preview' + (editable ? ' send-edit' : '') });
     const addr = (f, label) => (editable

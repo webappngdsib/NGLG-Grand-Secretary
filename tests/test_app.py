@@ -2220,6 +2220,14 @@ def test_kanonismos_email_approval_text_as_image(app):
     assert r['html'].count('src="cid:nglg-approval-text"') == 1 and 'Φίλτατε Αδ. Γραμματέα' in r['html'] and 'Με αφοσίωση' in r['html']
     assert 'Content-ID: <nglg-approval-text>' in r['mime'] and 'Content-ID: <nglg-emblem>' in r['mime'] and r['mime'].count('multipart/related') == 1
     assert r['blue'] > 5000 and r['none'] is None and not r['plain']
+    # το ΕΙΔΙΚΟ ΣΗΜΑ μέσα στο κείμενο του email: μετά το «Σας υπενθυμίζεται…», πριν από το ιστορικό / «Στον εγκεκριμένο…»
+    st = app.page.evaluate("""async () => { const L = await import('./modules/letters.js'), G = await import('./core/gmail.js');
+      const c = Object.assign(document.createElement('canvas'), { width: 140, height: 73 }); c.getContext('2d').fillRect(0, 0, 140, 73); const stamp = c.toDataURL('image/png');
+      const body = L.KANONISMOS_BODY.replaceAll('{Αριθμός Πρωτοκόλλου}', '20612').replace('Στον εγκεκριμ', '[b]Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού:[/b]\\n1η φορά 2024.\\n\\nΣτον εγκεκριμ');
+      const html = G.mailHtml(body, stamp), none = G.mailHtml(body);
+      const mime = G.buildMime({ from: 'a@b.gr', to: 'c@d.gr', subject: 's', body, stamp, inline: [{ cid: G.STAMP_CID, b64: stamp.split(',')[1] }] });
+      return { i: ['Σας υπενθυμίζεται', 'cid:nglg-approval-stamp', 'Σύντομο ιστορικό', 'Στον εγκεκριμ', 'cid:nglg-approval-text'].map((t) => html.indexOf(t)), none: none.includes('nglg-approval-stamp'), mime: mime.includes('Content-ID: <nglg-approval-stamp>') }; }""")
+    assert all(i >= 0 for i in st['i']) and st['i'] == sorted(st['i']) and not st['none'] and st['mime'], st
 
 
 def test_kanonismos_recipients_province_lodge_and_gm_cc(app):

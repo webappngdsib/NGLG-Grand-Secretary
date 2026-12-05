@@ -601,7 +601,7 @@ ${ext ? `<div class="card ext-pdf"><p class="muted" style="margin-top:0">📎 Έ
         extras: x.reg_file ? [{ label: `Εσωτερικός Κανονισμός: ${(regFinal(x) && x.reg_final_name) || x.reg_name || 'PDF'}`, name: (regFinal(x) && x.reg_final_name) || x.reg_name || 'Εσωτερικός Κανονισμός.pdf', load: () => regPdf(x) }] : [],
         // μετά την αποστολή: η επιστολή σημειώνεται «στάλθηκε» και, αν ανήκει σε Επίσκεψη, η Επίσκεψη «ενημερώθηκε» (ενιαία κατάσταση)
         onSent: () => markLetterSent(x),
-        onKind: async (k) => { await db.save(`Επιστολή ${x.protocol_no || x.id}: λογαριασμός αποστολής`, (tx) => { tx.update('letters', x.id, { mail_kind: k }); }); toast(`Η επιστολή θα στέλνεται από ${senderFor(k)}.`); go(`/letters/${x.id}`); }, getMsg: () => withLetterCc({ to: x.recipient_email, cc: '', bcc: mailBcc(x, x.recipient_email), subject: letterFields(x.subject, x), body: mailBody(x) }),
+        onKind: async (k) => { await db.save(`Επιστολή ${x.protocol_no || x.id}: λογαριασμός αποστολής`, (tx) => { tx.update('letters', x.id, { mail_kind: k }); }); toast(`Η επιστολή θα στέλνεται από ${senderFor(k)}.`); go(`/letters/${x.id}`); }, getMsg: () => withLetterCc({ to: x.recipient_email, cc: x.cc_email || '', bcc: mailBcc(x, x.recipient_email, x.cc_email || ''), subject: letterFields(x.subject, x), body: mailBody(x), stamp: protocolImage(x) }),
         getPdf: async () => (ext ? extPdf(x) : { blob: await (await import('../core/pdf.js')).paperPdf(el.querySelector('.print-area .paper'), { title: fileName(x) }), name: fileName(x) + '.pdf' }) });
       if (!ext) {
         pageNote(el.querySelector('.print-area .paper'), el.querySelector('.pm-note'));

@@ -1,8 +1,9 @@
-// Email της «Έγκρισης Εσωτερικού Κανονισμού»: το κείμενο που μπαίνει στο τέλος του Κανονισμού
+// «Εικόνα έγκρισης ΜΔ» (Έγκριση Εσωτερικού Κανονισμού): το κείμενο που μπαίνει στο τέλος του Κανονισμού
 //   ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ / Εν Αθήναις την … / «Ουδέν εκ των οριζομένων …» / «Ο παρών … ενεκρίθη …»
 //   Ο Μέγας Γραμματεύς      Ο Μέγας Διδάσκαλος / ονόματα
-// στέλνεται ως ΕΙΚΟΝΑ μέσα στο κείμενο του email (ενσωματωμένη, cid: — φαίνεται στο Gmail χωρίς «Εμφάνιση εικόνων»):
-// σκούρα μπλε γράμματα σε πλαίσιο, και οι δύο ιδιόχειρες υπογραφές πάνω σε χρυσή οριζόντια γραμμή με τίτλο και όνομα από κάτω.
+// γίνεται ΕΙΚΟΝΑ: στο κείμενο του email (ενσωματωμένη, cid: — φαίνεται στο Gmail χωρίς «Εμφάνιση εικόνων») και στην τελευταία
+// σελίδα της επιστολής (έντυπο/PDF). Σκούρα μπλε γράμματα σε πλαίσιο· οι δύο ιδιόχειρες υπογραφές πάνω σε χρυσή οριζόντια γραμμή,
+// στη μέση η σφραγίδα της ΕΜΣτΕ, από κάτω τίτλος και όνομα σε δύο ξεχωριστές στήλες.
 import { richRuns, richPlain } from './rich.js';
 
 export const APPROVAL_CID = 'nglg-approval-text';
@@ -29,12 +30,12 @@ export function approvalBlock(text) {
 export const hasApprovalBlock = (text) => !!approvalBlock(text);
 
 const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-const IMGS = { gs: new URL('../img/signature_gs_natural.png', import.meta.url).href, gm: new URL('../img/signature_grand_master_natural.png', import.meta.url).href };
+const IMGS = { gs: new URL('../img/signature_gs_natural.png', import.meta.url).href, gm: new URL('../img/signature_grand_master_natural.png', import.meta.url).href, seal: new URL('../img/seal.png', import.meta.url).href };
 
 // Σχεδίαση (πλάτος 1200px = 600px στο email, διπλή ανάλυση) → canvas
 export async function drawApprovalText(b) {
   if (document.fonts) await Promise.all([document.fonts.load(`28px ${FONT}`), document.fonts.load(`bold 28px ${FONT}`)]).catch(() => {});
-  const [gsImg, gmImg] = await Promise.all([loadImg(IMGS.gs), loadImg(IMGS.gm)]);
+  const [gsImg, gmImg, sealImg] = await Promise.all([loadImg(IMGS.gs), loadImg(IMGS.gm), loadImg(IMGS.seal)]);
   const W = 1200, PAD = 64, inner = W - 2 * PAD, BASE = 27, LH = 1.5;
   const font = (bold, size = BASE) => `${bold ? 'bold ' : ''}${size}px ${FONT}`;
   const meas = document.createElement('canvas').getContext('2d');
@@ -58,7 +59,7 @@ export async function drawApprovalText(b) {
     lines.forEach((l, i) => layout.push({ ...l, center, last: l.last || i === lines.length - 1, h: Math.max(...l.words.map((w) => w.size)) * LH }));
   }
   const textH = layout.reduce((s, l) => s + (l.gap ? BASE * 0.6 : l.h), 0);
-  const SIG_H = 150, LINE_GAP = 26, TITLE = 30, NAME = 27, sigBlock = 40 + SIG_H + LINE_GAP + TITLE * 1.5 + NAME * 1.5;
+  const SIG_H = 150, LINE_GAP = 26, TITLE = 30, NAME = 27, SEAL = 220, sigBlock = 40 + SIG_H + Math.max(LINE_GAP + TITLE * 1.5 + NAME * 1.5, SEAL / 2 + 10);
   const H = Math.ceil(PAD + textH + sigBlock + PAD * 0.8);
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = c.getContext('2d');
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
@@ -74,20 +75,22 @@ export async function drawApprovalText(b) {
     for (const w of l.words) { if (/^\s+$/.test(w.t)) { x += w.w + extra; continue; } ctx.font = font(w.bold, w.size); ctx.fillText(w.t, x, base); x += w.w; }
     y += l.h;
   }
-  // υπογραφές πάνω σε χρυσή οριζόντια γραμμή· από κάτω τίτλος (έντονα) και όνομα, σε δύο στήλες
+  // υπογραφές πάνω σε χρυσή οριζόντια γραμμή, στη μέση η σφραγίδα της ΕΜΣτΕ· από κάτω τίτλος (έντονα) και όνομα, σε δύο στήλες
   y += 40;
-  const lineY = y + SIG_H, colW = inner / 2, cx = [PAD + colW / 2, PAD + colW + colW / 2];
-  ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(PAD, lineY); ctx.lineTo(W - PAD, lineY); ctx.stroke();
+  const lineY = y + SIG_H, colW = (inner - SEAL - 20) / 2, cx = [PAD + colW / 2, W - PAD - colW / 2];
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(PAD, lineY); ctx.lineTo(W / 2 - SEAL / 2 - 8, lineY); ctx.moveTo(W / 2 + SEAL / 2 + 8, lineY); ctx.lineTo(W - PAD, lineY); ctx.stroke();
+  if (sealImg) ctx.drawImage(sealImg, W / 2 - SEAL / 2, lineY - SEAL / 2 - 14, SEAL, SEAL);
   [[gsImg, -2.5], [gmImg, -1.5]].forEach(([im, deg], i) => {
     if (!im) return;
-    const maxW = colW * 0.72, maxH = i ? SIG_H * 0.8 : SIG_H, k = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+    const maxW = colW * 0.85, maxH = i ? SIG_H * 0.8 : SIG_H, k = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
     ctx.save(); ctx.translate(cx[i], lineY + 10); ctx.rotate((deg * Math.PI) / 180); ctx.globalAlpha = 0.95; ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
   });
   ctx.fillStyle = BLUE; ctx.textAlign = 'center';
   const titles = ['Ο Μέγας Γραμματεύς', 'Ο Μέγας Διδάσκαλος'], names = [b.gs, b.gm];
   for (const i of [0, 1]) {
-    ctx.font = font(true, TITLE); ctx.fillText(titles[i], cx[i], lineY + LINE_GAP + TITLE, colW - 20);
-    ctx.font = font(false, NAME); ctx.fillText(names[i], cx[i], lineY + LINE_GAP + TITLE + NAME * 1.55, colW - 20);
+    ctx.font = font(true, TITLE); ctx.fillText(titles[i], cx[i], lineY + LINE_GAP + TITLE, colW - 10);
+    ctx.font = font(false, NAME); ctx.fillText(names[i], cx[i], lineY + LINE_GAP + TITLE + NAME * 1.55, colW - 10);
   }
   return c;
 }

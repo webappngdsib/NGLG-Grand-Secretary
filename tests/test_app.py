@@ -1601,6 +1601,7 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     app.page.click('.approval-app [data-use]')
     app.page.wait_for_selector('#protoBox .proto-preview img.proto-img')
     assert app.page.input_value('[name=protocol_image]').startswith('data:image/png;base64,')
+    app.page.fill('[name=reg_history]', '1η φορά ενεκρίθη υπό του Μεγάλου Διδασκάλου κατά τον μήνα Οκτώβριο του έτους 2024.')
     app.page.set_input_files('#regFile', str(reg))
     assert 'Κανονισμός ΟΜΗΡΟΣ.pdf' in app.page.inner_text('#protoBox .reg-name')
     app.click('✅ Έτοιμη: Αποθήκευση & απόδοση αρ. πρωτοκόλλου')
@@ -1608,6 +1609,7 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     l = app.page.evaluate("async () => (await import('./core/store.js')).db.get('letters', 1)")
     assert l['reg_name'] == 'Κανονισμός ΟΜΗΡΟΣ.pdf' and l['reg_file'].startswith('letters/kanonismos-1-') and l['protocol_image']
     # «Αποθήκευση»: η Στοά του σήματος φυλάσσεται, ο αριθμός πρωτοκόλλου μπαίνει παντού, τελικό PDF Κανονισμού
+    assert l['reg_history'].startswith('1η φορά ενεκρίθη') and 'Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού' in app.page.inner_text('.print-area .reg-history')
     assert l['approval_lodge'] == '59' and '{' not in l['subject'] and '20545' in l['subject'] and '20545' in l['body']
     assert l['reg_final_file'] == 'letters/kanonismos-1-final.pdf' and l['reg_final_of'] == l['reg_file'] and l['reg_final_name'] == '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf'
     assert app.page.locator('.print-area .proto-img').count() == 1
@@ -2169,13 +2171,27 @@ def test_letter_body_formatting_bar(app):
 
 
 def test_letter_dual_signatures_kanonismos(app):
-    # «Ο Μέγας Γραμματεύς … Ο Μέγας Διδάσκαλος» + ονόματα στο τέλος του κειμένου → δύο στήλες με τις ιδιόχειρες υπογραφές (διάφανο φόντο)
+    # Επιστολή Έγκρισης Εσωτ. Κανονισμού: το κείμενο για το τέλος του Κανονισμού + υπογραφές → «Εικόνα έγκρισης ΜΔ» στην ΤΕΛΕΥΤΑΙΑ σελίδα·
+    # το ΕΙΔΙΚΟ ΣΗΜΑ (ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ) στο κάτω μέρος ΚΑΘΕ σελίδας
     app.connect_local()
     app.go('/letters/new')
-    html = app.page.evaluate("""async () => { const m = await import('./modules/letters.js'), p = await import('./core/paper.js');
-      return p.letterPaper({ subject: 'x', body: m.KANONISMOS_BODY, page_mode: 'a4' }); }""")
-    assert html.count('class="dualsig-img') == 2 and 'signature_gs_natural.png' in html and 'signature_grand_master_natural.png' in html
-    # πάνω οι υπογραφές (σε χρυσή οριζόντια γραμμή), από κάτω τίτλος και όνομα
+    r = app.page.evaluate("""async () => { const m = await import('./modules/letters.js'), p = await import('./core/paper.js');
+      const stamp = (() => { const c = Object.assign(document.createElement('canvas'), { width: 100, height: 52 }); c.getContext('2d').fillRect(0, 0, 100, 52); return c.toDataURL('image/png'); })();
+      const x = { subject: 'x', body: m.KANONISMOS_BODY.repeat(1), page_mode: 'a4', protocol_seq: 20612, letter_date: '2026-12-04', protocol_image: stamp };
+      const html = p.letterPaper(x);
+      const host = document.createElement('div'); host.className = 'print-area'; host.innerHTML = html; document.body.appendChild(host);
+      const el = host.querySelector('.paper'); const n = await p.paginatePaper(el);
+      const sheets = [...el.querySelectorAll(':scope > .sheet')];
+      const res = { html, n, stamps: sheets.map((s) => s.querySelectorAll(':scope > .sheet-stamp img.proto-img').length), inlineStamp: el.querySelectorAll('.sheet-in .proto-stamp').length,
+        lastHasMd: !!sheets[sheets.length - 1].querySelector('.md-approval img[src^="data:image/png"]'), md: el.querySelectorAll('.md-approval').length,
+        bodyText: [...el.querySelectorAll('.sheet-in .body')].map((b) => b.textContent).join(' ') };
+      host.remove(); return res; }""")
+    assert r['html'].count('data-mdapproval=') == 1 and 'dualsig-img' not in r['html']
+    assert r['n'] >= 2 and r['stamps'] == [1] * r['n'] and r['inlineStamp'] == 0 and r['md'] == 1 and r['lastHasMd']
+    assert 'Ουδέν εκ των οριζομένων' not in r['bodyText'] and 'Φίλτατε Αδ. Γραμματέα' in r['bodyText'] and 'το κάτωθι κείμενο' in r['bodyText']
+    # χωρίς τον τίτλο «ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ…»: οι δύο υπογραφές ως HTML — πάνω σε χρυσή γραμμή, από κάτω τίτλος και όνομα
+    html = app.page.evaluate("""async () => (await import('./core/paper.js')).dualSignatures('Κείμενο.\\n\\nΟ Μέγας Γραμματεύς          Ο Μέγας Διδάσκαλος\\nΠΣεβ. Αδ. Δημήτριος Σκιαδόπουλος          Σεβτ. Αδ. Ιωάννης Μπενετάτος')""")
+    assert html.count('class="dualsig-img') == 2
     assert re.search(r'signature_gs_natural\.png" alt=""><div class="t">Ο Μέγας Γραμματεύς</div><div class="n">ΠΣεβ\. Αδ\. Δημήτριος Σκιαδόπουλος</div>', html)
     assert re.search(r'signature_grand_master_natural\.png" alt=""><div class="t">Ο Μέγας Διδάσκαλος</div><div class="n">Σεβτ\. Αδ\. Ιωάννης Μπενετάτος</div>', html)
     assert app.page.evaluate("async () => (await import('./core/paper.js')).dualSignatures('Απλό κείμενο')") == 'Απλό κείμενο'
@@ -2202,6 +2218,36 @@ def test_kanonismos_email_approval_text_as_image(app):
     assert r['html'].count('src="cid:nglg-approval-text"') == 1 and 'Φίλτατε Αδ. Γραμματέα' in r['html'] and 'Με αφοσίωση' in r['html']
     assert 'Content-ID: <nglg-approval-text>' in r['mime'] and 'Content-ID: <nglg-emblem>' in r['mime'] and r['mime'].count('multipart/related') == 1
     assert r['blue'] > 5000 and r['none'] is None and not r['plain']
+
+
+def test_kanonismos_recipients_province_lodge_and_gm_cc(app):
+    # Έγκριση Εσωτ. Κανονισμού: Προς ΜΟΝΟ η Επαρχιακή Μ. Γραμματεία της Στοάς + Γραμματεία της Στοάς· Κοιν. ΜΔ, ΑνΜΔ, ΒθΜΔ
+    app.connect_local()
+    app.go('/letters/new')
+    r = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const L = await import('./modules/letters.js');
+      await db.save('x', (tx) => {
+        const l = tx.all('lodges').find((x) => String(x.number) === '59'); tx.update('lodges', l.id, { secretary_email: 'grammateas59@example.com' });
+        [['Μέγας Διδάσκαλος', 'md'], ['Αναπληρωτής Μέγας Διδάσκαλος', 'anmd'], ['Βοηθός Μέγας Διδάσκαλος', 'bthmd'], ['Μέγας Γραμματεύς', 'mg']].forEach(([t, k], i) => {
+          const [fn, sn] = [['Αλέξανδρος', 'Δοκιμαστής'], ['Βασίλειος', 'Παραδειγματικός'], ['Γεώργιος', 'Υποθετικός'], ['Δημοσθένης', 'Πλασματικός']][i];
+          const m = tx.insert('member_registry', { first_name: fn, surname: sn, email: k + '@example.com' });
+          tx.insert('epeteirida', { aa: i + 1, title: t, full_name: sn + ' ' + fn, member_id: m.id, active: 1 }); });
+      });
+      return L.kanonismosRecipients('59'); }""")
+    assert r['to'] == 'athens.secretary@nglgreece.gr, grammateas59@example.com' and r['missing'] == []
+    assert r['cc'] == 'md@example.com, anmd@example.com, bthmd@example.com'
+    assert 'ΕπΜΣτ. Αθηνών' in r['toName'] and '«ΟΜΗΡΟΣ» υπ’ αριθ. 59' in r['toName'] and r['ccName'].split('\n') == ['Μέγας Διδάσκαλος', 'Αναπληρωτής Μέγας Διδάσκαλος', 'Βοηθός Μέγας Διδάσκαλος']
+    # στη φόρμα: η επιλογή Στοάς στο ΕΙΔΙΚΟ ΣΗΜΑ γεμίζει Προς / Email / Κοιν. / Email Κοιν.
+    tid = app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      return db.save('t', (tx) => tx.insert('letter_templates', { name: 'Έγκριση Εσωτερικού Κανονισμού', active: 1, subject: 'Έγκριση {Αριθμός Πρωτοκόλλου}', body: 'Κείμενο.' }).id); }""")
+    app.go('/letters/new')
+    app.page.select_option('#tplSel', str(tid))
+    app.page.wait_for_selector('.approval-app canvas')
+    app.page.select_option('.approval-app [data-k=lodge]', '59')
+    app.page.click('.approval-app [data-use]')
+    app.page.wait_for_selector('.approval-app', state='detached')
+    assert app.page.input_value('[name=recipient_email]') == 'athens.secretary@nglgreece.gr, grammateas59@example.com'
+    assert app.page.input_value('[name=cc_email]') == 'md@example.com, anmd@example.com, bthmd@example.com'
+    assert app.page.input_value('[name=rcpt_lodge]') == '59' and 'Αναπληρωτής Μέγας Διδάσκαλος' in app.page.input_value('[name=cc_name]')
 
 
 def test_letter_word_link_preview_pdf_and_plain(app):

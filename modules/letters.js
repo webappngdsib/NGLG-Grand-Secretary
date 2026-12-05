@@ -6,7 +6,7 @@ import { module, onSubmit, go, flash, toast, bind, confirmDo, table, notice, act
 import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
-import { letterPaper, printPaper, signerProfile, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
+import { regHistoryText, letterPaper, printPaper, signerProfile, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
 import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS } from '../core/mail.js';
@@ -20,6 +20,10 @@ import { openLodgeNumbers } from './lodge-numbers.js';
 const lodgeNosTitle = (h1) => `<div class="ln-titlebar">${h1}<button type="button" class="btn small ln-btn noprint" id="lodgeNosBtn" title="Ενεργές Στοές με τον αριθμό τους — για σωστή γραφή στην επιστολή">ℹ ΣΤΟΕΣ ΑΡ</button></div>`;
 const bindLodgeNos = (el) => el.querySelector('#lodgeNosBtn').addEventListener('click', (e) => { e.preventDefault(); openLodgeNumbers(); });
 import { provinceLetter } from './visits.js';
+import { activeOfficers } from './grand-stewards.js';
+import { lodgeOfficer, provinceOfLodge, provinceOfficer } from '../core/officers.js';
+import { person } from '../core/people.js';
+import { primaryEmailOf } from '../core/pickers.js';
 import { PLACEHOLDERS, hasPlaceholders, fillPlaceholders, fillContext, lodgeRecipients, missingPlaceholders, GM_VISIT, REP_VISIT, repRecipients, dayWithArticle, dateWords } from './letter-fill.js';
 
 const TEMPLATE_SEED = [['Ελεύθερη επιστολή', ''], ['Επίσκεψη ΜΔ', 'Αγαπητοί Αδελφοί,\n\n[Κορμός επιστολής επίσκεψης Μεγάλου Διδασκάλου]'], ['Επίσκεψη ΜΔ με εκπρόσωπο', 'Αγαπητοί Αδελφοί,\n\n[Κορμός επιστολής επίσκεψης με εκπρόσωπο]'],
@@ -75,7 +79,7 @@ export async function letterDocxBlob(x) {
   const S = (k) => db.setting(k) || '', p = signerProfile(x.signer);
   const blocks = letterBlocks({ org: S('organization_name'), founded: S('founded_year'), gmTitle: S('grand_master_title'), gmName: S('grand_master_name'),
     number: x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || ''), date: fmtDate(x.letter_date || today()), place: 'Εν Αθήναις', to: x.recipient_name, cc: x.cc_name || '', subject: letterFields(x.subject, x),
-    paragraphs: [{ text: letterFields(x.body, x) }], closing: x.closing || S('closing'), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x) });
+    paragraphs: [{ text: letterFields(x.body, x) }, ...(regHistoryText(x) ? [{ text: regHistoryText(x) }] : [])], closing: x.closing || S('closing'), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x) });
   return makeDocx(blocks, { title: letterFields(x.subject, x), author: p.name });
 }
 export async function letterDocx(x) { download(fileName(x) + '.docx', await letterDocxBlob(x)); }
@@ -124,6 +128,8 @@ function protoImageBox(x) {
   return `<div class="full card proto-card" id="protoBox"${x.protocol_image || x.reg_file || asksProtoImage(t) ? '' : ' hidden'}><b>🖼 ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ</b> <small class="muted">— φορτώστε την εικόνα του εγκεκριμένου πρωτοκόλλου (σφραγίδα)· μπαίνει κάτω από τη σφραγίδα της ΕΜΣτΕ, στο κέντρο, ~400×200, χωρίς να καλύπτει κείμενο.</small>
 <input type="hidden" name="protocol_image" value="${esc(x.protocol_image || '')}"><input type="hidden" name="approval_lodge" value="${esc(x.approval_lodge || '')}"><div class="proto-preview">${protoPreview(x.protocol_image)}</div>
 <div class="toolbar"><button type="button" class="btn primary" data-act="approvalStamp">🏛 ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ</button><label class="btn">📤 Φόρτωση εικόνας<input type="file" id="protoImgFile" accept="image/*" hidden></label><button type="button" class="btn danger" data-act="protoImgDel">Αφαίρεση</button></div>
+<div class="reg-pdf"><label><b>📜 Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού</b> <small class="muted">— προηγούμενες εγκρίσεις/αλλαγές· μπαίνει στην επιστολή (εξώφυλλο του εγκεκριμένου Κανονισμού) και στο email. Κενό = δεν εμφανίζεται.</small></label>
+<textarea name="reg_history" rows="3" style="min-height:0" placeholder="π.χ. 1η φορά ενεκρίθη υπό του Μεγάλου Διδασκάλου κατά τον μήνα Οκτώβριο του έτους 2024.">${esc(x.reg_history || '')}</textarea></div>
 <div class="reg-pdf"><b>📎 Εγκεκριμένος Εσωτερικός Κανονισμός (PDF)</b> <small class="muted">— δεύτερο PDF της επιστολής· επισυνάπτεται στο email όταν το επιλέξετε και φαίνεται στο Αρχείο Επιστολών μαζί με την επιστολή.</small>
 <div class="reg-name">${regLabel(x)}</div><input type="hidden" name="reg_remove" value="">
 <div class="toolbar"><label class="btn">📤 Επιλογή PDF Κανονισμού<input type="file" id="regFile" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn danger" data-act="regDel">Αφαίρεση PDF</button></div></div></div>`;
@@ -173,6 +179,29 @@ export async function regPdf(x, { original = false } = {}) {
   if (!bytes) throw new Error('Δεν βρέθηκε το PDF του Εσωτερικού Κανονισμού.');
   return { blob: new Blob([bytes], { type: 'application/pdf' }), name: x.reg_name || 'Εσωτερικός Κανονισμός.pdf' };
 }
+// Παραλήπτες της Έγκρισης Εσωτερικού Κανονισμού: ΜΟΝΟ η αρμόδια Επαρχιακή Μεγάλη Γραμματεία της Στοάς και η Γραμματεία της Στοάς
+// (όχι οι άλλες Επαρχίες)· Κοιν.: Μέγας Διδάσκαλος, Αναπληρωτής Μ.Δ., Βοηθός Μ.Δ. (εν ενεργεία, Επετηρίδα → κύριο email Μητρώου)
+export const KAN_CC_OFFICES = [['Μέγας Διδάσκαλος', 'ΜΔ'], ['Αναπληρωτής Μέγας Διδάσκαλος', 'ΑνΜΔ'], ['Βοηθός Μέγας Διδάσκαλος', 'ΒθΜΔ']];
+export function kanonismosRecipients(no) {
+  const l = lodgeByNumber(String(no || '').trim());
+  if (!l) return null;
+  const T = (v) => String(v ?? '').trim(), p = provinceOfLodge(l), missing = [];
+  const prov = p ? T(p.email) || T(provinceOfficer(p, 'gs')?.email) : '';
+  if (!prov) missing.push(`Επαρχιακή Μ. Γραμματεία${p ? ' ' + T(p.short) : ''}`);
+  const so = lodgeOfficer(l, 'secretary'), sec = T(so && so.email) || T(l.email);
+  if (!sec) missing.push(`Γραμματέας Στοάς ${l.number}`);
+  const offs = activeOfficers(), cc = [], ccNames = [];
+  for (const [office, abbr] of KAN_CC_OFFICES) {
+    const o = offs.find((x) => T(x.title).replace(/\s*\(.*\)\s*$/, '') === office), pp = o && o.member_id ? person(o.member_id) : null;
+    const em = (pp && (primaryEmailOf(pp.member) || pp.email)) || (abbr === 'ΜΔ' ? splitEmails(db.setting('gm_email'))[0] || '' : '');
+    if (em) cc.push(em); else missing.push(abbr);
+    ccNames.push(office);
+  }
+  const uniq = (a) => [...new Map(a.filter(Boolean).map((e) => [e.toLowerCase(), e])).values()].join(', ');
+  return { to: uniq([prov, ...splitEmails(sec)]), cc: uniq(cc), missing,
+    toName: `${p ? `την Επαρχιακή Μεγάλη Γραμματεία της ${T(p.short)} και ` : ''}τον Γραμματέα της Στοάς «${T(l.name)}» υπ’ αριθ. ${l.number}`,
+    ccName: ccNames.join('\n') };
+}
 // «Αποθήκευση» επιστολής Έγκρισης Εσωτερικού Κανονισμού (με αριθμό πρωτοκόλλου):
 //   1. ο αριθμός πρωτοκόλλου, η ημερομηνία και η Στοά γράφονται μόνιμα στο θέμα και στο κείμενο (αντί για {πεδία})
 //   2. το ΕΙΔΙΚΟ ΣΗΜΑ ξαναφτιάχνεται με τον τελικό αριθμό πρωτοκόλλου (η Στοά: όπως επιλέχθηκε στο σήμα)
@@ -187,6 +216,9 @@ export async function finalizeKanonismos(id, { lodgeNo = '', onStep = null } = {
   const fill = (s) => fillPlaceholders(letterFields(s, r), c);
   const patch = {};
   if (no && no !== String(r.approval_lodge || '')) patch.approval_lodge = no;
+  // παραλήπτες της Στοάς του σήματος (μία φορά ανά Στοά· οι χειροκίνητες αλλαγές μετά μένουν)
+  let missing = [];
+  if (no && String(r.rcpt_lodge || '') !== no) { const k = kanonismosRecipients(no); if (k) { missing = k.missing; Object.assign(patch, { recipient_name: k.toName, recipient_email: k.to, cc_name: k.ccName, cc_email: k.cc, rcpt_lodge: no }); } }
   for (const k of ['subject', 'body']) { const v = fill(r[k]); if (v !== r[k]) patch[k] = v; }
   if (al && (r.protocol_image || isKanonismos(t))) { const img = await approvalDataUrl({ protocol: String(r.protocol_seq), date: r.letter_date, lodge: al }); if (img && img !== r.protocol_image) patch.protocol_image = img; }
   const x = { ...r, ...patch };
@@ -202,7 +234,7 @@ export async function finalizeKanonismos(id, { lodgeNo = '', onStep = null } = {
   } catch (e) { err = e; final = null; } // ο αριθμός πρωτοκόλλου γράφεται παντού ακόμη κι αν το PDF δεν γίνει
   if (Object.keys(patch).length || final) await saveFinal();
   if (err) throw err;
-  return { pages, patch };
+  return { pages, patch, missing };
   async function saveFinal() {
   return db.save(`Επιστολή ${x.protocol_no || id}: Εσωτ. Κανονισμός με αρ. πρωτ. παντού${final ? ' + τελικό PDF' : ''}`, (tx) => {
     if (Object.keys(patch).length) tx.update('letters', id, patch);
@@ -266,7 +298,8 @@ ${fillPanel(x, query)}
 <input type="hidden" name="recipient_member_id" value="${esc(x.recipient_member_id || '')}"><input type="hidden" name="visit_id" value="${esc(x.visit_id || '')}"><input type="hidden" name="closing" value="${esc(x.closing || '')}"><input type="hidden" name="category" value="${esc(category(x))}">
 <div><label>Παραλήπτης («Προς»)</label><input name="recipient_name" value="${esc(x.recipient_name || '')}"></div>
 <div><label>Email παραλήπτη</label><input name="recipient_email" value="${esc(x.recipient_email || '')}" inputmode="email" placeholder="πολλά με κόμμα"><input id="emailPick" class="subpick" placeholder="+ Προσθήκη email από επαφή ή ομάδα…" autocomplete="off"></div>
-<div class="full"><label>Κοιν. (στο έντυπο, κάτω από το «Προς»)</label><input id="ccPick" class="subpick" placeholder="🔎 Κοιν.: επαφή ή ομάδα (μπαίνει στο έντυπο και το email της στους παραλήπτες)…" autocomplete="off"><textarea name="cc_name" rows="2" style="min-height:0">${esc(x.cc_name || '')}</textarea></div>
+<div class="full"><label>Κοιν. (στο έντυπο, κάτω από το «Προς»)</label><input id="ccPick" class="subpick" placeholder="🔎 Κοιν.: επαφή ή ομάδα (μπαίνει στο έντυπο και το email της στους παραλήπτες)…" autocomplete="off"><textarea name="cc_name" rows="2" style="min-height:0">${esc(x.cc_name || '')}</textarea>
+<label style="margin-top:6px">Email Κοιν. (Cc)</label><input name="cc_email" value="${esc(x.cc_email || '')}" inputmode="email" placeholder="email με κόμμα — στην Κοιν. του email"><input type="hidden" name="rcpt_lodge" value="${esc(x.rcpt_lodge || '')}"></div>
 <div class="full"><label>Κρυφή Κοιν. (BCC)</label><input name="bcc_email" value="${esc(letterBcc(x))}" inputmode="email" placeholder="email με κόμμα"><small class="muted">Μόνο στην αποστολή email (Bcc)· δεν εμφανίζεται στο έντυπο / PDF. Προεπιλογή σε κάθε νέα επιστολή: Ρυθμίσεις → Κοινοποίηση επιστολών → «Κρυφή κοινοποίηση (Bcc)».</small></div>
 <div class="full"><label>Θέμα</label><input name="subject" value="${esc(x.subject || '')}" required></div>
 <div class="full"><label>Κείμενο</label><textarea name="body" required>${esc(x.body || '')}</textarea><div class="toolbar noprint" style="margin-top:4px"><button type="button" class="btn small" data-act="linkword" title="Επιλέξτε μια λέξη στο Κείμενο και πατήστε">🔗 Link σε λέξη</button></div><small class="muted">Επιλέξτε μια λέξη (π.χ. ΔΗΛΩΣΗ) και πατήστε «🔗 Link σε λέξη»: γράφεται [ΔΗΛΩΣΗ](https://…) και στο PDF/στην επιστολή η λέξη γίνεται σύνδεσμος που ανοίγει με κλικ. Και οι σύνδεσμοι (https://… ή www.…) μένουν ενεργοί στο τελικό έγγραφο.</small></div>
@@ -330,6 +363,10 @@ function mountLetterForm(el, x, isNew) {
       + (miss.length ? ` — <span class="warn">λείπουν: ${miss.map((k) => '{' + esc(k) + '}').join(', ')}</span>` : '')
       + (tpl.key === GM_VISIT.key && c.lodge && !lodgeRecipients(c).lodgeMail ? ' — <span class="warn">η Στοά δεν έχει email (Συμβολικές Στοές)</span>' : '') : 'Επιλέξτε Επίσκεψη ή Στοά και ημερομηνία.';
   };
+  // Έγκριση Εσωτ. Κανονισμού: παραλήπτες από τη Στοά του σήματος (Προς: Επαρχιακή Μ. Γραμματεία + Γραμματεία Στοάς · Κοιν.: ΜΔ, ΑνΜΔ, ΒθΜΔ)
+  const setKanRcpt = (n) => { const r = kanonismosRecipients(n); if (!r) return;
+    f.recipient_name.value = r.toName; f.recipient_email.value = r.to; f.cc_name.value = r.ccName; f.cc_email.value = r.cc; f.recipient_member_id.value = ''; f.rcpt_lodge.value = String(n);
+    if (r.missing.length) toast(`Λείπει email: ${r.missing.join(', ')} — συμπληρώστε το χειροκίνητα.`, 'error'); };
   const pbox = el.querySelector('#protoBox'), setProto = (v) => { f.protocol_image.value = v; pbox.querySelector('.proto-preview').innerHTML = protoPreview(v); };
   el.querySelector('#protoImgFile').addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -365,7 +402,7 @@ function mountLetterForm(el, x, isNew) {
       if (document.querySelector('.approval-app')) return; // ήδη ανοιχτό (π.χ. αυτόματο άνοιγμα με την επιλογή του προτύπου)
       const { openApprovalStamp } = await import('./approval-stamp.js');
       const no = String(fl.value).split('·')[0].trim() || (/(?:αριθ|αρ)\S*\s*(\d+)\s*$/i.exec(f.recipient_name.value) || [])[1] || '';
-      const v = await openApprovalStamp({ protocol: String(x.protocol_seq || suggestedProtocol()), date: f.letter_date.value || x.letter_date || today(), lodge: f.approval_lodge.value || no, onDate: (d) => { f.letter_date.value = d; }, onLodge: (n) => { f.approval_lodge.value = n; } });
+      const v = await openApprovalStamp({ protocol: String(x.protocol_seq || suggestedProtocol()), date: f.letter_date.value || x.letter_date || today(), lodge: f.approval_lodge.value || no, onDate: (d) => { f.letter_date.value = d; }, onLodge: (n) => { f.approval_lodge.value = n; setKanRcpt(n); } });
       if (v) { setProto(v); toast('Το ειδικό σήμα μπήκε ως ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ.'); }
     }, ready() { f.status.value = 'ready'; f.requestSubmit(); }, form: () => openInDigitalForm(cur()), word: () => letterDocx(cur()), preview() {
     const d = Object.fromEntries(new FormData(f));
@@ -379,9 +416,10 @@ function mountLetterForm(el, x, isNew) {
   onSubmit(f, async (d) => {
     const emails = splitEmails(d.recipient_email), bad = emails.filter((e) => !EMAIL_RE.test(e));
     const bccs = splitEmails(d.bcc_email), badB = bccs.filter((e) => !EMAIL_RE.test(e));
-    if (bad.length || badB.length) throw new Error('Μη έγκυρο email: ' + [...bad, ...badB].join(', '));
+    const badC = splitEmails(d.cc_email).filter((e) => !EMAIL_RE.test(e));
+    if (bad.length || badB.length || badC.length) throw new Error('Μη έγκυρο email: ' + [...bad, ...badB, ...badC].join(', '));
     const row = { bcc_email: bccs.join(', '), subject: d.subject.trim(), body: d.body.trim(), template_id: d.template_id ? Number(d.template_id) : null, recipient_name: d.recipient_name.trim(),
-      recipient_email: emails.join(', '), recipient_member_id: d.recipient_member_id ? Number(d.recipient_member_id) : null, visit_id: Number(d.visit_id) || x.visit_id || null, cc_name: String(d.cc_name || '').trim(), closing: String(d.closing || '').trim(), category: LETTER_CATEGORIES[d.category] ? d.category : 'ΕΠΙΣΤΟΛΗ', status: d.status, signer: d.signer, protocol_image: String(d.protocol_image || ''), approval_lodge: String(d.approval_lodge || '').trim(), page_mode: pageMode(d) };
+      recipient_email: emails.join(', '), recipient_member_id: d.recipient_member_id ? Number(d.recipient_member_id) : null, visit_id: Number(d.visit_id) || x.visit_id || null, cc_name: String(d.cc_name || '').trim(), closing: String(d.closing || '').trim(), category: LETTER_CATEGORIES[d.category] ? d.category : 'ΕΠΙΣΤΟΛΗ', status: d.status, signer: d.signer, protocol_image: String(d.protocol_image || ''), approval_lodge: String(d.approval_lodge || '').trim(), cc_email: splitEmails(d.cc_email).join(', '), reg_history: String(d.reg_history || '').trim(), rcpt_lodge: String(d.rcpt_lodge || '').trim(), page_mode: pageMode(d) };
     // Ημερομηνία: επεξεργάσιμη· αν αλλάξει από τον χρήστη μένει και όταν δοθεί αριθμός πρωτοκόλλου
     const ld = /^\d{4}-\d{2}-\d{2}$/.test(String(d.letter_date || '')) ? d.letter_date : (x.letter_date || today());
     row.letter_date = ld;
@@ -401,6 +439,7 @@ function mountLetterForm(el, x, isNew) {
     try { fin = await finalizeKanonismos(id, { lodgeNo: String(fl.value).split('·')[0].trim(), onStep: (t) => toast(t) }); }
     catch (e) { toast(`Το τελικό PDF του Κανονισμού δεν δημιουργήθηκε: ${e.message || e}`, 'error'); }
     flash((d.status === 'ready' ? 'Η επιστολή είναι έτοιμη και πήρε αριθμό πρωτοκόλλου.' : isNew ? 'Η επιστολή αποθηκεύτηκε ως πρόχειρη (χωρίς αριθμό πρωτοκόλλου).' : 'Αποθηκεύτηκε.')
+      + (fin && fin.missing && fin.missing.length ? ` ⚠ Λείπει email: ${fin.missing.join(', ')} — συμπληρώστε το στον κατάλογο (Συμβολικές Στοές / Επαρχίες / Επετηρίδα) ή στην επιστολή.` : '')
       + (fin && fin.pages ? ` Το PDF του Εσωτερικού Κανονισμού ετοιμάστηκε: εξώφυλλο η επιστολή έγκρισης και το ειδικό σήμα σε κάθε σελίδα (${fin.pages} σελίδες).` : fin && fin.pending ? ' Το τελικό PDF του Κανονισμού θα γίνει όταν η επιστολή πάρει αριθμό πρωτοκόλλου («Έτοιμη»).' : ''));
     go(`/letters/${id}`);
   });
@@ -409,7 +448,7 @@ function mountLetterForm(el, x, isNew) {
 // Αποστολή: λογαριασμός και Bcc — οι Επιστολές Επισκέψεων από τα γενικά εξερχόμενα (info@) με το Bcc των Επισκέψεων
 // Κείμενο του email: το κείμενο της επιστολής, ο χαιρετισμός (αποφώνηση) και η υπογραφή, όπως στο έντυπο
 const mailBody = (x) => { const p = signerProfile(x.signer);
-  return [letterFields(x.body, x), x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
+  return [letterFields(x.body, x), regHistoryText(x), x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
 const MAIL_KINDS = { official: 1, general: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;
@@ -545,7 +584,7 @@ function viewLetter({ params }) {
   return {
     title: letterFields(x.subject, x),
     html: `<section class="card send-panel noprint"><h3>Αποστολή & Αποθήκευση</h3>${senderBanner(mailKind(x))}
-<div class="toolbar"><button class="btn primary" data-act="${ext ? 'extdl' : 'pdf'}">⬇ PDF${ext ? ' (πρωτότυπο)' : ' / Εκτύπωση'}</button>${mailButtons(withLetterCc({ to: x.recipient_email, bcc: mailBcc(x, x.recipient_email), subject: letterFields(x.subject, x), body: mailBody(x), kind: mailKind(x) }), '✉ Αποστολή με Email')}
+<div class="toolbar"><button class="btn primary" data-act="${ext ? 'extdl' : 'pdf'}">⬇ PDF${ext ? ' (πρωτότυπο)' : ' / Εκτύπωση'}</button>${mailButtons(withLetterCc({ to: x.recipient_email, cc: x.cc_email || '', bcc: mailBcc(x, x.recipient_email, x.cc_email || ''), subject: letterFields(x.subject, x), body: mailBody(x), kind: mailKind(x) }), '✉ Αποστολή με Email')}
 ${x.reg_file ? `<button class="btn" data-act="regpdf">📎 Εσωτ. Κανονισμός (PDF${regFinal(x) ? ' με εξώφυλλο & σήμα' : ''})</button>${regFinal(x) ? '<button class="btn" data-act="regorig">📄 Αρχικό PDF Κανονισμού</button>' : ''}` : ''}${ext ? '' : `<button class="btn" data-act="word">⬇ Word (επεξεργασία)</button><button class="btn" data-act="form">🖋 Ψηφιακό Έντυπο</button>`}
 <button class="btn" data-act="wapdf">🟢 WhatsApp / Business με PDF</button><a class="btn" target="_blank" rel="noopener" href="${wa}">WhatsApp μήνυμα</a>${x.status === 'ready' ? '' : '<button class="btn primary" data-act="ready">✅ Έτοιμη: απόδοση αρ. πρωτοκόλλου</button>'}</div>
 ${ext ? '' : pageModeBox(x, 'pm-view')}

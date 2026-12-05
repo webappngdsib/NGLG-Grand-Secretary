@@ -3,6 +3,7 @@
 import { db } from './store.js';
 import { esc, fmtDate, linkify } from './util.js';
 import { richHtml } from './rich.js';
+import { approvalBlock, approvalImage } from './approval-mail.js';
 
 // Ενιαία αποφώνηση και υπογραφή του Μεγάλου Γραμματέα (παντού)
 export const GS_CLOSING = 'Με αφοσίωση και εκτίμηση,', GS_NAME = 'Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος Πρ.Α΄ΜΕπ., ΤΜΔ', GS_TITLE = 'Μέγας Γραμματεύς';
@@ -93,34 +94,48 @@ export function dualSignatures(html) {
   return String(html).replace(DUAL_SIG_RE, (_, gs, gm) => `<div class="dualsig"><div class="dualsig-sigs">${col(IMG.gsNatural, 'gs', 'Ο Μέγας Γραμματεύς', gs)}${col(IMG.gmNatural, 'gm', 'Ο Μέγας Διδάσκαλος', gm)}</div></div>`);
 }
 
+// Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού (πεδίο reg_history της επιστολής): μετά το κείμενο, πριν από την αποφώνηση
+export const REG_HISTORY_TITLE = 'Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού';
+export const regHistoryText = (x) => (x && String(x.reg_history || '').trim() ? `[b]${REG_HISTORY_TITLE}:[/b]\n${String(x.reg_history).trim()}` : '');
+const regHistoryHtml = (x) => (x && String(x.reg_history || '').trim() ? `<div class="reg-history"><div class="rh-t">${REG_HISTORY_TITLE}</div><div class="rh-b">${richHtml(String(x.reg_history).trim())}</div></div>` : '');
+
 export function letterPaper(x) {
   const paged = pageMode(x) === 'a4';
+  const full = letterFields(x.body, x), ab = approvalBlock(full);
+  const bodyText = ab ? `${ab.before.replace(/\s+$/, '')}${ab.after.replace(/^\n/, '\n')}` : full;
   const inner = `${letterhead()}
 <div class="meta"><div>Αρ. Πρωτ.: <b class="official-number">${esc(x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || 'θα δοθεί όταν οριστεί «Έτοιμη»'))}</b></div><div>Ημερομηνία: <b class="official-number">${esc(fmtDate(x.letter_date))}</b></div></div>
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
-<div class="body">${dualSignatures(richHtml(letterFields(x.body, x)))}</div>`;
+<div class="body">${dualSignatures(richHtml(bodyText))}</div>${regHistoryHtml(x)}`;
   const close = `<p style="margin-top:10mm">${esc(x.closing || db.setting('closing'))}</p>${signatureBlock(x.signer, protocolImage(x))}`;
-  if (!paged) return `<article class="paper">${inner}${close}</article>`;
+  // «Εικόνα έγκρισης ΜΔ»: το κείμενο για το τέλος του Κανονισμού με τις δύο υπογραφές και τη σφραγίδα → εικόνα στην ΤΕΛΕΥΤΑΙΑ σελίδα
+  const md = ab ? `<div class="md-approval"><img class="md-approval-img" data-mdapproval="${esc(ab.block)}" alt="Εικόνα έγκρισης ΜΔ"></div>` : '';
+  if (!paged) return `<article class="paper">${inner}${close}${md}</article>`;
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
   // Αποφώνηση + υπογραφή + σφραγίδα μένουν πάντα μαζί στην ίδια σελίδα.
   const proto = x.protocol_seq ? String(x.protocol_seq) : '';
-  return `<article class="paper paged" data-proto="${esc(proto)}"><template class="paged-src">${inner}<div class="keep">${close}</div></template></article>`;
+  return `<article class="paper paged" data-proto="${esc(proto)}"><template class="paged-src">${inner}<div class="keep">${close}</div>${md}</template></article>`;
 }
 
 // ── Σελιδοποίηση Α4 ─────────────────────────────────────────────────────────────────────────────────────
 // Το περιεχόμενο ρέει σε φύλλα .sheet (210×297mm, μικρά περιθώρια). Μπλοκ που δεν χωρούν περνούν στην επόμενη σελίδα·
 // παράγραφοι κόβονται ανάμεσα σε λέξεις. Ατόφια (δεν κόβονται): κεφαλίδα, στοιχεία πρωτοκόλλου, εικόνες, υπογραφή.
-const ATOMIC = '.head,.meta,.keep,.sigrow,.dualsig,.proto-stamp,img,br,hr,table,tr,svg,canvas';
+const ATOMIC = '.head,.meta,.keep,.sigrow,.dualsig,.md-approval,.proto-stamp,img,br,hr,table,tr,svg,canvas';
 function flowSheets(p) {
   const src = p.querySelector(':scope > template.paged-src');
   if (!src) return 0;
   p.querySelectorAll(':scope > .sheet').forEach((s) => s.remove());
   let box, path = [];
   const shells = [];
+  // ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ (π.χ. ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ): στο κάτω μέρος ΚΑΘΕ σελίδας (όχι μία φορά κάτω από την υπογραφή)
+  const content = src.content.cloneNode(true), ps = content.querySelector('.proto-stamp'), stamp = ps && ps.querySelector('img') ? ps.querySelector('img').getAttribute('src') : '';
+  if (stamp) ps.remove();
   const newSheet = () => {
-    const sh = document.createElement('div'); sh.className = 'sheet';
+    const sh = document.createElement('div'); sh.className = 'sheet' + (stamp ? ' has-stamp' : '');
     box = document.createElement('div'); box.className = 'sheet-in';
-    sh.appendChild(box); p.appendChild(sh);
+    sh.appendChild(box);
+    if (stamp) { const d = document.createElement('div'); d.className = 'sheet-stamp'; const im = document.createElement('img'); im.className = 'proto-img'; im.alt = ''; im.src = stamp; d.appendChild(im); sh.appendChild(d); }
+    p.appendChild(sh);
   };
   const cur = () => (path.length ? path[path.length - 1] : box);
   const over = () => box.scrollHeight > box.clientHeight + 1;
@@ -157,7 +172,7 @@ function flowSheets(p) {
     cur().appendChild(n); // ατόφιο μπλοκ στην αρχή σελίδας (αν είναι μεγαλύτερο από σελίδα, κόβεται στο κάτω άκρο)
   };
   newSheet();
-  for (const n of [...src.content.cloneNode(true).childNodes]) place(n);
+  for (const n of [...content.childNodes]) place(n);
   for (const s of shells) if (s.isConnected && !s.textContent.trim() && !s.querySelector('img,br')) s.remove(); // άδεια υπολείμματα
   const sheets = [...p.querySelectorAll(':scope > .sheet')];
   const proto = p.dataset.proto;
@@ -199,6 +214,12 @@ export async function resolveFileImages(root = document) {
   await Promise.all([...root.querySelectorAll('img[data-dfile]:not([src])')].map(async (img) => {
     const u = await dfileUrl(img.dataset.dfile);
     if (u) { img.src = u; await img.decode().catch(() => {}); }
+  }));
+  // «Εικόνα έγκρισης ΜΔ» (σχεδιάζεται στον browser· ίδια με εκείνη του email) — και μέσα στα <template> της σελιδοποίησης
+  const tpls = [...root.querySelectorAll('template.paged-src')].map((t) => t.content);
+  await Promise.all([root, ...tpls].flatMap((r) => [...r.querySelectorAll('img[data-mdapproval]:not([src])')]).map(async (img) => {
+    const a = await approvalImage(img.dataset.mdapproval).catch(() => null);
+    if (a) { img.src = a.dataUrl; await img.decode().catch(() => {}); }
   }));
 }
 // Στρώσεις σελίδας από τη «Σχεδίαση σελίδας» ενός προτύπου: φόντο και κεφαλίδα σε θέση/διαστάσεις mm πάνω στο Α4.

@@ -756,6 +756,10 @@ a[data-mail]{overflow-wrap:anywhere;word-break:break-word}
 .paper.paged>template{display:none}
 .paper.paged>.sheet{position:relative;width:210mm;height:297mm;padding:10mm 12mm 13mm;margin:18px auto;background:#fff;box-shadow:0 8px 30px #0002;overflow:hidden}
 .paper.paged .sheet-in{height:100%;overflow:hidden}
+.paper.paged>.sheet.has-stamp .sheet-in{height:calc(100% - 38mm)}
+.paper.paged .sheet-stamp{position:absolute;left:0;right:0;bottom:9mm;display:flex;justify-content:center}.paper.paged .sheet-stamp .proto-img{width:76mm;height:39.6mm}
+.reg-history{margin-top:5mm;padding:3mm 4mm;border-left:2px solid #b18a43;background:#fbf8f1;font-size:11pt;line-height:1.45;white-space:pre-wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}.reg-history .rh-t{font-weight:700;color:#1f355d;white-space:normal;margin-bottom:1mm}
+.md-approval{display:flex;justify-content:center;margin-top:6mm;break-inside:avoid;page-break-inside:avoid}.md-approval-img{width:160mm;max-width:100%;height:auto;display:block}
 .paper.paged .sheet-no{position:absolute;left:0;right:0;bottom:5mm;text-align:center;font-size:8.5pt;color:#6b7790}
 .paper.paged .cont{margin-top:0!important}
 .paper.paged .meta{flex-direction:row!important;gap:0}.paper.paged .sigrow{flex-wrap:nowrap!important;gap:14mm!important}

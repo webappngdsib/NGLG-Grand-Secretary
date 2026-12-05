@@ -99,22 +99,36 @@ export const REG_HISTORY_TITLE = 'Σύντομο ιστορικό εγκρίσε
 export const regHistoryText = (x) => (x && String(x.reg_history || '').trim() ? `[b]${REG_HISTORY_TITLE}:[/b]\n${String(x.reg_history).trim()}` : '');
 const regHistoryHtml = (x) => (x && String(x.reg_history || '').trim() ? `<div class="reg-history"><div class="rh-t">${REG_HISTORY_TITLE}</div><div class="rh-b">${richHtml(String(x.reg_history).trim())}</div></div>` : '');
 
+// Επιστολή Έγκρισης Εσωτ. Κανονισμού (το κείμενο έχει το κομμάτι «ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ … / υπογραφές»), με νοηματική σειρά:
+//   1. «Φίλτατε … ενεκρίθη …» και «Σας υπενθυμίζεται … το εγκεκριμένο αντίγραφο.»
+//   2. το ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ (η ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ — «…όπως το ειδικό σήμα που αναγράφεται παρακάτω»)
+//   3. Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού (αν υπάρχει)
+//   4. «Στον εγκεκριμένο εσωτερικό κανονισμό δέον όπως … το κάτωθι κείμενο:» και από κάτω η μεγάλη «Εικόνα έγκρισης ΜΔ»
+//   5. (μετά) «Με αφοσίωση και εκτίμηση,», υπογραφή, σφραγίδα
+const KAN_TAIL_RE = /^[ \t]*Στον εγκεκριμ/mu;
+function kanonismosBody(x, ab) {
+  const before = ab.before.replace(/\s+$/, ''), m = KAN_TAIL_RE.exec(before);
+  const head = m ? before.slice(0, m.index).replace(/\s+$/, '') : before, tail = m ? before.slice(m.index).trim() : '';
+  const stamp = protocolImage(x) ? `<div class="proto-stamp kan-stamp"><img class="proto-img" src="${esc(protocolImage(x))}" alt="ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ"></div>` : '';
+  const md = `<div class="md-approval"><img class="md-approval-img" data-mdapproval="${esc(ab.block)}" alt="Εικόνα έγκρισης ΜΔ"></div>`;
+  const after = ab.after.trim();
+  return `<div class="body">${richHtml(head)}</div>${stamp}${regHistoryHtml(x)}${tail ? `<div class="body kan-tail">${richHtml(tail)}</div>` : ''}${md}${after ? `<div class="body">${dualSignatures(richHtml(after))}</div>` : ''}`;
+}
+
 export function letterPaper(x) {
   const paged = pageMode(x) === 'a4';
   const full = letterFields(x.body, x), ab = approvalBlock(full);
-  const bodyText = ab ? `${ab.before.replace(/\s+$/, '')}${ab.after.replace(/^\n/, '\n')}` : full;
   const inner = `${letterhead()}
 <div class="meta"><div>Αρ. Πρωτ.: <b class="official-number">${esc(x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || 'θα δοθεί όταν οριστεί «Έτοιμη»'))}</b></div><div>Ημερομηνία: <b class="official-number">${esc(fmtDate(x.letter_date))}</b></div></div>
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
-<div class="body">${dualSignatures(richHtml(bodyText))}</div>${regHistoryHtml(x)}`;
-  const close = `<p style="margin-top:10mm">${esc(x.closing || db.setting('closing'))}</p>${signatureBlock(x.signer, protocolImage(x))}`;
-  // «Εικόνα έγκρισης ΜΔ»: το κείμενο για το τέλος του Κανονισμού με τις δύο υπογραφές και τη σφραγίδα → εικόνα στην ΤΕΛΕΥΤΑΙΑ σελίδα
-  const md = ab ? `<div class="md-approval"><img class="md-approval-img" data-mdapproval="${esc(ab.block)}" alt="Εικόνα έγκρισης ΜΔ"></div>` : '';
-  if (!paged) return `<article class="paper">${inner}${close}${md}</article>`;
+${ab ? kanonismosBody(x, ab) : `<div class="body">${dualSignatures(richHtml(full))}</div>${regHistoryHtml(x)}`}`;
+  // στην Έγκριση Εσωτ. Κανονισμού το ΕΙΔΙΚΟ ΣΗΜΑ έχει ήδη μπει μέσα στο κείμενο (μετά το «Σας υπενθυμίζεται…»)
+  const close = `<p style="margin-top:10mm">${esc(x.closing || db.setting('closing'))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
+  if (!paged) return `<article class="paper">${inner}${close}</article>`;
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
   // Αποφώνηση + υπογραφή + σφραγίδα μένουν πάντα μαζί στην ίδια σελίδα.
   const proto = x.protocol_seq ? String(x.protocol_seq) : '';
-  return `<article class="paper paged" data-proto="${esc(proto)}"><template class="paged-src">${inner}<div class="keep">${close}</div>${md}</template></article>`;
+  return `<article class="paper paged" data-proto="${esc(proto)}"><template class="paged-src">${inner}<div class="keep">${close}</div></template></article>`;
 }
 
 // ── Σελιδοποίηση Α4 ─────────────────────────────────────────────────────────────────────────────────────
@@ -127,15 +141,11 @@ function flowSheets(p) {
   p.querySelectorAll(':scope > .sheet').forEach((s) => s.remove());
   let box, path = [];
   const shells = [];
-  // ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ (π.χ. ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ): στο κάτω μέρος ΚΑΘΕ σελίδας (όχι μία φορά κάτω από την υπογραφή)
-  const content = src.content.cloneNode(true), ps = content.querySelector('.proto-stamp'), stamp = ps && ps.querySelector('img') ? ps.querySelector('img').getAttribute('src') : '';
-  if (stamp) ps.remove();
+  const content = src.content.cloneNode(true);
   const newSheet = () => {
-    const sh = document.createElement('div'); sh.className = 'sheet' + (stamp ? ' has-stamp' : '');
+    const sh = document.createElement('div'); sh.className = 'sheet';
     box = document.createElement('div'); box.className = 'sheet-in';
-    sh.appendChild(box);
-    if (stamp) { const d = document.createElement('div'); d.className = 'sheet-stamp'; const im = document.createElement('img'); im.className = 'proto-img'; im.alt = ''; im.src = stamp; d.appendChild(im); sh.appendChild(d); }
-    p.appendChild(sh);
+    sh.appendChild(box); p.appendChild(sh);
   };
   const cur = () => (path.length ? path[path.length - 1] : box);
   const over = () => box.scrollHeight > box.clientHeight + 1;

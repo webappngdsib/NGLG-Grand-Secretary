@@ -2,6 +2,8 @@
 //   1. εξώφυλλο: η επιστολή έγκρισης προς τη Στοά (όλες οι σελίδες της, με τον αριθμό πρωτοκόλλου και το ειδικό σήμα)
 //   2. ο Κανονισμός που ανέβηκε, με το ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ στο κάτω μέρος ΚΑΘΕ σελίδας·
 //      το περιεχόμενο της σελίδας σμικρύνεται λίγο (κεντραρισμένο) ώστε το σήμα να μην καλύπτει ποτέ κείμενο.
+//   3. στο ΤΕΛΟΣ του Κανονισμού (νέα τελευταία σελίδα, επίσης με το ειδικό σήμα) η «Εικόνα έγκρισης ΜΔ»:
+//      «ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ … / Εν Αθήναις … / Ουδέν … / Ο παρών … ενεκρίθη …» με τις υπογραφές ΜΓ & ΜΔ και τη σφραγίδα.
 // Βιβλιοθήκη τοπικά: vendor/pdf-lib.min.js (MIT) — καμία εξωτερική υπηρεσία.
 import { loadScript } from '../core/pdf.js';
 
@@ -17,7 +19,7 @@ export function dataUrlBytes(u) {
 }
 
 // cover, regulation: bytes PDF (ArrayBuffer/Uint8Array) · stamp: data URL εικόνας (PNG/JPEG) → Uint8Array PDF
-export async function stampedRegulation({ cover = null, regulation, stamp = '', title = '', author = '' }) {
+export async function stampedRegulation({ cover = null, regulation, stamp = '', endImage = '', title = '', author = '' }) {
   await loadScript('../vendor/pdf-lib.min.js');
   const { PDFDocument, PDFName, degrees } = window.PDFLib;
   const out = await PDFDocument.create();
@@ -44,5 +46,13 @@ export async function stampedRegulation({ cover = null, regulation, stamp = '', 
     else page.drawPage(ep, { x, y, xScale: k, yScale: k });
     if (img) page.drawImage(img, { x: (W - sw) / 2, y: STAMP_BOTTOM_MM * MM, width: sw, height: sh });
   });
+  const end = dataUrlBytes(endImage);
+  if (end) {
+    const last = out.getPage(out.getPageCount() - 1), { width: W, height: H } = last.getSize(), page = out.addPage([W, H]);
+    const ei = await (end.kind === 'png' ? out.embedPng(end.bytes) : out.embedJpg(end.bytes)), M = 20 * MM;
+    const w = Math.min(W - 2 * M, 170 * MM), h = (w * ei.height) / ei.width;
+    page.drawImage(ei, { x: (W - w) / 2, y: H - 25 * MM - h, width: w, height: h });
+    if (img) { const sw = Math.min(STAMP_W_MM * MM, W * 0.42); page.drawImage(img, { x: (W - sw) / 2, y: STAMP_BOTTOM_MM * MM, width: sw, height: sw * STAMP_RATIO }); }
+  }
   return out.save();
 }

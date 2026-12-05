@@ -6,6 +6,7 @@ import { module, onSubmit, go, flash, toast, bind, confirmDo, table, notice, act
 import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
+import { approvalBlock, approvalImage } from '../core/approval-mail.js';
 import { regHistoryText, letterPaper, printPaper, signerProfile, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
@@ -229,7 +230,8 @@ export async function finalizeKanonismos(id, { lodgeNo = '', onStep = null } = {
     if (!reg) throw new Error('δεν βρέθηκε το PDF του Κανονισμού');
     const { stampedRegulation } = await import('./kanonismos-pdf.js');
     const cover = await letterPdf(x);
-    final = await stampedRegulation({ cover: await cover.blob.arrayBuffer(), regulation: reg, stamp: protocolImage(x), title: `${x.protocol_seq} - Εγκεκριμένος Εσωτερικός Κανονισμός`, author: db.setting('organization_name') || '' });
+    const ab = approvalBlock(letterFields(x.body, x)), endImg = ab ? await approvalImage(ab.block) : null; // «Εικόνα έγκρισης ΜΔ» στο τέλος του Κανονισμού
+    final = await stampedRegulation({ cover: await cover.blob.arrayBuffer(), regulation: reg, stamp: protocolImage(x), endImage: endImg ? endImg.dataUrl : '', title: `${x.protocol_seq} - Εγκεκριμένος Εσωτερικός Κανονισμός`, author: db.setting('organization_name') || '' });
     pages = (await window.PDFLib.PDFDocument.load(final)).getPageCount();
   } catch (e) { err = e; final = null; } // ο αριθμός πρωτοκόλλου γράφεται παντού ακόμη κι αν το PDF δεν γίνει
   if (Object.keys(patch).length || final) await saveFinal();
@@ -448,7 +450,8 @@ function mountLetterForm(el, x, isNew) {
 // Αποστολή: λογαριασμός και Bcc — οι Επιστολές Επισκέψεων από τα γενικά εξερχόμενα (info@) με το Bcc των Επισκέψεων
 // Κείμενο του email: το κείμενο της επιστολής, ο χαιρετισμός (αποφώνηση) και η υπογραφή, όπως στο έντυπο
 const mailBody = (x) => { const p = signerProfile(x.signer);
-  return [letterFields(x.body, x), regHistoryText(x), x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
+  const body = letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
+  return [m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
 const MAIL_KINDS = { official: 1, general: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;

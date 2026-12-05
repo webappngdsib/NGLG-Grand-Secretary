@@ -36,7 +36,7 @@ const IMGS = { gs: new URL('../img/signature_gs_natural.png', import.meta.url).h
 export async function drawApprovalText(b) {
   if (document.fonts) await Promise.all([document.fonts.load(`28px ${FONT}`), document.fonts.load(`bold 28px ${FONT}`)]).catch(() => {});
   const [gsImg, gmImg, sealImg] = await Promise.all([loadImg(IMGS.gs), loadImg(IMGS.gm), loadImg(IMGS.seal)]);
-  const W = 1200, PAD = 64, inner = W - 2 * PAD, BASE = 27, LH = 1.5;
+  const W = 1200, PAD = 100, inner = W - 2 * PAD, BASE = 27, LH = 1.5;
   const font = (bold, size = BASE) => `${bold ? 'bold ' : ''}${size}px ${FONT}`;
   const meas = document.createElement('canvas').getContext('2d');
   // παράγραφοι → γραμμές (λέξεις με το δικό τους στυλ: έντονα/μέγεθος από [b]/[size])
@@ -60,11 +60,10 @@ export async function drawApprovalText(b) {
   }
   const textH = layout.reduce((s, l) => s + (l.gap ? BASE * 0.6 : l.h), 0);
   const SIG_H = 150, LINE_GAP = 26, TITLE = 30, NAME = 27, SEAL = 220, sigBlock = 40 + SIG_H + Math.max(LINE_GAP + TITLE * 1.5 + NAME * 1.5, SEAL / 2 + 10);
-  const H = Math.ceil(PAD + textH + sigBlock + PAD * 0.8);
+  const FRAME_H = Math.ceil(PAD + textH + sigBlock + PAD * 0.7), H = FRAME_H + TASSEL_SPACE;
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = c.getContext('2d');
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = BLUE; ctx.lineWidth = 3; ctx.strokeRect(14, 14, W - 28, H - 28);
-  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.strokeRect(24, 24, W - 48, H - 48);
+  drawCordFrame(ctx, CORD_INSET, CORD_INSET, W - CORD_INSET, FRAME_H - CORD_INSET);
   ctx.fillStyle = BLUE; ctx.textBaseline = 'alphabetic';
   let y = PAD;
   for (const l of layout) {
@@ -93,6 +92,84 @@ export async function drawApprovalText(b) {
     ctx.font = font(false, NAME); ctx.fillText(names[i], cx[i], lineY + LINE_GAP + TITLE + NAME * 1.55, colW - 10);
   }
   return c;
+}
+// ── Κορυμβός: πλεγμένο σχοινί (λευκό & μπλε) γύρω από την εικόνα, με κόμβους «οκτώ / απείρου» κάθε τόσο
+//    (όπως το σχοινί στην οροφή της Στοάς) και δύο φούντες που κρέμονται από τις κάτω γωνίες.
+const CORD_INSET = 44, CORD_W = 15, TASSEL_SPACE = 150, IVORY = '#fbf8ef', NAVY = '#10295e', NAVY2 = '#2a4a8c';
+// σημεία ανά ~1px πάνω σε ορθογώνιο με στρογγυλεμένες γωνίες (δεξιόστροφα από πάνω αριστερά)
+function framePath(x0, y0, x1, y1, r) {
+  const pts = [], line = (ax, ay, bx, by) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay))); for (let i = 0; i < n; i++) pts.push([ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n]); };
+  const arc = (cx, cy, a0) => { const n = Math.round((Math.PI / 2) * r); for (let i = 0; i < n; i++) { const a = a0 + (Math.PI / 2) * (i / n); pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  line(x0 + r, y0, x1 - r, y0); arc(x1 - r, y0 + r, -Math.PI / 2);
+  line(x1, y0 + r, x1, y1 - r); arc(x1 - r, y1 - r, 0);
+  line(x1 - r, y1, x0 + r, y1); arc(x0 + r, y1 - r, Math.PI / 2);
+  line(x0, y1 - r, x0, y0 + r); arc(x0 + r, y0 + r, Math.PI);
+  return pts;
+}
+// το σχοινί: επικαλυπτόμενοι λοξοί κλώνοι εναλλάξ λευκοί/μπλε → στριφτό κορδόνι
+function strands(ctx, pts, { step = 7, w = CORD_W, phase = 0 } = {}) {
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = NAVY; ctx.lineWidth = w + 3; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); // περίγραμμα
+  for (let i = 0, k = phase; i < pts.length; i += step, k++) {
+    const a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    ctx.save(); ctx.translate(pts[i][0], pts[i][1]); ctx.rotate(ang + 0.95);
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 0.66, w * 0.3, 0, 0, Math.PI * 2);
+    const white = k % 2 === 0, g = ctx.createLinearGradient(0, -w * 0.3, 0, w * 0.3);
+    g.addColorStop(0, white ? '#ffffff' : NAVY2); g.addColorStop(1, white ? '#e7e2d3' : NAVY);
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(16,41,94,.85)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+// κόμβος «οκτώ / απείρου» (λημνίσκος) πάνω στο σχοινί, προσανατολισμένος κατά μήκος του
+function infinityKnot(ctx, cx, cy, ang, a = 36) {
+  const pts = [];
+  for (let i = 0; i <= 720; i++) { const t = (i / 720) * Math.PI * 2, d = 1 + Math.sin(t) ** 2, x = (a * Math.cos(t)) / d, y = (a * Math.sin(t) * Math.cos(t)) / d * 1.35;
+    pts.push([cx + x * Math.cos(ang) - y * Math.sin(ang), cy + x * Math.sin(ang) + y * Math.cos(ang)]); }
+  ctx.save(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, a * 0.18, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  strands(ctx, pts, { step: 7, w: CORD_W * 0.68, phase: 1 });
+  ctx.save(); ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); // χρυσό κέντρο
+}
+// φούντα: κρεμαστό κορδόνι, «καμπανωτή» κεφαλή με λευκή πλέξη και χρυσά δαχτυλίδια, πλούσια κρόσσια λευκά/μπλε
+function tassel(ctx, x, yTop, len) {
+  const cord = []; for (let y = yTop; y <= yTop + len; y++) cord.push([x, y]);
+  strands(ctx, cord, { step: 6, w: CORD_W * 0.72 });
+  const hy = yTop + len;
+  ctx.save();
+  // λαιμός (χρυσό δαχτυλίδι) και κεφαλή σε σχήμα αχλαδιού
+  ctx.fillStyle = GOLD; ctx.beginPath(); ctx.ellipse(x, hy, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+  const head = new Path2D(); head.moveTo(x - 8, hy + 2); head.bezierCurveTo(x - 30, hy + 14, x - 28, hy + 40, x - 22, hy + 44); head.lineTo(x + 22, hy + 44); head.bezierCurveTo(x + 28, hy + 40, x + 30, hy + 14, x + 8, hy + 2); head.closePath();
+  const g = ctx.createLinearGradient(x - 26, 0, x + 26, 0); g.addColorStop(0, NAVY); g.addColorStop(0.45, NAVY2); g.addColorStop(1, NAVY);
+  ctx.fillStyle = g; ctx.fill(head);
+  ctx.save(); ctx.clip(head); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.2; // λευκή πλέξη στην κεφαλή
+  for (let i = -6; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(x + i * 5 - 8, hy); ctx.lineTo(x + i * 5 + 8, hy + 46); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 1.2; ctx.stroke(head);
+  ctx.fillStyle = GOLD; ctx.fillRect(x - 24, hy + 43, 48, 5);
+  // κρόσσια: ανοίγουν ελαφρά προς τα κάτω
+  const fy = hy + 48, fl = 70, n = 30;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1) - 0.5, x0 = x + u * 44, x1 = x + u * 62, white = i % 3 === 1;
+    const path = () => { ctx.beginPath(); ctx.moveTo(x0, fy); ctx.bezierCurveTo(x0, fy + fl * 0.4, x1, fy + fl * 0.6, x1, fy + fl - Math.abs(u) * 8); };
+    path(); ctx.strokeStyle = NAVY; ctx.lineWidth = 3.4; ctx.stroke();
+    if (white) { path(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke(); }
+  }
+  ctx.fillStyle = GOLD; ctx.fillRect(x - 23, fy + 14, 46, 3);
+  ctx.restore();
+}
+function drawCordFrame(ctx, x0, y0, x1, y1) {
+  // λεπτή χρυσή γραμμή μέσα από το σχοινί (αριστοκρατική λεπτομέρεια)
+  ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 1.4; ctx.strokeRect(x0 + 22, y0 + 22, x1 - x0 - 44, y1 - y0 - 44); ctx.restore();
+  // φούντες από τις κάτω γωνίες (πίσω από το σχοινί)
+  tassel(ctx, x0 + 30, y1 - 4, 34); tassel(ctx, x1 - 30, y1 - 4, 34);
+  const pts = framePath(x0, y0, x1, y1, 26);
+  strands(ctx, pts);
+  // κόμβοι «απείρου»: 3 πάνω, 1 σε κάθε πλευρά, 2 κάτω
+  const w = x1 - x0, h = y1 - y0;
+  for (const f of [0.25, 0.5, 0.75]) infinityKnot(ctx, x0 + w * f, y0, 0);
+  for (const f of [1 / 3, 2 / 3]) infinityKnot(ctx, x0 + w * f, y1, 0);
+  infinityKnot(ctx, x0, y0 + h / 2, Math.PI / 2); infinityKnot(ctx, x1, y0 + h / 2, Math.PI / 2);
 }
 const b64Of = (dataUrl) => dataUrl.slice(dataUrl.indexOf(',') + 1);
 const cache = new Map();

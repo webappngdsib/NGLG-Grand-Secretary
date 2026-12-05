@@ -56,6 +56,9 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .pdfready a,.pdfready button{display:inline-block;padding:9px 13px;border-radius:8px;border:1px solid #19385f;background:#19385f;color:#fff;font-weight:650;text-decoration:none;font-size:14px}
 .pdfready a.alt,.pdfready button.alt{background:#fff;color:#19385f}
 .signature{margin:10px 0 0;padding:9px 14px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;font-size:13px;line-height:1.45}.signature b{color:var(--navy)}
+/* Πίνακας Διαμονής */
+#roomTable td{border-bottom:1px solid #eef1f5}#roomTable td.rn{white-space:nowrap;font-weight:700;color:#8a6a2c;width:110px}#roomTable td.who{font-weight:650;color:#142c48}#roomTable td.who small{font-weight:400;color:#64748b;margin-left:6px}#roomTable td.fee{white-space:nowrap;text-align:right;width:90px}#roomTable tr.free td.fee{color:#0d7a3e;font-size:12px}
+.roomtot{padding:10px 14px;border-top:2px solid var(--navy);font-size:13.5px}.roomtot table{width:auto;min-width:min(520px,100%)}.roomtot td{padding:3px 10px 3px 0}.roomtot td.v{text-align:right;font-weight:700;white-space:nowrap}.roomtot tr.grand td{border-top:1px solid var(--line);font-size:15px;color:var(--navy);font-weight:800}
 /* Κινητό/tablet: συμπαγής κάρτα — όνομα & 45€, μετά αξίωμα · μετακίνηση · δωμάτιο · κατάσταση, email, σχόλια */
 @media(max-width:1000px){#mainTable thead{display:none}#mainTable,#mainTable tbody{display:block;width:100%}
  #mainTable tbody.rec{padding:7px 12px}#mainTable tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:1px}
@@ -87,6 +90,11 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 <div class="metric" id="mSpecial" hidden><strong id="nSpecial">—</strong><span>Δηλώσεις δίκλινου με ειδική ρύθμιση ή προς επιβεβαίωση</span></div>
 </div>
 <p class="sub" id="roomNote"></p>
+</section>
+<section class="panel" id="diamoni" aria-labelledby="roomHeading">
+<div class="top"><div><h2 id="roomHeading">Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · 45€ όπου διαμένει ένας αδελφός (ανά βραδιά)</p></div></div>
+<div class="tablebox"><table id="roomTable"><thead><tr><th>Δωμάτιο</th><th>Διαμένοντες</th><th style="text-align:right">Χρέωση</th></tr></thead><tbody id="roomRows"><tr><td colspan="3" class="empty">Φόρτωση…</td></tr></tbody></table></div>
+<div class="roomtot" id="roomTotals"></div>
 </section>
 <div id="syncBanner" class="notice" role="status">Φόρτωση στοιχείων…</div>
 <div id="manualSyncStatus" class="notice" role="status" hidden></div>
@@ -145,7 +153,7 @@ const dateFmt=value=>{if(!value)return "—";const d=new Date(value);return isNa
 // Δίκλινο: δίπλα το κόστος 45€ με έντονα και λίγο μεγαλύτερο μέγεθος
 const DOUBLE_RATE=45,HOSTED_DOUBLE_RATE=90;
 const DOUBLE_PRICE=DOUBLE_RATE+"€";
-let isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics;
+let isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics,buildRoomPlan,ROOM_RATE,HOSTED_ROOM_RATE,NIGHTS;
 const logisticsSummary=()=>summarizeLogistics(records);
 const roomNotes={
  shared:"Δωρεάν δίκλινο με συγκατοίκηση",
@@ -251,7 +259,7 @@ function view(r){
 function render(){
  const q=plain(el("searchBox").value),list=records.filter(x=>plain(x.name).includes(q)),table=el("mainTable");
  table.querySelectorAll("tbody").forEach(t=>t.remove());
- el("nTotal").textContent=records.length;
+ el("nTotal").textContent=records.length;renderRooms();
  const summary=logisticsSummary();
  el("nBus").textContent=summary.bus;
  el("nShared").textContent=summary.shared;
@@ -274,6 +282,26 @@ function render(){
  });
 }
 
+// ── Πίνακας Διαμονής ──
+const eur=n=>n.toLocaleString("el-GR")+" €";
+function renderRooms(){
+ if(!buildRoomPlan)return;
+ const {rooms,totals:t}=buildRoomPlan(records),N=NIGHTS;
+ el("roomRows").innerHTML=rooms.length?rooms.map((x,i)=>{
+  const who=x.names.map(esc).join(" κ. ")+(x.note?`<small>(${esc(x.note)})</small>`:"");
+  const fee=x.kind==="paid"?`<b class="price">${x.occupant}€</b>`:x.kind==="shared"?"ΕΜΣτΕ":"—";
+  return `<tr class="${x.kind==="paid"?"":"free"}"><td class="rn">Δωμάτιο ${i+1}</td><td class="who">${who}</td><td class="fee">${fee}</td></tr>`;
+ }).join(""):'<tr><td colspan="3" class="empty">Δεν υπάρχουν δηλώσεις δίκλινου.</td></tr>';
+ const row=(l,v,v2,c)=>`<tr${c?` class="${c}"`:""}><td>${l}</td><td class="v">${v}</td><td class="v">${v2}</td></tr>`;
+ el("roomTotals").innerHTML=`<h3 style="margin:0 0 6px;font-size:14px;color:var(--navy)">Σύνολα</h3><table><thead><tr><th></th><th style="text-align:right">Ανά βραδιά</th><th style="text-align:right">${N} βραδιές (18–20/12)</th></tr></thead><tbody>`
+  +row(`Δωμάτια: <b>${t.rooms}</b> · Διαμένοντες αδελφοί: <b>${t.people}</b>`,"","")
+  +row(`Δωρεάν δίκλινα ΕΜΣτΕ (συγκατοίκηση): <b>${t.shared}</b> × ${HOSTED_ROOM_RATE} €`,eur(t.shared*HOSTED_ROOM_RATE),eur(t.shared*HOSTED_ROOM_RATE*N))
+  +row(`Δίκλινα με 1 αδελφό: <b>${t.paid}</b> × ${ROOM_RATE} € (μερίδιο ΕΜΣτΕ)`,eur(t.paid*ROOM_RATE),eur(t.paid*ROOM_RATE*N))
+  +row("<b>Χρέωση ΕΜΣτΕ</b>",eur(t.hosted),eur(t.hosted*N))
+  +row(`<b>Χρέωση διαμενόντων</b> · ${t.paid} × ${ROOM_RATE} €`,eur(t.occupants),eur(t.occupants*N))
+  +(t.special?row(`Ειδική ρύθμιση χωρίς χρέωση: <b>${t.special}</b>`,"—","—"):"")
+  +row("Σύνολο ξενοδοχείου",eur(t.total),eur(t.total*N),"grand")+"</tbody></table>";
+}
 // ── Πινάκιο ΜΑΞ ──
 function renderMax(){
  if(el("maxPanel").hidden)return;
@@ -489,7 +517,7 @@ function toggleMateEdit(){
 el("mateBtn").addEventListener("click",toggleMateEdit);
 el("mainTable").addEventListener("change",e=>{const s=e.target.closest("select.matesel");if(s)saveMate(s.dataset.name,s.value)});
 import("../core/corfu-logistics.js").then(logistics=>{
- ({isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics}=logistics);
+ ({isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics,buildRoomPlan,ROOM_RATE,HOSTED_ROOM_RATE,NIGHTS}=logistics);
  load();loadSyncConfig();loadOfficers();setInterval(load,5*60*1000);
  if(location.hash==="#max")toggleMax(true);
 }).catch(()=>{el("syncBanner").textContent="Δεν φορτώθηκαν οι υπολογισμοί μετακίνησης και διαμονής."});

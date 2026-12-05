@@ -63,3 +63,45 @@ export function summarizeLogistics(records) {
   summary.shared = Math.ceil(summary.sharedBeds / 2);
   return summary;
 }
+
+// Πίνακας Διαμονής: ένα δωμάτιο ανά ζεύγος συγκατοίκων ή ανά μεμονωμένο δίκλινο.
+// shared  = δωρεάν δίκλινο ΕΜΣτΕ (2 αδελφοί ή 1 με διαθέσιμη κλίνη) → χρέωση ΕΜΣτΕ 90 €/βράδυ
+// paid    = 1 αδελφός (ή με σύζυγο) → 45 € ο διαμένων + 45 € η ΕΜΣτΕ ανά βράδυ
+// special = ειδική ρύθμιση (π.χ. «Ιδιοκτήτης Ξενοδοχείου») → χωρίς χρέωση
+export const ROOM_RATE = 45, HOSTED_ROOM_RATE = 90, NIGHTS = 2;
+export function buildRoomPlan(records) {
+  const byKey = new Map(records.map(row => [nameKey(row.name), row]));
+  const used = new Set(), rooms = [];
+  for (const row of records) {
+    const key = nameKey(row.name);
+    if (used.has(key) || !isDouble(row)) continue;
+    const category = roomCategory(row);
+    const mate = row.roommate && byKey.get(nameKey(row.roommate));
+    used.add(key);
+    if (mate && !used.has(nameKey(mate.name))) {
+      used.add(nameKey(mate.name));
+      rooms.push({ kind: 'shared', names: [row.name, mate.name], occupant: 0, hosted: HOSTED_ROOM_RATE, note: '' });
+    } else if (category === 'shared') {
+      rooms.push({ kind: 'shared', names: [row.name], occupant: 0, hosted: HOSTED_ROOM_RATE, note: 'διαθέσιμη 2η κλίνη' });
+    } else if (category === 'special') {
+      rooms.push({ kind: 'special', names: [row.name], occupant: 0, hosted: 0, note: row.price_label || 'ειδική ρύθμιση' });
+    } else {
+      const spouse = /συζυγ/.test(plain(row.room)) || /συζυγ/.test(plain(row.comments));
+      rooms.push({ kind: 'paid', names: [row.name], occupant: ROOM_RATE, hosted: ROOM_RATE, note: spouse ? 'με τη σύζυγο' : '' });
+    }
+  }
+  const order = { shared: 0, paid: 1, special: 2 };
+  rooms.sort((a, b) => order[a.kind] - order[b.kind] || a.names[0].localeCompare(b.names[0], 'el'));
+  const sum = key => rooms.reduce((total, room) => total + room[key], 0);
+  const totals = {
+    rooms: rooms.length,
+    people: rooms.reduce((n, room) => n + room.names.length, 0),
+    shared: rooms.filter(room => room.kind === 'shared').length,
+    paid: rooms.filter(room => room.kind === 'paid').length,
+    special: rooms.filter(room => room.kind === 'special').length,
+    hosted: sum('hosted'),
+    occupants: sum('occupant'),
+  };
+  totals.total = totals.hosted + totals.occupants;
+  return { rooms, totals };
+}

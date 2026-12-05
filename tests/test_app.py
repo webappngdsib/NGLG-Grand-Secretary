@@ -5772,6 +5772,25 @@ def test_corfu_bus_seats_counter(browser, base_url):
     page.close()
 
 
+def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
+    """Κέρκυρα: «Πίνακας Διαμονής» — ζεύγη συγκατοίκων σε ένα δωμάτιο, 45€ στα δωμάτια με 1 αδελφό, σύνολα ΕΜΣτΕ/διαμενόντων."""
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#roomTable td.who')
+    r = page.evaluate("""() => { records = [
+        { name: 'Α Α', travel: '18–20/12/2026', room: 'Δίκλινο', no_charge: true, roommate: 'Β Β' },
+        { name: 'Β Β', travel: '18–20/12/2026', room: 'Δίκλινο', no_charge: true, roommate: 'Α Α' },
+        { name: 'Γ Γ', travel: 'Ιδιωτικό όχημα', room: 'Δίκλινο — μόνος' },
+        { name: 'Δ Δ', travel: 'Κάτοικος Κέρκυρας', room: 'Δεν χρειάζεται' }]; render();
+      return { rows: [...document.querySelectorAll('#roomTable tbody tr')].map(tr => tr.textContent),
+               totals: document.querySelector('#roomTotals').textContent } }""")
+    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β ΒΕΜΣτΕ', 'Δωμάτιο 2Γ Γ45€'], r
+    assert 'Χρέωση ΕΜΣτΕ135 €270 €' in r['totals'] and 'Σύνολο ξενοδοχείου180 €360 €' in r['totals'], r
+    assert not errors, errors
+    page.close()
+
 def test_decree_catalog_affiliation_logo_and_edit(app):
     app.connect_local()
     seeded = app.page.evaluate("""async () => {

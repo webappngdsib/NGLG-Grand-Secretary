@@ -256,6 +256,26 @@ db.migrate('kanonismos-approval-lodge-2026-12', (tx) => {
     if (m) tx.update('letters', l.id, { approval_lodge: m[1] });
   }
 });
+// Ολικό PDF Έγκρισης Κανονισμού (εισαγωγική επιστολή + εγκεκριμένος Κανονισμός με σήμα σε κάθε σελίδα + Εικόνα έγκρισης ΜΔ)·
+// αν δεν έχει ακόμη παραχθεί (ή άλλαξε το αρχείο), παράγεται τώρα
+export const isKanFull = (x) => !!(x && x.reg_file && !isExt(x));
+const kanDriveTitle = (x) => String((regFinal(x) && x.reg_final_name) || `${x.protocol_seq || ''} - ΕΓΚΕΚΡΙΜΕΝΟΣ - ${String(x.reg_name || 'Εσωτερικός Κανονισμός').replace(/\.pdf$/i, '')}`).replace(/\.pdf$/i, '');
+export async function kanFullPdf(x) {
+  if (!regFinal(x)) {
+    if (!x.protocol_seq) throw new Error('Το ολικό PDF γίνεται αφού η επιστολή πάρει αριθμό πρωτοκόλλου («✅ Έτοιμη»).');
+    await finalizeKanonismos(x.id, { lodgeNo: x.approval_lodge || '', onStep: (t) => toast(t) });
+    x = db.get('letters', x.id);
+  }
+  if (!regFinal(x)) throw new Error('Δεν έγινε το ολικό PDF του Εσωτερικού Κανονισμού.');
+  return regPdf(x);
+}
+async function saveKanToDrive(x) {
+  const { uploadFile } = await import('../core/drive.js');
+  const r = await kanFullPdf(x), y = db.get('letters', x.id) || x, title = kanDriveTitle(y);
+  const p = await uploadFile(r.blob, title + '.pdf', 'application/pdf');
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  await db.save(`Drive: ${title}`, (tx) => tx.update('letters', x.id, { drive_docx: '', drive_pdf: p.webViewLink || '', drive_saved_at: now, drive_title: title }));
+}
 async function downloadReg(x, b, opt = {}) {
   const old = b && b.textContent; if (b) { b.disabled = true; b.textContent = '⏳'; }
   try { const r = await regPdf(x, opt); download(r.name, r.blob, 'application/pdf'); } catch (e) { toast(e.message || String(e), 'error'); } finally { if (b) { b.disabled = false; b.textContent = old; } }
@@ -587,11 +607,11 @@ function viewLetter({ params }) {
   return {
     title: letterFields(x.subject, x),
     html: `<section class="card send-panel noprint"><h3>Αποστολή & Αποθήκευση</h3>${senderBanner(mailKind(x))}
-<div class="toolbar"><button class="btn primary" data-act="${ext ? 'extdl' : 'pdf'}">⬇ PDF${ext ? ' (πρωτότυπο)' : ' / Εκτύπωση'}</button>${mailButtons(withLetterCc({ to: x.recipient_email, cc: x.cc_email || '', bcc: mailBcc(x, x.recipient_email, x.cc_email || ''), subject: letterFields(x.subject, x), body: mailBody(x), kind: mailKind(x) }), '✉ Αποστολή με Email')}
+<div class="toolbar">${isKanFull(x) ? `<span class="pdf-choice"><select name="pdf_scope" aria-label="Ποιο PDF" title="Ποιο PDF / εκτύπωση"><option value="full">Ολικό PDF: εισαγωγική επιστολή + εγκεκριμένος Κανονισμός</option><option value="intro">Μόνο η εισαγωγική επιστολή</option></select><button class="btn primary" data-act="pdfpick">⬇ PDF / Εκτύπωση</button></span>` : `<button class="btn primary" data-act="${ext ? 'extdl' : 'pdf'}">⬇ PDF${ext ? ' (πρωτότυπο)' : ' / Εκτύπωση'}</button>`}${mailButtons(withLetterCc({ to: x.recipient_email, cc: x.cc_email || '', bcc: mailBcc(x, x.recipient_email, x.cc_email || ''), subject: letterFields(x.subject, x), body: mailBody(x), kind: mailKind(x) }), '✉ Αποστολή με Email')}
 ${x.reg_file ? `<button class="btn" data-act="regpdf">📎 Εσωτ. Κανονισμός (PDF${regFinal(x) ? ' με εξώφυλλο & σήμα' : ''})</button>${regFinal(x) ? '<button class="btn" data-act="regorig">📄 Αρχικό PDF Κανονισμού</button>' : ''}` : ''}${ext ? '' : `<button class="btn" data-act="word">⬇ Word (επεξεργασία)</button><button class="btn" data-act="form">🖋 Ψηφιακό Έντυπο</button>`}
 <button class="btn" data-act="wapdf">🟢 WhatsApp / Business με PDF</button><a class="btn" target="_blank" rel="noopener" href="${wa}">WhatsApp μήνυμα</a>${x.status === 'ready' ? '' : '<button class="btn primary" data-act="ready">✅ Έτοιμη: απόδοση αρ. πρωτοκόλλου</button>'}</div>
 ${ext ? '' : pageModeBox(x, 'pm-view')}
-${x.status === 'ready' ? `<p class="noprint">${x.sent_at ? `<span class="vok">✓ Στάλθηκε με email ${esc(fmtDate(x.sent_at))}</span>` : '<button class="btn small" data-act="markSent" title="Για email που στάλθηκε εκτός εφαρμογής (π.χ. «Άνοιγμα στο Gmail»)">✓ Σημείωση ως σταλμένη</button>'}</p><div class="mailsheet"></div>` : '<p class="send-help">Για αποστολή με συνημμένο PDF ορίστε πρώτα την επιστολή «✅ Έτοιμη» (αριθμός πρωτοκόλλου).</p>'}${driveBox(x, fileName(x))}</section>
+${x.status === 'ready' ? `<p class="noprint">${x.sent_at ? `<span class="vok">✓ Στάλθηκε με email ${esc(fmtDate(x.sent_at))}</span>` : '<button class="btn small" data-act="markSent" title="Για email που στάλθηκε εκτός εφαρμογής (π.χ. «Άνοιγμα στο Gmail»)">✓ Σημείωση ως σταλμένη</button>'}</p><div class="mailsheet"></div>` : '<p class="send-help">Για αποστολή με συνημμένο PDF ορίστε πρώτα την επιστολή «✅ Έτοιμη» (αριθμός πρωτοκόλλου).</p>'}${isKanFull(x) ? driveBox(x, kanDriveTitle(x)).replace('Όνομα αρχείου:', 'Ολικό PDF (επιστολή + Κανονισμός) · Όνομα αρχείου:') : driveBox(x, fileName(x))}</section>
 <div class="toolbar noprint"><a class="btn" href="${ext ? `#/letter-import?id=${x.id}` : `#/letters/${x.id}/edit`}">Επεξεργασία</a>${ext ? '' : `<a class="btn" href="#/letters/new?copy_from=${x.id}">Νέα πάνω σε αυτή</a>`}<a class="btn" href="#/letters">Αρχείο Επιστολών</a>
 ${x.protocol_seq ? '<button class="btn" data-act="protocol">✏ Αλλαγή αρ. πρωτοκόλλου</button>' : ''}<button class="btn danger" data-act="del">Διαγραφή</button> ${statusPill(x.status)}</div>
 ${ext ? `<div class="card ext-pdf"><p class="muted" style="margin-top:0">📎 Έτοιμη επιστολή από εκτός εφαρμογής: <b>${esc(x.ext_pdf_name || 'PDF')}</b> · Αρ. Πρωτ. <b class="official-number">${esc(x.protocol_no)}</b> · ${esc(fmtDate(x.letter_date))}${x.ext_note ? ` · ${esc(x.ext_note)}` : ''}</p><iframe id="extFrame" title="PDF της επιστολής" style="width:100%;height:80vh;border:1px solid #e3e6ee;border-radius:8px"></iframe></div>` : `<div class="print-area">${letterPaper(x)}</div>`}`,
@@ -612,6 +632,11 @@ ${ext ? `<div class="card ext-pdf"><p class="muted" style="margin-top:0">📎 Έ
       }
       bind(el, {
         pdf: () => printPaper(fileName(x)),
+        async pdfpick(_, b) {
+          if (el.querySelector('[name=pdf_scope]').value === 'intro') return printPaper(fileName(x));
+          const old = b.textContent; b.disabled = true; b.textContent = '⏳ Ολικό PDF…';
+          try { const r = await kanFullPdf(db.get('letters', x.id) || x); download(r.name, r.blob, 'application/pdf'); } catch (e) { toast(e.message || String(e), 'error'); } finally { b.disabled = false; b.textContent = old; }
+        },
         async extdl() { const r = await extPdf(x); download(r.name, r.blob, 'application/pdf'); },
         word: () => letterDocx(x),
         wapdf: (_, b) => waSendPdf(x, b),
@@ -619,7 +644,7 @@ ${ext ? `<div class="card ext-pdf"><p class="muted" style="margin-top:0">📎 Έ
         async markSent() { await markLetterSent(x); flash('Η επιστολή σημειώθηκε ως σταλμένη.'); go(`/letters/${x.id}`); },
         async drive(_, b) {
           b.disabled = true; b.textContent = '☁ Αποθήκευση…';
-          try { if (ext) await saveExtToDrive(x); else await saveDocToDrive('letters', x.id, fileName(x), null, el.querySelector('.print-area .paper')); flash('Αποθηκεύτηκε στο Drive (Word + PDF).'); go(`/letters/${x.id}`); }
+          try { if (ext) await saveExtToDrive(x); else if (isKanFull(x)) await saveKanToDrive(db.get('letters', x.id) || x); else await saveDocToDrive('letters', x.id, fileName(x), null, el.querySelector('.print-area .paper')); flash(isKanFull(x) ? 'Αποθηκεύτηκε στο Drive το ολικό PDF (εισαγωγική επιστολή + εγκεκριμένος Κανονισμός).' : 'Αποθηκεύτηκε στο Drive (Word + PDF).'); go(`/letters/${x.id}`); }
           catch (e) { b.disabled = false; b.textContent = '☁ Αποθήκευση στο Drive (PDF)'; throw e; }
         },
         form: () => openInDigitalForm(x),

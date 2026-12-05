@@ -856,3 +856,7 @@ dialog.lodgenos::backdrop { background: rgba(11, 31, 58, .45); }
 /* Τιμές πεδίων: έντονα, σκούρο χρώμα, για να διαβάζονται καλύτερα (η υπόδειξη μένει κανονική) */
 input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),select,textarea{font-weight:600;color:#0b1f3f}
 input::placeholder,textarea::placeholder{font-weight:400;color:#8a94a6}
+/* Έγκριση Κανονισμού: επιλογή εισαγωγικής επιστολής ή ολικού PDF */
+.pdf-choice { display: inline-flex; gap: 0; align-items: stretch; }
+.pdf-choice select { border: 1px solid #c9a24a; border-right: 0; border-radius: 8px 0 0 8px; padding: 0 .5em; font: inherit; max-width: 22em; background: #fffdf6; }
+.pdf-choice .btn { border-radius: 0 8px 8px 0; margin: 0; }

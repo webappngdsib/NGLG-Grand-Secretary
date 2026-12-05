@@ -1626,6 +1626,33 @@ def test_regulation_approval_stamp_and_pdf(app, tmp_path):
     with app.page.expect_download() as dl:
         app.page.click('[data-act=regorig]')
     assert dl.value.suggested_filename == 'Κανονισμός ΟΜΗΡΟΣ.pdf' and len(pypdf.PdfReader(dl.value.path()).pages) == 3
+    # «⬇ PDF / Εκτύπωση»: επιλογή εισαγωγικής επιστολής ή ολικού PDF (προεπιλογή: ολικό)
+    assert app.page.input_value('[name=pdf_scope]') == 'full' and app.page.locator('[data-act=pdf]').count() == 0
+    with app.page.expect_download() as dl:
+        app.page.click('[data-act=pdfpick]')
+    assert dl.value.suggested_filename == '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf' and len(pypdf.PdfReader(dl.value.path()).pages) == len(fin.pages)
+    app.page.evaluate("() => { window.__printed = 0; window.print = () => { window.__printed++; }; }")
+    app.page.select_option('[name=pdf_scope]', 'intro')
+    app.page.click('[data-act=pdfpick]')
+    app.page.wait_for_function('window.__printed === 1')
+    # «☁ Αποθήκευση στο Drive»: το ολικό PDF (εισαγωγική επιστολή + εγκεκριμένος Κανονισμός)
+    uploads = []
+
+    def gapi(route, request):
+        if request.method == 'GET':
+            return route.fulfill(json={'files': []})
+        body = request.post_data_buffer or b''
+        i = body.find(b'%PDF')
+        uploads.append({'name': re.search(rb'"name":"([^"]+)"', body).group(1).decode(), 'pages': len(pypdf.PdfReader(io.BytesIO(body[i:body.rfind(b'%%EOF') + 5])).pages)})
+        return route.fulfill(json={'id': 'f1', 'webViewLink': 'https://drive.google.com/file/d/f1/view'})
+    app.page.route('https://accounts.google.com/gsi/client', lambda r: r.fulfill(body=GSI_FAKE, content_type='text/javascript'))
+    app.page.route('https://www.googleapis.com/**', gapi)
+    app.page.evaluate("async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => tx.setting('google_client_id', 'test.apps.googleusercontent.com')); }")
+    app.go('/letters/1')
+    assert 'Ολικό PDF (επιστολή + Κανονισμός)' in app.page.inner_text('.drivebox')
+    app.page.locator('[data-act=drive]').click()
+    app.page.wait_for_selector('text=✓ Στο Drive', timeout=30000)
+    assert uploads == [{'name': '20545 - ΕΓΚΕΚΡΙΜΕΝΟΣ - Κανονισμός ΟΜΗΡΟΣ.pdf', 'pages': len(fin.pages)}]
     # email: το PDF της επιστολής και (επιλεγμένος) ο Κανονισμός
     app.page.wait_for_selector('[data-extra="0"]')
     assert app.page.is_checked('[data-extra="0"]')

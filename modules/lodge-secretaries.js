@@ -51,7 +51,7 @@ const checkHtml = (c) => (c.status === 'empty' ? '<span class="muted">—</span>
 
 // Δημοσίευση στον server: Επαρχίες (email εισόδου), Στοές και τα ενεργά μέλη τους (μόνο για τον έλεγχο)
 export function provincePayload() {
-  const lodges = lodgesAll(true).filter((l) => (l.status || 'Ενεργή') !== 'Ανενεργή');
+  const lodges = lodgesAll(true).filter((l) => !['Ανενεργή', 'Κλειστή'].includes(l.status || 'Ενεργή'));
   return provincesAll(true).map((p) => ({ short: p.short, title: p.full_title || p.short, logins: [S(p.email).toLowerCase()].filter((e) => EMAIL_RE.test(e)), // μόνο το μοναδικό email της Επαρχίας
     lodges: lodges.filter((l) => S(l.provincial) === S(p.short)).map((l) => { const s = secretaryOf(l), no = lodgeNoKey(l.number);
       return { number: no, name: S(l.name), lodge_email: S(l.email).toLowerCase(), secretary_first: s.first, secretary_last: s.last, secretary_mobile: S(l.secretary_mobile),
@@ -92,7 +92,7 @@ export const inviteMail = () => ({ subject: 'Γραμματείς Στοών —
     + 'Η σελίδα δείχνει μόνο τις Στοές της Επαρχίας σας και ελέγχει αν ο Γραμματέας είναι μέλος της Στοάς και αν έχει Δίπλωμα Διδασκάλου.\n\nΜε αδελφικούς χαιρετισμούς,\nΜεγάλη Γραμματεία ΕΜΣτΕ' });
 
 function secretariesPage({ query = {} }) {
-  const prov = query.prov || '', provs = provincesAll(true), ls = lodgesAll(true).filter((l) => (l.status || 'Ενεργή') !== 'Ανενεργή' && (!prov || S(l.provincial) === prov));
+  const prov = query.prov || '', provs = provincesAll(true), ls = lodgesAll(true).filter((l) => !['Ανενεργή', 'Κλειστή'].includes(l.status || 'Ενεργή') && (!prov || S(l.provincial) === prov));
   const log = new Map(); for (const x of sortBy(db.all('lodge_secretary_log'), (x) => x.at || '')) log.set(x.lodge_number, x);
   const rows = ls.map((l) => { const s = secretaryOf(l), c = secretaryCheck(l), last = log.get(lodgeNoKey(l.number));
     return { l, c, html: [`<b>${esc(l.number)}</b>`, `<a href="#/lodges/edit/${l.id}">${esc(l.name)}</a><br><small class="muted">${esc(l.provincial || '—')}</small>`, S(l.email) ? esc(l.email) : '<span class="vwarn">χωρίς email Στοάς</span>',
@@ -111,7 +111,7 @@ ${portalReady() ? '' : '<p class="vwarn">Χρειάζεται πρώτα η ρύ
 <form class="toolbar" id="sprov"><select name="prov"><option value="">Όλες οι Επαρχίες</option>${provs.map((p) => `<option${p.short === prov ? ' selected' : ''}>${esc(p.short)}</option>`).join('')}</select><button class="btn">Φίλτρο</button>
 <span class="muted"><b>${full}</b> από ${rows.length} Στοές πλήρεις (email Στοάς + Γραμματέας μέλος της)</span></form>
 <details class="card fold"><summary><b>Email εισόδου ανά Επαρχία</b> <small class="muted">(το μοναδικό email της Επαρχιακής Μεγάλης Γραμματείας)</small></summary>
-${table(['Επαρχία', 'Email εισόδου', 'Στοές'], provs.map((p) => [esc(p.short), esc(S(p.email)) || '<span class="vwarn">—</span>', lodgesAll(true).filter((l) => S(l.provincial) === S(p.short) && (l.status || 'Ενεργή') !== 'Ανενεργή').length]))}<p><a href="#/provinces">Επαρχίες → αλλαγή email</a></p></details>
+${table(['Επαρχία', 'Email εισόδου', 'Στοές'], provs.map((p) => [esc(p.short), esc(S(p.email)) || '<span class="vwarn">—</span>', lodgesAll(true).filter((l) => S(l.provincial) === S(p.short) && !['Ανενεργή', 'Κλειστή'].includes(l.status || 'Ενεργή')).length]))}<p><a href="#/provinces">Επαρχίες → αλλαγή email</a></p></details>
 ${table(['Αρ.', 'Στοά', 'Email Στοάς', 'Γραμματέας · κινητό', 'Μητρώο', 'Τελευταία αλλαγή'], rows.map((r) => r.html))}`,
     mount(el) {
       const st = el.querySelector('#sst'), busy = async (m, fn) => { st.textContent = '⏳ ' + m; try { return await fn(); } catch (e) { toast(e.message || String(e), 'error'); return null; } finally { st.textContent = ''; } };

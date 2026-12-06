@@ -30,7 +30,7 @@ ${p.kind === 'Εθνική' ? '' : `<div style="margin-top:8px"><a href="#/direc
 <td data-label="Αρ."><b>${esc(l.number)}</b></td><td data-label="Στοά"><b>${esc(l.name)}</b>${(l.status || 'Ενεργή') === 'Ενεργή' ? '' : `<br><small class="muted">${esc(l.status)}</small>`}<br><small class="muted">${esc(lodgeTitle(l))}</small></td>
 <td data-label="ΕπΜΣτ.">${esc(l.provincial || '—')}</td><td data-label="Τυπικό">${esc(l.ritual)}</td><td data-label="Τόπος">${esc(l.meeting_place || l.orient)}</td><td data-label="Σεβάσμιος">${esc(om.name)}</td><td data-label="Γραμματέας">${esc(os.name)}</td>
 <td data-label="Email">${mail(lodgeEmail(l))}</td><td data-label="Ενέργειες" class="actions-cell">${letter(lodgeTitle(l), lodgeEmail(l))} <a class="btn small" href="#/lodges/edit/${l.id}">Επεξεργασία</a></td></tr>`; }).join('');
-  const act = lodges.filter((l) => (l.status || 'Ενεργή') !== 'Ανενεργή'), nomail = act.filter((l) => !lodgeEmail(l)).length, noprov = act.filter((l) => !l.provincial).length;
+  const act = lodges.filter((l) => !['Ανενεργή', 'Κλειστή'].includes(l.status || 'Ενεργή')), nomail = act.filter((l) => !lodgeEmail(l)).length, noprov = act.filter((l) => !l.provincial).length;
   const missGm = regional.filter((p) => !provinceRoles(p)[0].name).length, missGs = regional.filter((p) => !provinceRoles(p)[1].name).length;
   const todo = nomail || noprov || missGm || missGs ? `<p class="muted" style="margin:8px 0 0">Προς συμπλήρωση: ${missGm} Επαρχίες χωρίς ΕπΜΔ · ${missGs} χωρίς ΕπΜΓρ. · ${nomail} ενεργές Στοές χωρίς email · ${noprov} χωρίς Επαρχία.</p>` : '';
   return {

@@ -654,7 +654,7 @@ def test_official_lodges_applied_to_existing_database(app):
     assert a['email'] == 'akropolis@example.com' and a['master'] == 'Σεβάσμιος Α'
     assert a['full_title'] == 'ΣΣτ. 2 Ακρόπολις υπό την Σκ. της ΕπΜΣτ. Αθηνών'
     assert lodges['52']['status'] == 'Ανενεργή' and lodges['117']['kind'] == 'Ειδική' and lodges['Φ']['orient'] == 'Κερκύρας'
-    assert lodges['117']['provincial'] == 'ΕπΜΣτ. Αθηνών'  # κατά τον πίνακα «email Επαρχίας ανά Στοά»
+    assert lodges['117']['provincial'] == 'ΕπΜΣτ. Ιονίων Νήσων'  # εντολή ΜΓρ 6/12/2026 (αρχικά Αθηνών κατά τον πίνακα)
     assert lodges['118']['name'] == 'ΑΤΛΑΣ' and lodges['118']['orient'] == 'Πειραιώς' and lodges['118']['founded_on'] == '2026-11-02' and lodges['118']['provincial'] == 'ΕπΜΣτ. Πειραιώς & Νήσων Αρχ. Αιγαίου'
     assert 'lodges-official-2026-10' in gh.read_json('data/settings.json')['_migrations']
     app.page.wait_for_timeout(3000)  # η πρώτη δημοσίευση των δημόσιων αρχείων (1,5″ μετά το άνοιγμα) να έχει τελειώσει
@@ -748,7 +748,7 @@ def test_official_provinces_applied_and_lodges_counted(app):
     assert ps['ΕΜΣτΕ Α.Ε. & Α.Τ.']['email'] == 'grand.secretary@nglgreece.gr'
     app.go('/provinces')
     rows = app.page.locator('tr', has_text='ΕπΜΣτ. Αθηνών').first.inner_text()
-    assert '37' in rows  # 36 + η 117 ΣΠΥΡΟΣ ΣΑΜΑΡΑΣ
+    assert '36' in rows  # η 117 ΣΠΥΡΟΣ ΣΑΜΑΡΑΣ μεταφέρθηκε στην ΕπΜΣτ. Ιονίων Νήσων (6/12/2026)
 
 
 def test_lodge_rituals_and_masters_pasted(app):
@@ -1115,6 +1115,15 @@ def test_member_death_cross(app):
     app.go('/members?q=Εκδημήσας&field=surname')
     row = app.page.locator('tr', has_text='Εκδημήσας')
     assert row.locator('.dead').count() == 1 and '✝ Μετέστη 05/12/2026' in row.inner_text()
+
+
+def test_lodge_closed_status_is_inactive(app):
+    # «Κλειστή» Στοά: επιλογή στην κατάσταση και εκτός των ενεργών Στοών (λίστες, Πύλη, Αρχείο)
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const L = await import('./modules/lodges.js');
+      await db.save('x', (tx) => { tx.insert('lodges', { number: '973', name: 'ΔΟΚΙΜΗ ΚΛΕΙΣΤΗ', status: 'Κλειστή' }); tx.insert('lodges', { number: '974', name: 'ΔΟΚΙΜΗ ΕΝΕΡΓΗ', status: 'Ενεργή' }); });
+      const act = L.lodgesAll(true).map((l) => l.number); return [L.LODGE_STATUSES.includes('Κλειστή'), act.includes('973'), act.includes('974')]; }""")
+    assert r == [True, False, True], r
 
 
 def test_decree_live_preview(app):

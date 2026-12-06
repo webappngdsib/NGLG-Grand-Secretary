@@ -8,7 +8,7 @@ import { lodgeOfficer, linkOfficer, fullName } from '../core/officers.js';
 import { provincialChoices } from './provinces.js';
 import { resolveFileImages } from '../core/paper.js';
 
-export const LODGE_STATUSES = ['Ενεργή', 'Σε αργία', 'Ανενεργή'];
+export const LODGE_STATUSES = ['Ενεργή', 'Σε αργία', 'Ανενεργή', 'Κλειστή'];
 export const LODGE_KINDS = ['Κανονική', 'Ειδική', 'Ερευνητική', 'Αγγλόφωνη', 'Γαλλόφωνη', 'Γερμανόφωνη', 'Ιταλόφωνη'];
 // Επίσημος κατάλογος Στοών (seed/lodges.json): αριθμός, όνομα, ΕπΜΣτ., Ανατολή, είδος, κατάσταση, Τυπικό, πλήρης τίτλος.
 const official = async () => (await fetch(new URL('../seed/lodges.json', import.meta.url))).json();
@@ -42,6 +42,14 @@ db.migrate('lodges-provincial-by-province-email-2026-10', async (tx) => {
 });
 
 // Τυπικό: 19 Στοές εργάζονται σε Σκωτικό (η Φοίνιξ Κερκύρας σε Σκωτικό 1700)· οι υπόλοιπες σε Emulation.
+// Εντολή Μεγάλου Γραμματέως 6/12/2026: η Στοά 117 ανήκει στην ΕπΜΣτ. Ιονίων Νήσων· η Στοά 73 είναι κλειστή
+db.migrate('lodges-117-ionian-73-closed-2026-12', (tx) => {
+  const ion = tx.all('grand_lodges').find((p) => /Ιονίων/.test(p.short || ''));
+  for (const l of tx.all('lodges')) {
+    if (String(l.number) === '117' && ion && l.provincial !== ion.short) tx.update('lodges', l.id, { provincial: ion.short });
+    if (String(l.number) === '73' && l.status !== 'Κλειστή') tx.update('lodges', l.id, { status: 'Κλειστή' });
+  }
+});
 db.migrate('lodges-rituals-2026-10', (tx) => {
   for (const l of tx.all('lodges')) {
     const r = lodgeNoKey(l.number) === 'Φ' ? 'ΣΚΩΤΙΚΟ 1700' : String(l.ritual || '').trim() === 'Αμίλης' ? 'Emulation' : null;
@@ -59,7 +67,7 @@ const cleanGreek = (v) => String(v || '').toUpperCase().replace(/[ABEZHIKMNOPTXY
 export const cleanLodgeName = (v) => String(v || '').replace(/\s+/g, ' ').trim().split(' ')
   .map((w) => (/[A-Za-z]/.test(w) ? w.replace(/[ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ]/g, (c) => 'ABEZHIKMNOPTYX'['ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ'.indexOf(c)]) : w)).join(' ');
 const sortKey = (x) => (/^\d+$/.test(String(x.number)) ? Number(x.number) : 1e9);
-export const lodgesAll = (activeOnly = false) => sortBy(db.all('lodges').filter((x) => !activeOnly || (x.status || 'Ενεργή') !== 'Ανενεργή'), sortKey, 'number');
+export const lodgesAll = (activeOnly = false) => sortBy(db.all('lodges').filter((x) => !activeOnly || !['Ανενεργή', 'Κλειστή'].includes(x.status || 'Ενεργή')), sortKey, 'number');
 export function lodgeTitle(x, prefix = 'Σεβ. Στοά') {
   const n = String(x.number || '').trim();
   let t = `${prefix} «${String(x.name || '').trim()}»`;

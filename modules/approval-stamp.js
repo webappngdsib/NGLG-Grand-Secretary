@@ -21,7 +21,7 @@ export function approvalLodges() {
   const all = db.all('lodges'), byNo = new Map(all.map((l) => [String(l.number), l])), have = new Set(APPROVAL_LODGES.map((l) => l.number));
   const prov = new Map(), seat = new Map();
   for (const a of APPROVAL_LODGES) { const l = byNo.get(a.number); if (!l) continue; if (l.provincial && !prov.has(l.provincial)) prov.set(l.provincial, a); if (l.orient && !seat.has(l.orient)) seat.set(l.orient, a.seat); }
-  const extra = all.filter((l) => /^\d+$/.test(String(l.number)) && !have.has(String(l.number)) && !EXCLUDED.includes(String(l.number)) && (l.status || 'Ενεργή') !== 'Ανενεργή').map((l) => {
+  const extra = all.filter((l) => /^\d+$/.test(String(l.number)) && !have.has(String(l.number)) && !EXCLUDED.includes(String(l.number)) && !['Ανενεργή', 'Κλειστή'].includes(l.status || 'Ενεργή')).map((l) => {
     const p = prov.get(l.provincial), m = /^(\S+)\s+(.*)$/.exec(String(l.provincial || ''));
     return { number: String(l.number), name: String(l.name || '').toUpperCase(), administration: p ? p.administration : m ? m[1] : '', province: p ? p.province : m ? m[2].toUpperCase() : '', seat: seat.get(l.orient) || l.orient || '', kind: String(l.kind || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase() };
   });

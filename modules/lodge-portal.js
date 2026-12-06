@@ -211,7 +211,7 @@ db.migrate('lodge-portal-public-names-2026-12', (tx) => { if (S(tx.setting('lodg
 
 // ---------------------------------------------------------------- σελίδα
 function portalPage({ query = {} }) {
-  const { url, key } = cfg(), sess = portalSession(), ls = lodgesAll(true).filter((l) => l.status !== 'Ανενεργή').sort((a, b) => (Number(a.number) || 1e9) - (Number(b.number) || 1e9));
+  const { url, key } = cfg(), sess = portalSession(), ls = lodgesAll(true).filter((l) => !['Ανενεργή', 'Κλειστή'].includes(l.status)).sort((a, b) => (Number(a.number) || 1e9) - (Number(b.number) || 1e9));
   const withCode = ls.filter((l) => codeOf(l.number)), log = sortBy(db.all('lodge_portal_log'), (x) => x.at || '').reverse().slice(0, 60);
   const rows = ls.map((l) => { const c = codeOf(l.number), em = lodgeEmails(l);
     return [`<b>${esc(l.number)}</b>`, `${esc(l.name)}<br><small class="muted">${esc(l.provincial || '')}</small>`,

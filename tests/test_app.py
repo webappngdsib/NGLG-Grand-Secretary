@@ -3848,6 +3848,9 @@ def test_namedays_bulk_send_selected(app):
     t = app.text('.print-area')
     assert t.count('Ευχές σήμερα ') == 1 and 'για την ονομαστική εορτή του Αγίου Νικολάου' in t and '2 μέλη έλαβαν email ευχών' in t, t[:400]
     assert app.page.locator('.print-area tbody tr').count() == 2 and 'Θέμα' not in app.page.inner_text('.print-area thead')
+    # αποστολή στον ΜΔ: καρτέλα Gmail με το PDF συνημμένο (όχι μακρύς σύνδεσμος Gmail που δεν ανοίγει)
+    app.page.wait_for_selector('.mailsheet [data-ms=send]')
+    assert 'Anafora_Eyxon_' in app.page.inner_text('.mailsheet') and app.page.locator('a[href*="mail.google.com"][href*="body="]').count() == 0
     app.page.evaluate('window.print = () => {}')
     app.page.click('[data-act=print]')
     app.page.locator('dialog.rptask button[value=hide]').click()

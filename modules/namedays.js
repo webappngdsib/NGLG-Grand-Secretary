@@ -523,15 +523,21 @@ function reportPage({ query }) {
   const fk = Object.keys(feasts).sort(), n = rows.length, dd = parseIso(d);
   const when = `${d === today() ? 'σήμερα' : 'της'} ${dd.getDate()} ${MONTHS_GEN[dd.getMonth()]} ${dd.getFullYear()}`;
   const title = fk.length ? `Ευχές ${when} για την ονομαστική εορτή ${fk.map(of).join(' και ')}` : `Ευχές ${when}`;
-  const body = `Σεβασμιώτατε Μεγάλε Διδάσκαλε,\n\nσας υποβάλλω συνημμένα την αναφορά αποστολής ευχών ονομαστικής εορτής εκ μέρους σας: ${title}.\n\nΑπεστάλησαν ${n} email ευχών:\n` + rows.map((r, i) => `${i + 1}. ${r.name}`).join('\n') + `\n\n${gsSignatureText()}`;
+  // Σύντομο κείμενο: η αναλυτική λίστα είναι στο συνημμένο PDF (ο μακρύς σύνδεσμος του Gmail δεν άνοιγε)
+  const body = `Σεβασμιώτατε Μεγάλε Διδάσκαλε,\n\nσας υποβάλλω συνημμένα την αναφορά αποστολής ευχών ονομαστικής εορτής εκ μέρους σας: ${title}.\n\nΑπεστάλησαν ${n} email ευχών — αναλυτικά στο συνημμένο PDF.\n\n${gsSignatureText()}`;
+  const pdfName = `Anafora_Eyxon_${d}`;
   const tbl = `<table><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Email</th><th class="c-time">Ώρα</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.email)}</td><td class="c-time">${esc(String(r.sent_at || '').slice(11, 16))}</td></tr>`).join('') || '<tr><td colspan="4">Δεν στάλθηκαν ευχές αυτή την ημέρα.</td></tr>'}</tbody></table>`;
   return {
     title: 'Αναφορά ευχών',
     html: `<div class="noprint"><h1>Αναφορά ευχών</h1><form class="toolbar" id="df"><input type="date" name="d" value="${esc(d)}" style="width:auto"><button class="btn">Προβολή</button><button type="button" class="btn primary" data-act="print">⬇ PDF / Εκτύπωση</button><a class="btn" href="#/namedays">Εορτολόγιο</a></form>
-${rows.length ? `<div class="card">${senderBanner('general')}<p>Αποστολή στον Μεγάλο Διδάσκαλο (${esc(gm || 'ορίστε email ΜΔ στην εγγραφή «ΕΜΣτΕ» των Επαρχιών')}): πατήστε «PDF», αποθηκεύστε το και επισυνάψτε το.</p>
-<div class="toolbar">${mailButtons({ to: gm, subject: title, body, kind: 'general' })}</div></div>` : ''}</div>
+${rows.length ? `<section class="card"><h3 style="margin-top:0">📤 Αποστολή στον Μεγάλο Διδάσκαλο — με συνημμένο PDF της Αναφοράς</h3>${gm ? '' : '<p class="warn">Δεν έχει οριστεί email ΜΔ (εγγραφή «ΕΜΣτΕ» στις Επαρχίες) — συμπληρώστε το «Προς».</p>'}<div class="mailsheet"></div></section>` : ''}</div>
 <div class="print-area">${reportPaper(title, `${n} ${n === 1 ? 'μέλος' : 'μέλη'} έλαβαν email ευχών`, tbl)}</div>`,
-    mount(el) { onSubmit(el.querySelector('#df'), (x) => go('/namedays/report', x)); bind(el, { async print() {
+    mount(el) {
+      onSubmit(el.querySelector('#df'), (x) => go('/namedays/report', x));
+      if (el.querySelector('.mailsheet')) import('../core/gmail.js').then(({ mailSheet }) => mailSheet(el, { kind: 'general', pdfName,
+        getMsg: () => ({ to: gm, cc: '', bcc: '', subject: title, body }),
+        getPdf: async () => ({ blob: await (await import('../core/pdf.js')).paperPdf(el.querySelector('.print-area .paper'), { title: pdfName }), name: pdfName + '.pdf' }) }));
+      bind(el, { async print() {
       const hide = await askHideTime(); if (hide === null) return;
       el.querySelector('.print-area').classList.toggle('no-time', hide);
       printPaper(`anafora-eyxon-${d}`);

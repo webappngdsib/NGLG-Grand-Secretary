@@ -299,6 +299,19 @@ export function greetHtml(text) {
   return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${PLAQUE}${out}</div>`;
 }
 
+// Εορτολόγιο: μόνο η κύρια Στοά (η πρώτη ενεργή κατά σειρά), ώστε κάθε μέλος να πιάνει μία γραμμή· οι υπόλοιπες ως «+N» με tooltip
+const goneLodge = (l) => /ΔΙΑΓΡΑΦ|ΜΕΤΕΣΘ/.test(String(l.member_status || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase());
+export function mainLodge(ls) {
+  const xs = (ls || []).filter((l) => l.lodge_name || l.lodge_number);
+  return xs.find((l) => !goneLodge(l)) || xs[0] || null;
+}
+function mainLodgeCell(ls) {
+  const xs = (ls || []).filter((l) => l.lodge_name || l.lodge_number), m = mainLodge(xs);
+  if (!m) return '<span class="muted">—</span>';
+  const rest = xs.length - 1;
+  return `<span class="muted ndlodge" title="${esc(memberLodgesLine(xs))}">${esc(`${m.lodge_name || ''} ${m.lodge_number || ''}`.trim())}${rest > 0 ? ` <small>+${rest}</small>` : ''}</span>`;
+}
+
 function range(q) {
   // χωρίς ημερομηνίες: μόνο σήμερα· με «Από» χωρίς «Έως»: μόνο εκείνη η ημέρα
   const t = today(), frm = parseIso(q.frm) ? q.frm : t, to = parseIso(q.to) ? q.to : frm;
@@ -318,8 +331,8 @@ function listPage({ query }) {
     last = g.date;
     const rows = g.members.map((m) => [greetEmail(m) ? `<input type="checkbox" name="k" value="${m.id}|${g.date}|${esc(g.label)}" style="width:auto">` : '',
       `<b>${esc(m.surname)}</b> ${esc(m.first_name)}${sent[`${m.id}|${g.date}`] ? ` <span class="vok">✓ Ευχές ${esc(fmtDate(sent[`${m.id}|${g.date}`]))}</span>` : ''}`,
-      `<span class="muted">${esc(memberLodgesLine(m.lodges))}</span>`, esc(m.mobile || '—'), esc(greetEmail(m) || '—')]);
-    return `${head}<div class="card" style="margin:8px 0"><h3 style="margin-top:0">${esc(g.label)} <small class="muted">${g.members.length} ${g.members.length === 1 ? 'μέλος' : 'μέλη'}${g.movable ? ' · κινητή εορτή' : ''}</small></h3>${table(['✓', 'Ονοματεπώνυμο', 'Στοές', 'Κινητό', 'Email'], rows)}</div>`;
+      mainLodgeCell(m.lodges), esc(m.mobile || '—'), esc(greetEmail(m) || '—')]);
+    return `${head}<div class="card" style="margin:8px 0"><h3 style="margin-top:0">${esc(g.label)} <small class="muted">${g.members.length} ${g.members.length === 1 ? 'μέλος' : 'μέλη'}${g.movable ? ' · κινητή εορτή' : ''}</small></h3>${table(['✓', 'Ονοματεπώνυμο', 'Στοά', 'Κινητό', 'Email'], rows)}</div>`;
   }).join('') || emptyRange(frm, to);
   return {
     title: 'Εορτολόγιο',

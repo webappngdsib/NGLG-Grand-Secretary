@@ -1076,11 +1076,13 @@ def test_namedays_strict_range_and_live_filter(app):
 def test_namedays_greet_pick_unsent_and_fold(app):
     # Ευχές: κουμπί «Μόνο όσοι δεν έχουν λάβει ευχές» + χωρίς οριζόντια κύλιση σε Samsung Fold (κλειστό/ανοιχτό)
     app.connect_local()
-    add_member(app, surname='Πρώτος', first='Νικόλαος', email='n1@example.com', mobile='')
+    add_member(app, surname='Πρώτος', first='Νικόλαος', email='n1@example.com', mobile='', lodges='ΠΑΡΘΕΝΩΝ | 3 | 1. ΤΑΚΤΙΚΟ\nΑΡΜΟΝΙΑ | 7 | 1. ΤΑΚΤΙΚΟ')
     add_member(app, surname='Δεύτερος', first='Νικόλαος', email='n2@example.com', mobile='')
     y = date.today().year
     app.go(f'/namedays?frm={y}-12-06&to={y}-12-06')
-    app.page.locator('input[name=k]').first.check()
+    cell = app.page.locator('tr', has_text='Πρώτος').locator('.ndlodge')  # μόνο η κύρια Στοά, οι άλλες ως «+1» (tooltip)
+    assert 'ΠΑΡΘΕΝΩΝ 3' in cell.inner_text() and '+1' in cell.inner_text() and 'ΑΡΜΟΝΙΑ' not in cell.inner_text(), cell.inner_text()
+    assert 'ΑΡΜΟΝΙΑ 7' in cell.get_attribute('title')
     for cb in app.page.locator('input[name=k]').all():
         cb.check()
     app.click('✉ Ευχές στους επιλεγμένους')

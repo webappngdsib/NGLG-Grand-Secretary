@@ -884,3 +884,5 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
   .gtbl select{max-width:100%}
   .gprev-box{width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
 }
+/* Εορτολόγιο: μία γραμμή ανά μέλος (μόνο η κύρια Στοά) */
+.ndlodge{white-space:nowrap}

@@ -201,8 +201,13 @@ export function publishPublic(tx) {
   const nos = new Set([...tx.all('lodge_portal_codes').filter((c) => c.code).map((c) => lodgeNoKey(c.lodge_number)), ...tx.all('lodges').filter(loginEmail).map((l) => lodgeNoKey(l.number))]);
   const lodges = tx.all('lodges').filter((l) => nos.has(lodgeNoKey(l.number))).map((l) => ({ number: lodgeNoKey(l.number), name: S(l.name) }))
     .sort((a, b) => (Number(a.number) || 1e9) - (Number(b.number) || 1e9));
-  tx.putFile('public/lodge-portal.json', new TextEncoder().encode(JSON.stringify({ api_url: S(tx.setting('lodge_portal_url')), lodges })));
+  // Επίσημα ονόματα του εορτολογίου (με τόνους) για τον έλεγχο γραφής των νέων μελών — γενικά ονόματα, όχι στοιχεία μελών
+  const names = [...new Set(tx.all('namedays').flatMap((r) => String(r.name || '').split(/[\s,;/()«»·-]+/)).filter((w) => w && /[\u0300-\u036f]/.test(w.normalize('NFD'))))].sort((a, b) => a.localeCompare(b, 'el'));
+  tx.putFile('public/lodge-portal.json', new TextEncoder().encode(JSON.stringify({ api_url: S(tx.setting('lodge_portal_url')), lodges, names })));
 }
+
+// Εφάπαξ: ξαναγράφεται το δημόσιο αρχείο της Πύλης ώστε να περιέχει και τα επίσημα ονόματα του εορτολογίου (έλεγχος γραφής)
+db.migrate('lodge-portal-public-names-2026-12', (tx) => { if (S(tx.setting('lodge_portal_url'))) publishPublic(tx); });
 
 // ---------------------------------------------------------------- σελίδα
 function portalPage({ query = {} }) {

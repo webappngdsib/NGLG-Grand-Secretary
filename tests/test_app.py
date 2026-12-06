@@ -3946,7 +3946,7 @@ def test_lodge_secretary_page(browser, base_url):
             return route.fulfill(json={'ok': True, 'version': 5, 'version_name': 'ΑλλαγήΣτοά118έκδοση5-27Οκτ26', 'changes': 2, 'mailed': 'atlas@example.com'})
         return route.fulfill(json={'ok': False, 'error': 'unknown_action'})
     page = browser.new_page()
-    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': [{'number': '2', 'name': 'ΑΚΡΟΠΟΛΙΣ'}, {'number': '118', 'name': 'ΑΤΛΑΣ'}]}))
+    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': [{'number': '2', 'name': 'ΑΚΡΟΠΟΛΙΣ'}, {'number': '118', 'name': 'ΑΤΛΑΣ'}], 'names': ['Γεώργιος', 'Νικόλαος', 'Πέτρος']}))
     page.route(API, api)
     page.goto(base_url + 'lodge/')
     # είσοδος με τον αριθμό της Στοάς: μήνυμα για το καταχωρισμένο email (κεφαλαία 14px) → κωδικός στο email της Στοάς
@@ -3967,12 +3967,23 @@ def test_lodge_secretary_page(browser, base_url):
     page.check('#showDereg')
     assert page.locator('#mbody tr').count() == 2
     assert page.is_hidden('#savebar')  # χωρίς αλλαγές δεν φαίνεται η μπάρα αποθήκευσης
+    # ελλείψεις: σήμανση ανά μέλος, πλήθος και φίλτρο
+    assert 'Λείπουν: Email, Κινητό, Ημ. μύησης' in page.inner_text('#mbody') and '1 με ελλείψεις' in page.inner_text('#stats')
+    page.check('#onlyMiss'); assert page.locator('#mbody tr').count() == 1; page.uncheck('#onlyMiss')
+    # Excel με όλα τα στοιχεία της Στοάς
+    with page.expect_download() as dl:
+        page.click('#xlsBtn')
+    assert dl.value.suggested_filename.startswith('Mitroo_Stoas_118_') and dl.value.suggested_filename.endswith('.xlsx')
     page.click('[data-edit="0"]')
     page.fill('#f_mobile', '6900000001')
     page.click('#ef button[value=ok]')
     page.wait_for_selector('#nchg:has-text("1 μέλος άλλαξε")')
     page.click('#addBtn')
-    page.fill('#f_surname', 'Νεοφώτιστος'); page.fill('#f_first_name', 'Πέτρος'); page.fill('#f_degree', 'Μαθητής'); page.fill('#f_date_ea', '2026-10-20')
+    # κανόνες ονομάτων: ΚΕΦΑΛΑΙΑ → λάθος (μένει ανοιχτό)· το όνομα παίρνει την επίσημη γραφή του εορτολογίου
+    page.fill('#f_surname', 'ΝΕΟΦΩΤΙΣΤΟΣ'); page.fill('#f_first_name', 'πετρος'); page.fill('#f_degree', 'Μαθητής')
+    page.click('#ef button[value=ok]')
+    assert page.locator('#edit[open]').count() == 1 and 'πεζά και τόνο' in page.inner_text('#emsg') and 'Ημ. μύησης' in page.inner_text('#emsg')
+    page.fill('#f_surname', 'Νεοφώτιστος'); page.fill('#f_date_ea', '2026-10-20')
     page.click('#ef button[value=ok]')
     page.wait_for_selector('#nchg:has-text("2 μέλη άλλαξαν")')
     page.select_option('#ntype', 'Αναγγελία Εισδοχής'); page.fill('#note', 'Συνεδρία 20/10'); page.fill('#nby', 'Γραμματέας Δοκιμής')
@@ -3985,7 +3996,7 @@ def test_lodge_secretary_page(browser, base_url):
     b = saved[0]
     assert b['lodge'] == '118' and b['session'] == 'l' * 40 and b['base_version'] == 4 and b['note_type'] == 'Αναγγελία Εισδοχής' and b['by'] == 'Γραμματέας Δοκιμής'
     new = [m for m in b['members'] if m['id'] is None]
-    assert len(new) == 1 and new[0]['surname'] == 'Νεοφώτιστος' and new[0]['lodge']['member_status'] == '1. ΤΑΚΤΙΚΟ'
+    assert len(new) == 1 and new[0]['surname'] == 'Νεοφώτιστος' and new[0]['first_name'] == 'Πέτρος' and new[0]['lodge']['member_status'] == '1. ΤΑΚΤΙΚΟ'
     assert [m for m in b['members'] if m['id'] == 1][0]['mobile'] == '6900000001' and 'ro' not in b['members'][0]
     # PDF · Πίνακας μελών (Α4): ενεργοί και διαγραφέντες, βαθμός, αξίωμα, ημερομηνία αξιώματος
     page.evaluate('window.print = () => {}')
@@ -4025,7 +4036,8 @@ def test_lodge_portal_admin_codes_push_and_apply(app):
     app.page.click('#pcfg button.primary')
     app.page.wait_for_selector('text=Η ρύθμιση της Πύλης αποθηκεύτηκε')
     pub = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const b = await db.file('public/lodge-portal.json'); return new TextDecoder().decode(b); }")
-    assert _j.loads(pub) == {'api_url': API, 'lodges': []}
+    pj = _j.loads(pub)
+    assert pj['api_url'] == API and pj['lodges'] == [] and 'Νικόλαος' in pj['names'] and 'Γεώργιος' in pj['names']  # + επίσημα ονόματα εορτολογίου (όχι στοιχεία μελών)
     app.page.on('dialog', lambda d: d.accept())
     app.page.click('[data-act=gen][data-n="2"]')
     app.page.wait_for_function("document.querySelector('[data-act=send][data-n=\"2\"]') || document.querySelector('.pcode')")

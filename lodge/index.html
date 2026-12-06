@@ -73,6 +73,10 @@
   }
   .lfound{margin-top:10px;font-size:14px;text-transform:uppercase;letter-spacing:.02em;font-weight:700;color:var(--ok)}
   .lfound.err{color:var(--warn)}
+  .miss{display:inline-block;margin-top:3px;font-size:12px;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:1px 6px}
+  #ef input.need,#ef select.need{border-color:#e0a100;background:#fffaf0}
+  .nmsg{font-size:14px;margin:8px 0}.nmsg ul{margin:4px 0 0 18px;padding:0}
+  .nhint{font-size:13px;color:var(--ink2);margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -102,7 +106,9 @@
         <input id="q" type="search" placeholder="🔎 Αναζήτηση μέλους…" style="flex:1;min-width:200px">
         <label class="row" style="margin:0;font-weight:500"><input type="checkbox" id="showDereg" style="width:auto"> Και οι διαγραφέντες</label>
         <button type="button" class="btn" id="addBtn">+ Νέο μέλος</button>
+        <label class="row" style="margin:0;font-weight:500"><input type="checkbox" id="onlyMiss" style="width:auto"> Μόνο με ελλείψεις</label>
         <button type="button" class="btn" id="pdfBtn">🖨 PDF · Πίνακας μελών</button>
+        <button type="button" class="btn" id="xlsBtn">⬇ Excel · όλα τα στοιχεία</button>
         <button type="button" class="btn small" id="logout">Έξοδος</button>
       </div>
     </div>
@@ -142,6 +148,8 @@
     <div><label for="f_wm_date">Ημ. Σεβασμίου</label><input id="f_wm_date" data-l="wm_date" type="date"></div>
     <div><label for="f_fee_rank">Στοά συνδρομής</label><select id="f_fee_rank" data-l="fee_rank"><option value="">—</option><option value="1">1η — πλήρης συνδρομή</option><option value="2">2η Στοά</option><option value="3">3η Στοά</option><option value="4">4η Στοά</option><option value="5">5η Στοά</option></select></div>
   </div>
+  <p class="nhint">✍ Επώνυμο και Όνομα <b>όπως στο διαβατήριο / στην ταυτότητα</b>, με πεζά και τόνο (π.χ. Παπαδόπουλος Νικόλαος)· το Όνομα γράφεται όπως στο <b>επίσημο εορτολόγιο</b>. Τα κίτρινα πεδία λείπουν.</p>
+  <div id="emsg" class="nmsg" aria-live="polite"></div>
   <p class="muted" id="ero" style="font-size:14px"></p>
   <div class="row" style="margin-top:12px"><button class="btn primary" value="ok">✔ Εντάξει</button><button class="btn" value="cancel" formnovalidate>Άκυρο</button></div>
 </form></dialog>
@@ -173,6 +181,41 @@
   const fmt = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || ''); };
   const isDereg = (m) => /ΔΙΑΓΡΑΦ/i.test(String((m.lodge || {}).member_status || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase());
   let API = '', S = null, base = [], cur = [], meta = {}, version = 0, editing = null;
+  // ---- Ελλείψεις: τα στοιχεία που πρέπει να έχει κάθε ενεργό μέλος
+  const foldx = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').trim();
+  const degLevel = (d) => { const f = foldx(d); return /διδασκαλ|γ΄|γ'/.test(f) ? 3 : /εταιρ|β΄|β'/.test(f) ? 2 : /μαθητ|α΄|α'/.test(f) ? 1 : 0; };
+  function missing(m) {
+    if (isDereg(m)) return [];
+    const L = m.lodge || {}, lv = degLevel(m.degree), out = [];
+    if (!str(m.email)) out.push('email'); if (!str(m.mobile)) out.push('mobile'); if (!str(m.degree)) out.push('degree');
+    if (!str(m.date_ea)) out.push('date_ea'); if (lv >= 2 && !str(m.date_fc)) out.push('date_fc'); if (lv >= 3 && !str(m.date_mm)) out.push('date_mm');
+    if (!str(L.capacity)) out.push('capacity');
+    return out;
+  }
+  // ---- Κανόνες ονομάτων: όπως στο διαβατήριο (πεζά με τόνο, ένα αλφάβητο ανά λέξη) · Όνομα όπως στο επίσημο εορτολόγιο
+  let NAMES = new Map();
+  const GR = /[\u0370-\u03ff\u1f00-\u1fff]/, LAT = /[A-Za-z]/;
+  const cap1 = (w) => w.charAt(0).toLocaleUpperCase('el') + w.slice(1);
+  const vowelGroups = (w) => (foldx(w).match(/[αεηιουω]+/g) || []).length;
+  function checkName(k, v) {
+    const errs = [], warns = []; let val = str(v).replace(/\s*-\s*/g, ' - ');
+    if (!val) return { val, errs, warns };
+    if (/[^\p{L}\s'’.-]/u.test(val)) errs.push(`${LABELS[k]}: μόνο γράμματα (όχι αριθμοί ή σύμβολα).`);
+    const words = val.split(/(\s+|\s-\s)/);
+    const fixed = words.map((w) => {
+      if (!/\p{L}/u.test(w)) return w;
+      if (GR.test(w) && LAT.test(w)) errs.push(`${LABELS[k]} «${w}»: ανακατεμένα ελληνικά και λατινικά γράμματα — ξαναγράψτε το μόνο με ελληνικά.`);
+      if (w.length > 1 && w === w.toLocaleUpperCase('el') && w !== w.toLocaleLowerCase('el')) { errs.push(`${LABELS[k]} «${w}»: γράψτε με πεζά και τόνο, όπως στο διαβατήριο (π.χ. «${cap1(w.toLocaleLowerCase('el'))}» με τόνο).`); return w; }
+      let x = cap1(w);
+      if (k === 'first_name' && NAMES.size) {
+        const off = NAMES.get(foldx(x));
+        if (off) x = off; else warns.push(`Το όνομα «${x}» δεν υπάρχει στο επίσημο εορτολόγιο — βεβαιωθείτε ότι γράφεται ακριβώς όπως στο διαβατήριο / στην ταυτότητα.`);
+      }
+      if (GR.test(x) && vowelGroups(x) >= 2 && !/[\u0301]/.test(x.normalize('NFD'))) warns.push(`${LABELS[k]} «${x}»: δεν έχει τόνο.`);
+      return x;
+    }).join('');
+    return { val: fixed, errs, warns };
+  }
 
   // portal.json: το δημοσιεύει η εφαρμογή — { api_url, lodges: [{ number, name }] } (οι Στοές με κωδικό)
   let PUB = null;
@@ -217,12 +260,12 @@
 
   function render() {
     const q = str($('#q').value).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), all = $('#showDereg').checked, ch = changes(), chIds = new Set(ch.map((c) => String(c.id)));
-    const act = cur.filter((m) => !isDereg(m)).length;
-    $('#stats').innerHTML = `<span><b>${act}</b> ενεργά μέλη</span><span><b>${cur.length - act}</b> διαγραφέντες</span><span>Έκδοση Μητρώου: <b>${version}</b></span>`;
-    const rows = cur.map((m, i) => ({ m, i })).filter(({ m }) => (all || !isDereg(m) || chIds.has(String(m.id))) && (!q || `${m.surname} ${m.first_name} ${m.email} ${m.mobile}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)))
+    const act = cur.filter((m) => !isDereg(m)).length, nMiss = cur.filter((m) => missing(m).length).length, onlyMiss = $('#onlyMiss').checked;
+    $('#stats').innerHTML = `<span><b>${act}</b> ενεργά μέλη</span><span><b>${cur.length - act}</b> διαγραφέντες</span><span>⚠ <b>${nMiss}</b> με ελλείψεις</span><span>Έκδοση Μητρώου: <b>${version}</b></span>`;
+    const rows = cur.map((m, i) => ({ m, i })).filter(({ m }) => (all || !isDereg(m) || chIds.has(String(m.id))) && (!onlyMiss || missing(m).length) && (!q || `${m.surname} ${m.first_name} ${m.email} ${m.mobile}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)))
       .sort((a, b) => `${a.m.surname} ${a.m.first_name}`.localeCompare(`${b.m.surname} ${b.m.first_name}`, 'el'));
     $('#mbody').innerHTML = rows.map(({ m, i }) => `<tr class="${chIds.has(String(m.id)) ? 'changed' : ''}${isDereg(m) ? ' dereg' : ''}">
-<td><b>${esc(m.surname)} ${esc(m.first_name)}</b>${m.is_new || !base.some((b) => String(b.id) === String(m.id)) ? ' <span class="pill">νέο</span>' : ''}${m.ro && m.ro.registry ? `<br><small class="muted">Αρ. Μητρώου ${esc(m.ro.registry)}</small>` : ''}</td>
+<td><b>${esc(m.surname)} ${esc(m.first_name)}</b>${m.is_new || !base.some((b) => String(b.id) === String(m.id)) ? ' <span class="pill">νέο</span>' : ''}${m.ro && m.ro.registry ? `<br><small class="muted">Αρ. Μητρώου ${esc(m.ro.registry)}</small>` : ''}${missing(m).length ? `<br><span class="miss">⚠ Λείπουν: ${esc(missing(m).map((k) => LABELS[k] || k).join(', '))}</span>` : ''}</td>
 <td data-l="Βαθμός">${esc(m.degree || '—')}</td>
 <td data-l="Κατάσταση">${isDereg(m) ? '<span class="pill warn">Διαγραφείς</span>' : esc((m.lodge || {}).member_status || '—')}${(m.lodge || {}).capacity ? ` · ${esc(m.lodge.capacity)}` : ''}</td>
 <td data-l="Αξίωμα">${esc((m.ro || {}).office || '—')}${(m.ro || {}).office_date ? `<br><small class="muted">${esc(fmt(m.ro.office_date))}</small>` : ''}</td>
@@ -239,10 +282,38 @@
     $('#etitle').textContent = i === -1 ? 'Νέο μέλος' : `${m.surname} ${m.first_name}`;
     document.querySelectorAll('#ef [data-k]').forEach((x) => { x.value = str(m[x.dataset.k]); });
     document.querySelectorAll('#ef [data-l]').forEach((x) => { x.value = str((m.lodge || {})[x.dataset.l]); });
+    const need = new Set(missing(m));
+    document.querySelectorAll('#ef [data-k],#ef [data-l]').forEach((x) => x.classList.toggle('need', need.has(x.dataset.k || x.dataset.l)));
+    $('#emsg').innerHTML = ''; warned = '';
     const ro = m.ro || {};
     $('#ero').textContent = [ro.registry ? 'Αρ. Μητρώου: ' + ro.registry : '', ro.office ? 'Ανώτατο αξίωμα: ' + ro.office + (ro.office_date ? ' (' + fmt(ro.office_date) + ')' : '') : ''].filter(Boolean).join(' · ') + (ro.registry || ro.office ? ' — αλλάζουν μόνο από τη Μεγάλη Γραμματεία.' : '');
     $('#edit').showModal();
   }
+  // Έλεγχος πριν το «✔ Εντάξει»: λάθη → μένει ανοιχτό· προειδοποιήσεις → δεύτερο πάτημα για επιβεβαίωση
+  let warned = '';
+  $('#ef').addEventListener('submit', (e) => {
+    if (!e.submitter || e.submitter.value !== 'ok') return;
+    const orig = editing === -1 ? {} : cur[editing], isNew = editing === -1, errs = [], warns = [];
+    for (const k of ['surname', 'first_name']) {
+      const inp = $('#f_' + k);
+      if (!isNew && str(inp.value) === str(orig[k])) continue; // υπάρχον όνομα που δεν άλλαξε: δεν ελέγχεται
+      if (!str(inp.value)) { errs.push(`Συμπληρώστε το ${LABELS[k]}.`); continue; }
+      const r = checkName(k, inp.value); inp.value = r.val; errs.push(...r.errs); warns.push(...r.warns);
+    }
+    if (isNew) {
+      if (!str($('#f_degree').value)) errs.push('Συμπληρώστε τον Βαθμό.');
+      if (!str($('#f_date_ea').value)) errs.push('Συμπληρώστε την Ημ. μύησης.');
+      if (!str($('#f_capacity').value)) errs.push('Επιλέξτε Ιδιότητα.');
+      const fk = foldx(`${$('#f_surname').value} ${$('#f_first_name').value}`);
+      if (cur.some((x) => foldx(`${x.surname} ${x.first_name}`) === fk)) errs.push('Υπάρχει ήδη μέλος με το ίδιο ονοματεπώνυμο στη Στοά — αλλάξτε το υπάρχον αντί να προσθέσετε νέο.');
+    }
+    const key = warns.join('|');
+    if (errs.length || (warns.length && warned !== key)) {
+      e.preventDefault();
+      if (!errs.length) warned = key;
+      $('#emsg').innerHTML = `<div class="msg ${errs.length ? 'err' : 'ok'}" style="${errs.length ? '' : 'background:#fff4d6;color:#8a5a00'}">${errs.length ? '<b>Διορθώστε:</b>' : '<b>Ελέγξτε — αν είναι σωστά, πατήστε ξανά «✔ Εντάξει»:</b>'}<ul>${[...errs, ...warns].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    }
+  });
   $('#edit').addEventListener('close', () => {
     if ($('#edit').returnValue !== 'ok') return;
     const m = editing === -1 ? { lodge: {}, ro: {}, is_new: true } : JSON.parse(JSON.stringify(cur[editing]));
@@ -282,6 +353,19 @@
     const t = document.title; document.title = `Pinakas_Melon_Stoa_${meta.number}`; window.print(); document.title = t;
   }
 
+  async function excel() {
+    if (!window.XLSX) await new Promise((ok, bad) => document.head.append(Object.assign(document.createElement('script'), { src: '../vendor/xlsx.full.min.js', onload: ok, onerror: () => bad(new Error('Δεν φορτώθηκε η βιβλιοθήκη Excel.')) })));
+    const H = ['Επώνυμο', 'Όνομα', 'Αρ. Μητρώου', 'Βαθμός', 'Ημ. μύησης', 'Ημ. Εταίρου', 'Ημ. Διδασκάλου', 'Email', 'Κινητό', 'Κατάσταση στη Στοά', 'Ιδιότητα', 'Ημ. ιδιότητας',
+      'Ημ. Β΄ Επόπτη', 'Ημ. Α΄ Επόπτη', 'Ημ. Σεβασμίου', 'Ημ. διαγραφής', 'Στοά συνδρομής', 'Ανώτατο αξίωμα', 'Ημ. αξιώματος', 'Ελλείψεις'];
+    const rows = [...cur].sort((a, b) => `${a.surname} ${a.first_name}`.localeCompare(`${b.surname} ${b.first_name}`, 'el')).map((m) => { const L = m.lodge || {}, ro = m.ro || {};
+      return [m.surname, m.first_name, ro.registry || '', m.degree, fmt(m.date_ea), fmt(m.date_fc), fmt(m.date_mm), m.email, m.mobile, L.member_status, L.capacity, fmt(L.capacity_date),
+        fmt(L.jw_date), fmt(L.sw_date), fmt(L.wm_date), fmt(L.dereg_date), L.fee_rank || '', ro.office || '', fmt(ro.office_date || ''), missing(m).map((k) => LABELS[k] || k).join(', ')].map((v) => (v == null ? '' : String(v))); });
+    const ws = XLSX.utils.aoa_to_sheet([H, ...rows]); ws['!cols'] = H.map((h, i) => ({ wch: i < 2 ? 20 : i === 7 ? 28 : 14 })); ws['!autofilter'] = { ref: `A1:T${rows.length + 1}` };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `Στοά ${meta.number}`.slice(0, 31));
+    XLSX.writeFile(wb, `Mitroo_Stoas_${meta.number}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+  $('#xlsBtn').addEventListener('click', () => excel().catch((e) => show($('#amsg'), e.message || String(e))));
+  $('#onlyMiss').addEventListener('change', () => render());
   $('#mbody').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) openEdit(Number(b.dataset.edit)); });
   $('#addBtn').addEventListener('click', () => openEdit(-1));
   $('#q').addEventListener('input', render); $('#showDereg').addEventListener('change', render);
@@ -329,6 +413,7 @@
   (async () => {
     try { $('#nby').value = localStorage.getItem('nglg-lodge-by') || ''; } catch (e) { /* */ }
     API = await config();
+    if (PUB && Array.isArray(PUB.names)) NAMES = new Map(PUB.names.map((n) => [foldx(n), n]));
     const pre = new URLSearchParams(location.search).get('lodge');
     if (pre) { $('#lno').value = pre; if (API) lookup(); }
     let s = null; try { s = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { /* */ }

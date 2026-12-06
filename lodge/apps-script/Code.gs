@@ -16,9 +16,10 @@
  * Ο κώδικας είναι δημόσιος: δεν περιέχει κωδικούς, email ή δεδομένα μελών. Οδηγίες: lodge/README.md
  */
 
-const VERSION = 7;
+const VERSION = 8;
 const SESSION_SECONDS = 21600; // σύνδεση διαχειριστή: 6 ώρες
 const OTP_SECONDS = 600, OTP_MAX_SENDS = 5, OTP_MAX_TRIES = 5;
+const LODGE_OTP_SECONDS = 1200; // κωδικός εισόδου Γραμματέα Στοάς: 20 λεπτά
 const ROOT_NAME = 'Μητρώα Στοών — Πύλη Γραμματέων';
 const MONTHS = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
 const MAX_TRIES = 8; // λάθος κωδικοί ανά Στοά ανά 15 λεπτά
@@ -128,18 +129,18 @@ function lodgeOtpSend_(b) {
   const cache = CacheService.getScriptCache(), nKey = 'lotpn_' + email, n = Number(cache.get(nKey) || 0);
   if (n >= OTP_MAX_SENDS) throw new Error('too_many_tries');
   const code = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0');
-  cache.put('lotp_' + email, otpHash_(email, code), OTP_SECONDS); cache.put('lotpt_' + email, '0', OTP_SECONDS); cache.put(nKey, String(n + 1), 900);
+  cache.put('lotp_' + email, otpHash_(email, code), LODGE_OTP_SECONDS); cache.put('lotpt_' + email, '0', LODGE_OTP_SECONDS); cache.put(nKey, String(n + 1), 900);
   const names = nos.map(function (no) { const c = readCurrent_(no); return 'Σεβ. Στοά «' + (c ? c.meta.name : '') + '» Αρ. ' + no; }).join(', ');
   const html = '<div style="font-family:Georgia,serif;max-width:560px;margin:auto;border:1px solid #d9cfb4;border-radius:10px;overflow:hidden">'
     + '<div style="background:#1d2f5e;color:#fff;padding:18px 22px;text-align:center"><div style="font-size:18px;letter-spacing:.06em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:12px;letter-spacing:.3em;color:#e5c98d;margin-top:4px">ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</div></div>'
     + '<div style="padding:22px;color:#1f2937;font-size:15px;line-height:1.6"><p>Προς τη Γραμματεία της <b>' + names + '</b>,</p>'
     + '<p>Ο κωδικός σας για την <b>Πύλη Γραμματέων Στοών</b> (Μητρώο Μελών της Στοάς) είναι:</p>'
     + '<div style="text-align:center;margin:18px 0"><span style="display:inline-block;font-size:32px;letter-spacing:.35em;font-weight:bold;color:#1d2f5e;background:#f7f3e8;border:1px solid #d9cfb4;border-radius:8px;padding:10px 18px">' + code + '</span></div>'
-    + '<p>Γράψτε τον στο πεδίο «Κωδικός» της σελίδας. Ισχύει για 10 λεπτά και μία μόνο χρήση.</p>'
+    + '<p>Γράψτε τον στο πεδίο «Κωδικός» της σελίδας. Ισχύει για 20 λεπτά και μία μόνο χρήση.</p>'
     + '<p style="color:#6b7280;font-size:13px">Αν δεν ζητήσατε εσείς τον κωδικό, αγνοήστε αυτό το μήνυμα.</p>'
     + '<p style="margin-top:22px">Με αδελφικούς χαιρετισμούς,<br><b>Μεγάλη Γραμματεία ΕΜΣτΕ</b></p></div></div>';
   MailApp.sendEmail({ to: email, subject: 'Κωδικός σύνδεσης ' + code + ' — Πύλη Γραμματέων Στοών (ΕΜΣτΕ)', htmlBody: html,
-    body: 'Κωδικός για την Πύλη Γραμματέων Στοών: ' + code + ' (ισχύει 10 λεπτά).', name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
+    body: 'Κωδικός για την Πύλη Γραμματέων Στοών: ' + code + ' (ισχύει 20 λεπτά).', name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
   return { ok: true, sent: true };
 }
 function lodgeOtpVerify_(b) {
@@ -147,7 +148,7 @@ function lodgeOtpVerify_(b) {
   const email = String(b.email || '').trim().toLowerCase(), code = String(b.code || '').replace(/\D/g, '');
   const cache = CacheService.getScriptCache(), want = cache.get('lotp_' + email), tries = Number(cache.get('lotpt_' + email) || 0);
   if (!want || tries >= OTP_MAX_TRIES) throw new Error('otp_expired');
-  if (code.length !== 6 || otpHash_(email, code) !== want) { cache.put('lotpt_' + email, String(tries + 1), OTP_SECONDS); throw new Error('otp_wrong'); }
+  if (code.length !== 6 || otpHash_(email, code) !== want) { cache.put('lotpt_' + email, String(tries + 1), LODGE_OTP_SECONDS); throw new Error('otp_wrong'); }
   cache.put('lotp_' + email, '', 1);
   const nos = logins_()[email] || [];
   if (!nos.length) throw new Error('unauthorized');

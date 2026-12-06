@@ -2,7 +2,7 @@
 // (σωστή προσφώνηση από το αξίωμα, κρυφή κοινοποίηση στην Επαρχία), ιστορικό ευχών, αναφορά στον ΜΔ, εορτολόγιο ονομάτων.
 import { officesOf } from '../core/officers.js';
 import { db } from '../core/store.js';
-import { module, onSubmit, go, bind, notice, toast, table } from '../core/app.js';
+import { module, onSubmit, go, bind, notice, toast, table, confirmDo } from '../core/app.js';
 import { crud } from '../core/crud.js';
 import { esc, foldName, today, addDays, parseIso, isoDate, dayStr, fmtDate, longDate, sortBy, EMAIL_RE, splitEmails, exportXlsx, DAYS, MONTHS_GEN } from '../core/util.js';
 import { richPlain } from '../core/rich.js';
@@ -109,6 +109,11 @@ export function feastSentence(lbl, date) {
   return date === t ? `Σήμερα, ${dm}, είναι ${f}.` : `Στις ${dm} ${date < t ? 'ήταν' : 'είναι'} ${f}.`;
 }
 export const greetEmail = (m) => noContact(m) ? '' : [m.email || '', ...splitEmails(m.other_emails)].map((e) => e.trim()).find((e) => EMAIL_RE.test(e)) || '';
+// Πριν από κάθε αποστολή: φρέσκια ανάγνωση του αρχείου ευχών (και από άλλες συσκευές/παράθυρα) → ποτέ δεύτερο email στο ίδιο μέλος
+async function sentElsewhere(memberId, date) {
+  try { await db.refresh(); } catch (e) { console.warn(e); }
+  return sentMap()[`${memberId}|${date}`] || null;
+}
 const sentMap = () => Object.fromEntries(db.all('greetings_log').filter((g) => g.member_id).map((g) => [`${g.member_id}|${g.feast_date}`, g.sent_on]));
 
 const hasDay = (it) => !!it && (/^\d{2}-\d{2}$/.test(it.md || '') || (it.easter != null && it.easter !== '' && /^-?\d+$/.test(String(it.easter))));
@@ -443,6 +448,8 @@ function greetPage() {
           const out = outOf(m);
           if (!await confirmSend({ from: senderFor('general'), msg: out })) return;
           res.innerHTML = '⏳ Αποστολή…';
+          const was = await sentElsewhere(it.m.id, it.date);
+          if (was && !confirmDo(`Ο ${epName(it.m).last} ${epName(it.m).first} έχει ήδη λάβει ευχές (${fmtDate(was)}). Να σταλεί ξανά;`)) { res.innerHTML = `<span class="vok">✓ Έχει ήδη λάβει ευχές ${esc(fmtDate(was))} — δεν στάλθηκε ξανά</span>`; return; }
           try {
             await sendNow(out, [], 'general');
             await logSent(i);
@@ -458,10 +465,15 @@ function greetPage() {
           const { sendNow, confirmSend } = await import('../core/gmail.js');
           cur = sel[0]; sample();
           if (!await confirmSend({ from: senderFor('general'), msg: outOf(msg(sel[0])), note: `Θα σταλούν αυτόματα ${sel.length} email, ένα σε κάθε επιλεγμένο εορτάζοντα με το δικό του όνομα και προσφώνηση: ${sel.map((i) => `${epName(items[i].m).last} ${epName(items[i].m).first}`).join(', ')}. Παραπάνω το πρώτο από αυτά.` })) return;
-          b.disabled = true; let ok = 0; const bad = [];
+          b.disabled = true; let ok = 0, skipped = 0; const bad = [];
           for (const [n, i] of sel.entries()) {
             const res = el.querySelector(`[data-res="${i}"]`), nm = epName(items[i].m);
             prog.textContent = `⏳ Αποστολή ${n + 1} από ${sel.length}: ${nm.last} ${nm.first}…`; res.innerHTML = '⏳ Αποστολή…';
+            const was = await sentElsewhere(items[i].m.id, items[i].date);
+            if (was) { // στάλθηκε ήδη (π.χ. από άλλη συσκευή/παράθυρο που στέλνει ταυτόχρονα) → παράλειψη
+              res.innerHTML = `<span class="vok">✓ Έχει ήδη λάβει ευχές ${esc(fmtDate(was))} — παραλείφθηκε</span>`; skipped++;
+              const c = el.querySelector(`.gsel[data-i="${i}"]`); if (c) { c.checked = false; c.dataset.sent = '1'; } count(); continue;
+            }
             try {
               await sendNow(outOf(msg(i)), [], 'general'); await logSent(i); ok++;
               const c = el.querySelector(`.gsel[data-i="${i}"]`); if (c) c.checked = false;
@@ -472,7 +484,7 @@ function greetPage() {
             await new Promise((r) => setTimeout(r, 400));
           }
           b.disabled = false; count();
-          prog.innerHTML = `<span class="${bad.length ? 'warn' : 'vok'}">✓ Στάλθηκαν ${ok} από ${sel.length}${bad.length ? ` · δεν στάλθηκαν: ${esc(bad.join(', '))}` : ''}</span>`;
+          prog.innerHTML = `<span class="${bad.length ? 'warn' : 'vok'}">✓ Στάλθηκαν ${ok} από ${sel.length}${skipped ? ` · ${skipped} παραλείφθηκαν (είχαν ήδη λάβει ευχές)` : ''}${bad.length ? ` · δεν στάλθηκαν: ${esc(bad.join(', '))}` : ''}</span>`;
           toast(`Στάλθηκαν ${ok} ευχές.`);
         },
         async open(d) { const m = msg(Number(d.i)); await copyHtml(m.html, 'Εθνική Μεγάλη Στοά της Ελλάδος\n\n' + m.text); window.open(gmailUrl({ to: m.to, cc: m.cc, bcc: m.bcc, subject: m.subject, body: '', kind: 'general' }), '_blank', 'noopener'); toast('Αντιγράφηκε — επικολλήστε το στο Gmail.'); },

@@ -3858,6 +3858,38 @@ def test_namedays_bulk_send_selected(app):
     app.page.wait_for_selector('.print-area:not(.no-time)')
 
 
+def test_namedays_bulk_send_skips_already_sent_elsewhere(app):
+    # Ευχές: επιλογή εορταζόντων και αυτόματη αποστολή σε όλους με μία επιβεβαίωση (ένα προσωπικό email ο καθένας)
+    app.connect_local()
+    add_member(app, surname='Πρώτος', first='Νικόλαος', email='a@example.com')
+    add_member(app, surname='Δεύτερος', first='Νικόλαος', email='b@example.com', mobile='6944000002')
+    y = date.today().year
+    app.go(f'/namedays?frm={y}-01-01&to={y}-12-31')
+    for c in app.page.locator('input[name=k]').all():
+        c.check()
+    app.click('✉ Ευχές στους επιλεγμένους')
+    app.page.wait_for_selector('#gBody')
+    assert app.page.inner_text('#gN') == '2'
+    sent = []
+
+    def gmail(route, request):
+        if request.url.endswith('/profile'):
+            return route.fulfill(json={'emailAddress': 'info@nglgreece.gr'})
+        sent.append(json.loads(request.post_data or '{}'))
+        return route.fulfill(json={'id': f'm-{len(sent)}'})
+    app.page.route('https://accounts.google.com/gsi/client', lambda r: r.fulfill(body=GSI_FAKE, content_type='text/javascript'))
+    app.page.route('https://gmail.googleapis.com/**', gmail)
+    app.page.evaluate("async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => tx.setting('google_client_id', 'test.apps.googleusercontent.com')); }")
+    # ο «Πρώτος» έλαβε ήδη ευχές από άλλη συσκευή (καταχώριση μετά το άνοιγμα της σελίδας) → παραλείπεται, όχι δεύτερο email
+    app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const m = db.all('member_registry').find((x) => x.surname === 'Πρώτος'); const y = new Date().getFullYear(); await db.save('x', (tx) => tx.insert('greetings_log', { member_id: m.id, feast_date: `${y}-12-06`, feast: 'Νικόλαος', name: 'Πρώτος Νικόλαος', email: 'a@example.com', subject: 's', sent_on: '2026-12-01', sent_at: '2026-12-01T10:00:00', source: 'app' })); }")
+    app.page.click('[data-act=sendAll]')
+    app.page.wait_for_selector('.send-preview')
+    assert 'Θα σταλούν αυτόματα 2 email' in app.page.inner_text('.send-preview')
+    app.page.click('.send-preview [data-yes]')
+    app.page.wait_for_selector('text=παραλείφθηκαν', timeout=30000)
+    assert 'Στάλθηκαν 1 από 2 · 1 παραλείφθηκαν' in app.page.inner_text('#gProg') and len(sent) == 1
+
+
 def test_members_export_active_lodge_province(app, tmp_path):
     # Excel όλων των ενεργών: Όνομα · Επώνυμο · 1η Στοά · Αριθμός · Επαρχία· όχι διαγραμμένοι/ανενεργοί
     import openpyxl

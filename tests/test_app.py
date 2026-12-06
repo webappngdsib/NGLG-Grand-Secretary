@@ -1073,6 +1073,30 @@ def test_namedays_strict_range_and_live_filter(app):
     assert app.page.input_value('#flt [name=frm]') == app.page.input_value('#flt [name=to]')
 
 
+def test_namedays_greet_pick_unsent_and_fold(app):
+    # Ευχές: κουμπί «Μόνο όσοι δεν έχουν λάβει ευχές» + χωρίς οριζόντια κύλιση σε Samsung Fold (κλειστό/ανοιχτό)
+    app.connect_local()
+    add_member(app, surname='Πρώτος', first='Νικόλαος', email='n1@example.com', mobile='')
+    add_member(app, surname='Δεύτερος', first='Νικόλαος', email='n2@example.com', mobile='')
+    y = date.today().year
+    app.go(f'/namedays?frm={y}-12-06&to={y}-12-06')
+    app.page.locator('input[name=k]').first.check()
+    for cb in app.page.locator('input[name=k]').all():
+        cb.check()
+    app.click('✉ Ευχές στους επιλεγμένους')
+    app.page.wait_for_selector('#gBody')
+    app.page.wait_for_selector('.gsel')
+    app.page.evaluate("() => { const c = document.querySelector('.gsel'); c.dataset.sent = '1'; }")  # σαν να στάλθηκε ήδη
+    app.page.locator('.gsel').nth(1).uncheck()
+    app.page.click('[data-act=pickUnsent]')
+    st = app.page.evaluate("() => [...document.querySelectorAll('.gsel')].map((c) => [!!c.dataset.sent, c.checked])")
+    assert st and all(chk == (not sent) for sent, chk in st), st
+    for w in (374, 884):
+        app.page.set_viewport_size({'width': w, 'height': 900})
+        ov = app.page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+        assert ov <= 1, (w, ov)
+
+
 def test_decree_live_preview(app):
     app.connect_local()
     add_member(app)

@@ -865,3 +865,22 @@ tr:has(.decree-mark) td { color: #1747a6; background: #eef3fd; }
 tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 .decree-tag { color: #1747a6; font-weight: 700; font-size: .78em; letter-spacing: .03em; }
 .ndrange{margin:10px 0 4px;padding:8px 12px;background:#fdf6e6;border-left:5px solid #b18a43;border-radius:8px}
+
+/* ===== Ευχές (#/namedays/greet): χωρά σε κάθε οθόνη — και Samsung Galaxy Fold ανοιχτό/κλειστό· ζουμ επιτρέπεται ===== */
+.gtbl{max-width:100%;overflow-x:auto}
+.gtbl td{overflow-wrap:anywhere}
+#sample,.gprev-box{max-width:100%;overflow-x:auto;overflow-wrap:anywhere}
+#sample img,.gprev-box img{max-width:100%;height:auto}
+#sample table,.gprev-box table{max-width:100%}
+.bulk-send .toolbar{flex-wrap:wrap}
+@media screen and (max-width:1000px){
+  .gtbl table,.gtbl tbody,.gtbl tr,.gtbl td{display:block;width:100%}
+  .gtbl tr.stack-head{display:none}
+  .gtbl tr{border:1px solid #d8deea;border-radius:10px;margin:0 0 10px;padding:8px 10px;background:#fff}
+  .gtbl td{border:0;padding:4px 0}
+  .gtbl td:first-child{float:right;width:auto}
+  .gtbl .toolbar{flex-wrap:wrap;gap:6px}
+  .gtbl .toolbar .btn{flex:1 1 auto}
+  .gtbl select{max-width:100%}
+  .gprev-box{width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
+}

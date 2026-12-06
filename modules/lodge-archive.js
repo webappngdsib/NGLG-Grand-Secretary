@@ -6,6 +6,8 @@ import { bind, toast } from '../core/app.js';
 import { esc, fold, sortBy, today, fmtDate, XLSX, download } from '../core/util.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { lodgeOfficer } from '../core/officers.js';
+import { db } from '../core/store.js';
+import { deceasedMark } from '../core/people.js';
 import { lodgesAll, lodgeNoKey, lodgeMemberCounts } from './lodges.js';
 import { provincialChoices, provincesAll, provinceRoles } from './provinces.js';
 
@@ -53,7 +55,7 @@ export function lodgeArchivePage({ query }) {
     mount(el) {
       const opts = () => ({ q: el.querySelector('#laq').value, prov: el.querySelector('#laprov').value, inactive: el.querySelector('#lainactive').checked });
       const mail = (e) => (e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '<span class="muted">—</span>');
-      const who = (name, id) => (!name ? '<span class="muted">—</span>' : id ? `<a href="#/members/${id}">${esc(name)}</a>` : `${esc(name)} <span class="pill warn">⚠ χωρίς σύνδεση</span>`);
+      const who = (name, id) => (!name ? '<span class="muted">—</span>' : id ? `<a href="#/members/${id}">${esc(name)}</a>${deceasedMark(db.get('member_registry', id))}` : `${esc(name)} <span class="pill warn">⚠ χωρίς σύνδεση</span>`);
       const render = () => {
         const rows = lodgeArchiveRows(opts()), prs = provinceArchiveRows(opts());
         el.querySelector('#lapbody').innerHTML = prs.map((r) => `<tr><td><a href="#/provinces/edit/${r.id}"><b>${esc(r.short)}</b></a></td><td>${mail(r.email)}</td><td>${who(r.gm, r.gm_id)}</td><td>${mail(r.gm_email)}</td>

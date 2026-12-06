@@ -5,7 +5,7 @@ import { db } from '../core/store.js';
 import { module, bind, flash, go, confirmDo, toast } from '../core/app.js';
 import { esc, fold, sortBy, parsePasted, exportXlsx, today, fmtDate, outgoingProtocolBtn } from '../core/util.js';
 import { attachPicker, memberItems } from '../core/pickers.js';
-import { identify, canonicalId, person, regCode, regSortKey } from '../core/people.js';
+import { identify, canonicalId, person, regCode, regSortKey, deceasedMark } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 
 db.seed('epeteirida', () => []);
@@ -177,7 +177,7 @@ ${FILTERS.map(([k, l]) => `<label>${esc(l)}<select data-s="${k}">${opts(k)}</sel
       };
       const memberCell = (r) => {
         const p = r.member_id ? person(r.member_id) : null;
-        return `<td class="c-member">${p ? `<a href="#/members/${p.id}" title="${esc(p.name)}">✓ ${esc(p.member.surname || '')}</a> <button class="lnk" data-act="unlink" title="Αποσύνδεση">✕</button>`
+        return `<td class="c-member">${p ? `<a href="#/members/${p.id}" title="${esc(p.name)}">✓ ${esc(p.member.surname || '')}</a>${deceasedMark(p.member)} <button class="lnk" data-act="unlink" title="Αποσύνδεση">✕</button>`
           : '<button class="btn small" data-act="link">🔗 Σύνδεση</button>'}</td>`;
       };
       const regCell = (r) => {

@@ -1099,6 +1099,24 @@ def test_namedays_greet_pick_unsent_and_fold(app):
         assert ov <= 1, (w, ov)
 
 
+def test_member_death_cross(app):
+    # ✝ Εκδημία: κουμπί στο μέλος → ανενεργό, Στοές «9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.», μαύρος σταυρός δίπλα στο όνομα
+    app.connect_local()
+    add_member(app, surname='Εκδημήσας', first='Ιωάννης', email='e@example.com', lodges='ΠΑΡΘΕΝΩΝ | 3 | 1. ΤΑΚΤΙΚΟ\nΑΡΜΟΝΙΑ | 7 | 4. ΥΙΟΘΕΤΗΜΕΝΟ')
+    mid = app.page.evaluate("async () => (await import('./core/store.js')).db.all('member_registry').find((m) => m.surname === 'Εκδημήσας').id")
+    app.go(f'/members/{mid}')
+    app.page.fill('#deathDate', '2026-12-05')
+    app.page.click('[data-act=death]')
+    app.page.wait_for_selector('.deadcard')
+    assert '05/12/2026' in app.text('.deadcard') and app.page.locator('h1 .dead').inner_text() == '✝'
+    st = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const m = db.get('member_registry', {mid}); return [m.active, m.death_date, m.deregistered_note, db.all('member_lodges').filter((l) => l.member_id === {mid}).map((l) => l.member_status)]; }}")
+    assert st == [0, '2026-12-05', 'ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.', ['9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.', '9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.']], st
+    assert app.page.locator('[data-act=death]').count() == 0
+    app.go('/members?q=Εκδημήσας&field=surname')
+    row = app.page.locator('tr', has_text='Εκδημήσας')
+    assert row.locator('.dead').count() == 1 and '✝ Μετέστη 05/12/2026' in row.inner_text()
+
+
 def test_decree_live_preview(app):
     app.connect_local()
     add_member(app)

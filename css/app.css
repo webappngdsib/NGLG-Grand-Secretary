@@ -886,3 +886,7 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 }
 /* Εορτολόγιο: μία γραμμή ανά μέλος (μόνο η κύρια Στοά) */
 .ndlodge{white-space:nowrap}
+/* ✝ Εκδημία: μαύρος σταυρός δίπλα στο όνομα */
+.dead{color:#000;font-weight:700;margin-left:2px}
+.pill.deadpill{background:#111;color:#fff}
+.deadcard{border-left:4px solid #111;background:#f4f4f4}

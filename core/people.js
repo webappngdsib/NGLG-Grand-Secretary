@@ -131,3 +131,14 @@ export function sameNameGroups(src = db) {
   return [...by.values()].filter((g) => g.length > 1).map((g) => ({ members: g, sure: new Set(g.map((m) => digits10(m.mobile)).filter((d) => d.length === 10)).size <= 1,
     main: g.slice().sort((a, b) => score(b) - score(a) || (a.registry_no ?? 1e9) - (b.registry_no ?? 1e9) || a.id - b.id)[0].id }));
 }
+
+// ✝ Εκδημία: «Μετέστη εις την Αιωνία Ανατολή» — ημερομηνία εκδημίας (death_date) ή σημείωση «ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.»
+export const DECEASED_STATUS = '9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.';
+export const DECEASED_NOTE = 'ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.';
+const upPlain = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+export const isDeceased = (m) => !!m && (!!String(m.death_date || '').trim() || /ΜΕΤΕΣΘ/.test(upPlain(m.deregistered_note)));
+export function deceasedMark(m) {
+  if (!isDeceased(m)) return '';
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(m.death_date || '').trim());
+  return ` <span class="dead" title="Μετέστη εις την Αιωνία Ανατολή${d ? ` στις ${d[3]}/${d[2]}/${d[1]}` : ''}" aria-label="Μετέστη εις την Αιωνία Ανατολή">✝</span>`;
+}

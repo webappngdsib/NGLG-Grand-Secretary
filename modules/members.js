@@ -13,7 +13,7 @@ import { noContact, NO_CONTACT } from '../core/pickers.js';
 import { epeteiridaOf, highestOfficeText } from './epeteirida-table.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { lodgeFeeTotal, euro } from './treasury.js';
-import { identify, canonicalId, person, digits10, sameNameGroups, regCode, matchesCode, codeKey } from '../core/people.js';
+import { identify, canonicalId, person, digits10, sameNameGroups, regCode, matchesCode, codeKey, isDeceased, deceasedMark, DECEASED_STATUS, DECEASED_NOTE } from '../core/people.js';
 import { isSealed } from '../core/connect.js';
 import { smallLodgesPage } from './small-lodges.js';
 import { RANK_OFFICES, HONORIFIC_OPTIONS } from './decree-catalog.js';
@@ -69,7 +69,7 @@ export const feeRankLabel = (n, long = false) => (!Number(n) ? '' : Number(n) ==
 const parseFeeRank = (v) => { v = String(v || '').trim(); if (!v) return ''; if (/ΠΛΗΡ|πλήρ|πληρ/i.test(v)) return 1; const m = /^(\d+)/.exec(v); return m ? Number(m[1]) : ''; };
 
 // Ημερομηνίες του μέλους: βαθμοί (Μαθητής = μύηση, Εταίρος, Διδάσκαλος) και διαγραφή από την ΕΜΣτΕ
-export const MEMBER_DATES = [['date_ea', 'Ημ. μύησης — Μαθητής (Α΄ βαθμός)'], ['date_fc', 'Ημ. Εταίρου (Β΄ βαθμός)'], ['date_mm', 'Ημ. Διδασκάλου (Γ΄ βαθμός)'], ['dereg_date', 'Ημ. διαγραφής']];
+export const MEMBER_DATES = [['date_ea', 'Ημ. μύησης — Μαθητής (Α΄ βαθμός)'], ['date_fc', 'Ημ. Εταίρου (Β΄ βαθμός)'], ['date_mm', 'Ημ. Διδασκάλου (Γ΄ βαθμός)'], ['dereg_date', 'Ημ. διαγραφής'], ['death_date', 'Ημ. εκδημίας (✝ Αιωνία Ανατολή)']];
 // Ημερομηνίες σε κάθε Στοά: απόκτηση ιδιότητας, αξιώματα (Β΄ Επόπτης, Α΄ Επόπτης, Σεβάσμιος) και διαγραφή από τη Στοά
 export const LODGE_DATES = [['capacity_date', 'Ημ. απόκτησης ιδιότητας'], ['jw_date', 'Ημ. Β΄ Επόπτη'], ['sw_date', 'Ημ. Α΄ Επόπτη'], ['wm_date', 'Ημ. Σεβασμίου'], ['dereg_date', 'Ημ. διαγραφής']];
 const CAP_DATE = { Τακτικό: 'Ημ. μύησης στη Στοά', Υιοθετημένο: 'Ημ. υιοθεσίας', Επανελθόν: 'Ημ. επανόδου', Ομότιμο: 'Ημ. αναγόρευσης Ομοτίμου', Επίτιμο: 'Ημ. αναγόρευσης Επιτίμου',
@@ -309,9 +309,9 @@ function listPage({ query }) {
       ? `<div class="mdereg"><span class="pill dg">⛔ Διαγραμμένος από τη Στοά ${esc(here[0].lodge_name)} ${esc(here[0].lodge_number)}${here[0].dereg_date ? ' · ' + esc(fmtDate(here[0].dereg_date)) : ''}</span>${elsewhere.length
         ? ` <span class="pill ok">✓ ${esc(capacityOf(elsewhere[0]) || 'Τακτικό')} μέλος ΕΜΣτΕ — Στοά ${esc(elsewhere.map((l) => `${l.lodge_name} ${l.lodge_number}`.trim()).join(', '))}</span>` : ' <span class="pill dg">διαγραμμένος από όλες τις Στοές</span>'}</div>` : '';
     const lod = note + ls.slice(0, 3).map((l) => (lodgeDeregged(l) ? '<s class="mdereg-l">' : '') + hl(`${l.lodge_name} ${l.lodge_number}`.trim(), lq, field === 'lodge' || field === 'all') + (lodgeDeregged(l) ? `</s> <span class="pill dg" title="${esc(l.member_status)}">⛔ Διαγραφείς${l.dereg_date ? ' ' + esc(fmtDate(l.dereg_date)) : ''}</span>` : '') + ((c, f) => (c || f ? ` <small class="muted">${esc([c, f].filter(Boolean).join(' · '))}</small>` : ''))(lodgeDeregged(l) ? '' : capacityOf(l), Number(l.fee_rank) === 1 ? 'πλήρης συνδρ.' : feeRankLabel(l.fee_rank))).join('<br>') + (ls.length > 3 ? `<br><small>+${ls.length - 3} ακόμη</small>` : '');
-    return [`<b>${x.id}</b>`, regBadge(x), (x.title && x.title !== 'Αδ.' ? `<small class="mtitle">${esc(x.title)}</small><br>` : '') + H(x.surname, 'surname') + extra(x, 'surname_variants', 'surname') + ((b) => (b ? `<br>${b}` : ''))(officeBadges(x.id)), H(x.first_name, 'first_name') + extra(x, 'first_name_variants', 'first_name'),
+    return [`<b>${x.id}</b>`, regBadge(x), (x.title && x.title !== 'Αδ.' ? `<small class="mtitle">${esc(x.title)}</small><br>` : '') + H(x.surname, 'surname') + deceasedMark(x) + extra(x, 'surname_variants', 'surname') + ((b) => (b ? `<br>${b}` : ''))(officeBadges(x.id)), H(x.first_name, 'first_name') + extra(x, 'first_name_variants', 'first_name'),
       noContact(x) ? '<span class="muted">⛔</span>' : H(x.email, 'email') + extra(x, 'other_emails', 'email'), noContact(x) ? '<span class="muted">⛔</span>' : H(x.mobile, 'mobile') + extra(x, 'other_mobiles', 'mobile'),
-      esc(x.degree) + [['date_ea', 'Μαθ.'], ['date_fc', 'Εταίρ.'], ['date_mm', 'Διδ.']].filter(([k]) => x[k]).map(([k, a]) => `<br><small class="muted">${a} ${esc(fmtDate(x[k]))}</small>`).join(''), `<small>${esc(highestOfficeText(x.id))}</small>`, lod, noContact(x) ? `<span class="pill bad" title="${NO_CONTACT}">⛔ Διαγραμμένος</span>` : x.active ? 'ΝΑΙ' : 'ΟΧΙ', `<a class="btn small" href="#/members/${x.id}">Επεξεργασία</a> <a class="btn small" href="#/members/card?ids=${x.id}">🪪 Κάρτα Μέλους</a>`];
+      esc(x.degree) + [['date_ea', 'Μαθ.'], ['date_fc', 'Εταίρ.'], ['date_mm', 'Διδ.']].filter(([k]) => x[k]).map(([k, a]) => `<br><small class="muted">${a} ${esc(fmtDate(x[k]))}</small>`).join(''), `<small>${esc(highestOfficeText(x.id))}</small>`, lod, isDeceased(x) ? `<span class="pill deadpill">✝ Μετέστη${x.death_date ? ' ' + esc(fmtDate(x.death_date)) : ''}</span>` : noContact(x) ? `<span class="pill bad" title="${NO_CONTACT}">⛔ Διαγραμμένος</span>` : x.active ? 'ΝΑΙ' : 'ΟΧΙ', `<a class="btn small" href="#/members/${x.id}">Επεξεργασία</a> <a class="btn small" href="#/members/card?ids=${x.id}">🪪 Κάρτα Μέλους</a>`];
   });
   // Αναζήτηση ανά Στοά: σύνολο εισφορών της Στοάς (Ταμείο)
   const feeLodge = field === 'lodge' && q ? (qNo ? lodgeByNumber(qNo) : (() => { const c = lodgesAll().filter((l) => fold(l.name) === fold(lq)); return c.length === 1 ? c[0] : null; })()) : null;
@@ -437,7 +437,7 @@ function formPage(m) {
   const offices = m ? sortBy(db.all('member_degrees_offices').filter((o) => o.member_id === m.id), (o) => -(o.decree_year || 0)) : [];
   return {
     title: m ? `Μέλος #${m.id}` : 'Νέο Μέλος',
-    html: `<p><a href="#/members">← Μητρώο Μελών</a></p><h1>${m ? `${esc(m.surname)} ${esc(m.first_name)} <small class="muted">#${m.id}</small>` : 'Νέο Μέλος'}</h1>${m ? `<div class="toolbar"><a class="btn primary" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a><a class="btn" href="#/members/diploma?id=${m.id}">🎓 Δίπλωμα Διδασκάλου</a></div>` : ''}${noContact(m) ? `<div class="card nocontact">${NO_CONTACT}</div>` : ''}${m ? stewardCard(m) : ''}${m ? officesCard(m) + usesOf(m) + visitsCard(m) : ''}
+    html: `<p><a href="#/members">← Μητρώο Μελών</a></p><h1>${m ? `${esc(m.surname)} ${esc(m.first_name)}${deceasedMark(m)} <small class="muted">#${m.id}</small>` : 'Νέο Μέλος'}</h1>${m && isDeceased(m) ? `<div class="card deadcard">✝ <b>Μετέστη εις την Αιωνία Ανατολή</b>${m.death_date ? ` στις ${esc(fmtDate(m.death_date))}` : ''}.</div>` : ''}${m ? `<div class="toolbar"><a class="btn primary" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a><a class="btn" href="#/members/diploma?id=${m.id}">🎓 Δίπλωμα Διδασκάλου</a></div>` : ''}${noContact(m) ? `<div class="card nocontact">${NO_CONTACT}</div>` : ''}${m ? stewardCard(m) : ''}${m ? officesCard(m) + usesOf(m) + visitsCard(m) : ''}
 <form id="mf"><div class="grid card"><div class="full regcode-row"><label>Αρ. Μητρώου</label><div class="regcode">${m ? regBadge(m) : '<span class="muted">αυτόματα (M + επόμενος ελεύθερος· MM + αριθμός Διπλώματος, αν υπάρχει)</span>'}</div></div>
 ${isAdmin() ? f('diploma_no', 'Δίπλωμα Διδασκάλου Τέκτονος <small class="muted">(Certificate Master Mason) — ο πραγματικός αριθμός μητρώου</small>', 'inputmode="numeric" placeholder="αριθμός διπλώματος"')
   : `<div><label>Δίπλωμα Διδασκάλου Τέκτονος</label><input value="${esc(x.diploma_no || '—')}" disabled></div>`}
@@ -450,10 +450,11 @@ ${f('email', 'Κύριο Email', 'inputmode="email"')}${f('other_emails', 'Άλ�
 ${MEMBER_DATES.slice(0, 3).map(([k, lab]) => `<div><label>${esc(lab)}</label><input type="date" name="${k}" value="${esc(isoOf(x[k]))}"></div>`).join('')}
 ${f('mm_lodge_name', 'Στοά Εγέρσεως (όπου έγινε Διδάσκαλος)')}${f('mm_lodge_number', 'Αρ. Στοάς Εγέρσεως', 'inputmode="numeric"')}
 <div><label>${esc(MEMBER_DATES[3][1])}</label><input type="date" name="dereg_date" value="${esc(isoOf(x.dereg_date))}"></div>
-<div class="full"><label>Σημείωση Διαγραφής</label><input name="deregistered_note" value="${esc(x.deregistered_note || '')}"></div>
+<div><label>${esc(MEMBER_DATES[4][1])}</label><input type="date" name="death_date" value="${esc(isoOf(x.death_date))}"></div>
+<div class="full"><label>Σημείωση Διαγραφής / Εκδημίας</label><input name="deregistered_note" value="${esc(x.deregistered_note || '')}"></div>
 <div class="full"><label>Πρόσθετες Στοές / παλαιά πληροφορία</label><textarea name="additional_lodges" class="short">${esc(x.additional_lodges || '')}</textarea></div>
 <div class="full"><label>Στοές του μέλους</label>${lodgesEditor(ls)}</div></div>
-<div class="toolbar"><button class="btn primary">💾 Αποθήκευση</button><a class="btn" href="#/members">Ακύρωση</a>${m ? `<a class="btn" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a>` : ''}${m && !noContact(m) ? `<a class="btn" href="#/letters/new?to_name=${encodeURIComponent(`${m.first_name} ${m.surname}`)}&to_email=${encodeURIComponent(m.email || '')}">✉ Επιστολή</a>` : ''}${m ? '<button type="button" class="btn danger" data-act="del">Διαγραφή</button>' : ''}</div></form>
+<div class="toolbar"><button class="btn primary">💾 Αποθήκευση</button><a class="btn" href="#/members">Ακύρωση</a>${m ? `<a class="btn" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a>` : ''}${m && !noContact(m) ? `<a class="btn" href="#/letters/new?to_name=${encodeURIComponent(`${m.first_name} ${m.surname}`)}&to_email=${encodeURIComponent(m.email || '')}">✉ Επιστολή</a>` : ''}${m && !isDeceased(m) ? `<span class="deathbox"><input type="date" id="deathDate" value="${today()}" aria-label="Ημερομηνία εκδημίας" style="width:auto"><button type="button" class="btn" data-act="death">✝ Καταχώριση εκδημίας</button></span>` : ''}${m ? '<button type="button" class="btn danger" data-act="del">Διαγραφή</button>' : ''}</div></form>
 ${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων (Διατάγματα)</h2>${table(['Έτος', 'Αξίωμα / Τίτλος', 'Διάταγμα'], offices.map((o) => [esc(o.decree_year), jewelThumb(o.office) + esc(o.office), o.decree_id ? `<a href="#/decrees/${o.decree_id}">${esc(o.decree_no)}/${esc(o.decree_year)}</a>` : esc(o.decree_no ? `${o.decree_no}/${o.decree_year}` : '')]))}` : ''}`,
     mount(el) {
       if (m) bind(el, { async epSave() { await saveEp(m, el); flash('✓ Επετηρίδα: η Προσφώνηση ενημερώθηκε σε όλες τις λίστες.'); go(`/members/${m.id}`); },
@@ -468,7 +469,8 @@ ${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων
         if (m && isAdmin() && dn !== String(m.diploma_no ?? '') && m.diploma_no && !confirmDo(`Αλλαγή του αριθμού Διπλώματος από ${m.diploma_no} σε ${dn || '—'};`)) return;
         const lodges = readLodgesEditor(el);
         const row = { ...Object.fromEntries(['surname', 'first_name', 'email', 'other_emails', 'mobile', 'other_mobiles', 'degree', 'deregistered_note', 'additional_lodges', 'surname_variants', 'first_name_variants', 'mm_lodge_name', 'mm_lodge_number', ...MEMBER_DATES.map(([k]) => k)].map((k) => [k, String(d[k] || '').trim()])),
-          active: d.active === '1' ? 1 : 0, no_contact: d.no_contact === '1' || isDereg('', lodges.map((l) => l.status)) ? 1 : 0, registry_no: rn ? Number(rn) : null, diploma_no: dn, declared_lodge_count: String(lodges.length), lodges };
+          active: d.active === '1' && !String(d.death_date || '').trim() ? 1 : 0, no_contact: d.no_contact === '1' || isDereg('', lodges.map((l) => l.status)) ? 1 : 0, registry_no: rn ? Number(rn) : null, diploma_no: dn, declared_lodge_count: String(lodges.length), lodges };
+        if (row.death_date && !/ΜΕΤΕΣΘ/.test(plainUpper(row.deregistered_note))) row.deregistered_note = DECEASED_NOTE;
         const id = await db.save(m ? `Μέλος #${m.id}: ενημέρωση` : 'Νέο μέλος', (tx) => {
           if (rn && tx.find('member_registry', (x) => x.registry_no === Number(rn) && (!m || x.id !== m.id))) throw new Error(`Ο αριθμός μητρώου ${rn} υπάρχει ήδη.`);
           const dup = dn && tx.find('member_registry', (x) => String(x.diploma_no ?? '') === dn && (!m || x.id !== m.id));
@@ -480,7 +482,13 @@ ${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων
         return id;
       });
       mountLodgesEditor(el);
-      bind(el, { async del() {
+      bind(el, { async death() {
+        const iso = isoOf(el.querySelector('#deathDate').value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error('Μη έγκυρη ημερομηνία εκδημίας.');
+        if (!confirmDo(`✝ ${m.surname} ${m.first_name}: Μετέστη εις την Αιωνία Ανατολή στις ${fmtDate(iso)}; (ανενεργό μέλος, όλες οι Στοές «ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.», λήξη τρεχόντων αξιωμάτων)`)) return;
+        await db.save(`Μέλος #${m.id}: εκδημία ${iso}`, (tx) => recordDeath(tx, m.id, iso));
+        flash(`✝ Καταχωρίστηκε: Μετέστη εις την Αιωνία Ανατολή στις ${fmtDate(iso)}.`); go(`/members/${m.id}`);
+      }, async del() {
         if (!confirmDo(`Οριστική διαγραφή του μέλους ${m.surname} ${m.first_name}; (Θα κατέβει πρώτα Excel ασφαλείας.)`)) return;
         await exportMembers();
         await db.save(`Διαγραφή μέλους #${m.id}`, (tx) => { tx.remove('member_lodges', (l) => l.member_id === m.id); tx.remove('member_degrees_offices', (o) => o.member_id === m.id); tx.remove('member_registry', m.id); });
@@ -489,6 +497,24 @@ ${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων
     },
   };
 }
+
+// ✝ Εκδημία μέλους: ανενεργό, σημείωση «ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.» + ημερομηνία, κάθε Στοά «9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.»,
+// λήξη τρεχόντων αξιωμάτων και εκτός ενεργών λιστών (Επετηρίδα, Αντιπρόσωποι). Το ιστορικό μένει.
+export function recordDeath(tx, memberId, iso) {
+  const m = tx.get('member_registry', memberId);
+  if (!m) throw new Error(`Δεν βρέθηκε το μέλος #${memberId}.`);
+  tx.update('member_registry', m.id, { active: 0, death_date: iso, deregistered_note: DECEASED_NOTE });
+  for (const l of tx.all('member_lodges').filter((l) => l.member_id === m.id)) tx.update('member_lodges', l.id, { member_status: DECEASED_STATUS, dereg_date: l.dereg_date || iso });
+  for (const o of tx.all('member_degrees_offices').filter((o) => o.member_id === m.id && Number(o.is_current))) tx.update('member_degrees_offices', o.id, { is_current: 0, notes: `${o.notes ? o.notes + ' · ' : ''}✝ ${iso}` });
+  for (const e of tx.all('epeteirida').filter((e) => e.member_id === m.id && Number(e.active))) tx.update('epeteirida', e.id, { active: 0 });
+  for (const r of tx.all('reps').filter((r) => r.member_id === m.id && Number(r.active_list))) tx.update('reps', r.id, { active_list: 0 });
+}
+
+// Εφάπαξ (εντολή Μεγάλου Γραμματέως 6/12/2026): εκδημία μέλους #110 (Αρ. Μητρώου 1315) στις 5/12/2026
+db.migrate('member-deceased-110-2026-12-05', (tx) => {
+  const m = tx.get('member_registry', 110);
+  if (m && Number(m.registry_no) === 1315 && !m.death_date) recordDeath(tx, 110, '2026-12-05');
+});
 
 // ---------------------------------------------------------------- Excel
 // Excel του Μητρώου σε μορφή επανεισαγωγής (ΜΗΤΡΩΟ ΜΕΛΩΝ · ΣΤΟΕΣ ΜΕΛΩΝ · ΒΑΘΜΟΙ & ΑΞΙΩΜΑΤΑ). Με list: μόνο τα μέλη που δείχνει η σελίδα.

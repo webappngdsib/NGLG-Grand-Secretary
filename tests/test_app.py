@@ -1049,7 +1049,28 @@ def test_namedays_empty_range_explains(app):
     app.go(f'/namedays?frm={y}-10-07&to={y}-10-21')
     t = app.text()
     assert 'Κανένα ενεργό μέλος' in t and 'Λουκάς (18/10)' in t and 'Σέργιος (07/10)' in t
-    assert 'Επόμενοι εορτάζοντες: 26/10 Δημήτριος (1)' in t
+    assert 'Επόμενοι εορτάζοντες' not in t and 'Δημήτριος (1)' not in t  # αυστηρά μόνο το διάστημα
+
+
+def test_namedays_strict_range_and_live_filter(app):
+    # Εορτολόγιο: μόνο οι εορτάζοντες του διαστήματος Από–Έως· αλλαγή ημερομηνίας → η λίστα ενημερώνεται αμέσως
+    app.connect_local()
+    add_member(app, surname='Εορτάζων', first='Δημήτριος', email='d@example.com', mobile='')
+    add_member(app, surname='Λουκάδης', first='Λουκάς', email='l@example.com', mobile='6944000099')
+    y = date.today().year
+    app.go(f'/namedays?frm={y}-10-18&to={y}-10-18')
+    t = app.text('main')
+    assert 'Λουκάδης' in t and 'Εορτάζων' not in t, t
+    assert 'από' in app.text('.ndrange') and '18/10' in app.text('.ndrange')
+    app.page.fill('#flt [name=frm]', f'{y}-10-26')
+    app.page.fill('#flt [name=to]', f'{y}-10-26')
+    app.page.dispatch_event('#flt [name=to]', 'change')
+    app.page.wait_for_function("location.hash.includes('to=%d-10-26')" % y)
+    app.page.wait_for_selector('text=Εορτάζων')
+    t = app.text('main')
+    assert 'Εορτάζων' in t and 'Λουκάδης' not in t, t
+    app.go('/namedays')  # χωρίς ημερομηνίες: μόνο σήμερα
+    assert app.page.input_value('#flt [name=frm]') == app.page.input_value('#flt [name=to]')
 
 
 def test_decree_live_preview(app):

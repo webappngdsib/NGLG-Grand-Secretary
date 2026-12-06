@@ -154,10 +154,9 @@ export function coverage() {
 function emptyRange(frm, to) {
   const d0 = parseIso(frm), d1 = parseIso(to), names = [];
   for (const it of db.all('namedays')) for (let y = d0.getFullYear(); y <= d1.getFullYear(); y++) { const d = namedayIn(it, y); if (d && d >= d0 && d <= d1) names.push(`${label(it)} (${fmtDate(isoDate(d)).slice(0, 5)})`); }
-  const next = celebrants(addDays(to, 1), addDays(to, 120)).slice(0, 6);
-  return `<div class="card"><b>Κανένα ενεργό μέλος του Μητρώου δεν εορτάζει σε αυτό το διάστημα.</b>
-<p class="muted">Ονόματα που εορτάζουν τότε: ${esc([...new Set(names)].join(', ') || '—')}.</p>
-${next.length ? `<p>Επόμενοι εορτάζοντες: ${next.map((g) => `<a href="#/namedays?frm=${g.date}&to=${g.date}">${esc(fmtDate(g.date).slice(0, 5))} ${esc(g.label)} (${g.members.length})</a>`).join(' · ')}</p>` : ''}</div>`;
+  // αυστηρά μόνο το διάστημα που επιλέχθηκε (όχι «επόμενοι» εκτός διαστήματος — μπερδεύουν)
+  return `<div class="card"><b>Κανένα ενεργό μέλος του Μητρώου δεν εορτάζει από ${esc(fmtDate(frm))} έως ${esc(fmtDate(to))}.</b>
+<p class="muted">Ονόματα που εορτάζουν σε αυτό το διάστημα: ${esc([...new Set(names)].join(', ') || '—')}.</p></div>`;
 }
 
 export function celebrants(frm, to) {
@@ -301,13 +300,14 @@ export function greetHtml(text) {
 }
 
 function range(q) {
-  const t = today(), frm = parseIso(q.frm) ? q.frm : t, to = parseIso(q.to) ? q.to : addDays(t, 30);
+  // χωρίς ημερομηνίες: μόνο σήμερα· με «Από» χωρίς «Έως»: μόνο εκείνη η ημέρα
+  const t = today(), frm = parseIso(q.frm) ? q.frm : t, to = parseIso(q.to) ? q.to : frm;
   return [frm, to < frm ? frm : to];
 }
 
 function listPage({ query }) {
   const [frm, to] = range(query), sent = sentMap();
-  const gs = celebrants(frm, to).map((g) => ({ ...g, members: g.members.filter((m) => (!query.mail || greetEmail(m)) && !(query.hide && sent[`${m.id}|${g.date}`])) })).filter((g) => g.members.length);
+  const gs = celebrants(frm, to).filter((g) => g.date >= frm && g.date <= to).map((g) => ({ ...g, members: g.members.filter((m) => (!query.mail || greetEmail(m)) && !(query.hide && sent[`${m.id}|${g.date}`])) })).filter((g) => g.members.length);
   const cov = coverage();
   const covHtml = !cov.members ? '<div class="card nocontact">Το Μητρώο Μελών είναι κενό σε αυτή τη βάση — κάντε πρώτα «Εισαγωγή μελών» (Μητρώα → Μητρώο Μελών).</div>'
     : `<p class="muted">Μητρώο: <b>${cov.members}</b> ενεργά μέλη · <b>${cov.ok}</b> με γνωστή ονομαστική εορτή${cov.missing.length ? ` · <b>${cov.members - cov.ok}</b> χωρίς (π.χ. ${cov.missing.slice(0, 12).map(([n, c]) => `${esc(n)} ${c}`).join(', ')}) — <a href="#/namedays/calendar">συμπλήρωση στο Εορτολόγιο ονομάτων</a>` : ''}.</p>`;
@@ -326,10 +326,15 @@ function listPage({ query }) {
     html: `<h1>🎉 Εορτολόγιο</h1>${notice(query.msg)}${covHtml}<div class="toolbar"><a class="btn" href="#/namedays/report">Αναφορά ευχών σήμερα (ΜΔ)</a><button class="btn" data-act="xlsx">⬇ Excel εορταζόντων</button><a class="btn" href="#/namedays/calendar">Εορτολόγιο ονομάτων</a></div>
 <form class="card ndf" id="flt"><label>Από <input type="date" name="frm" value="${esc(frm)}"></label><label>Έως <input type="date" name="to" value="${esc(to)}"></label>
 <label><input type="checkbox" name="mail"${query.mail ? ' checked' : ''}> Μόνο με email</label><label><input type="checkbox" name="hide"${query.hide ? ' checked' : ''}> Απόκρυψη όσων έλαβαν ευχές</label><button>Προβολή</button></form>
+<p class="ndrange">📅 Εορτάζοντες <b>από ${esc(dayStr(frm))}${to !== frm ? ` έως ${esc(dayStr(to))}` : ''}</b> — μόνο αυτό το διάστημα</p>
 <p><b>${people}</b> εορτάζοντες · <b>${new Set(gs.map((g) => g.date)).size}</b> ημέρες · <b>${withMail}</b> με email · <b>${gs.length}</b> εορτές</p>
 <form id="sel"><div class="toolbar"><button class="btn primary">✉ Ευχές στους επιλεγμένους</button><button type="button" class="btn" data-act="all">Επιλογή όλων</button></div>${body}</form>`,
     mount(el) {
       onSubmit(el.querySelector('#flt'), (d) => go('/namedays', { frm: d.frm, to: d.to, mail: d.mail ? '1' : '', hide: d.hide ? '1' : '' }));
+      // αλλαγή ημερομηνίας/φίλτρου → η λίστα ενημερώνεται αμέσως (χωρίς «Προβολή»)· «Έως» πριν από «Από» → ίδια ημέρα
+      const flt = el.querySelector('#flt'), apply = () => { const f = flt.frm.value, t2 = flt.to.value; if (!parseIso(f)) return;
+        go('/namedays', { frm: f, to: parseIso(t2) && t2 >= f ? t2 : f, mail: flt.mail.checked ? '1' : '', hide: flt.hide.checked ? '1' : '' }); };
+      flt.querySelectorAll('input').forEach((i) => i.addEventListener('change', apply));
       el.querySelector('#sel').addEventListener('submit', (e) => {
         e.preventDefault();
         const ks = [...el.querySelectorAll('input[name=k]:checked')].map((c) => c.value);

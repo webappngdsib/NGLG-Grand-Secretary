@@ -89,7 +89,11 @@
       <div id="s1"><label for="lno">Αριθμός Στοάς</label><input id="lno" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="π.χ. 96" style="max-width:180px">
         <small class="muted" style="display:block;margin-top:4px">Για τη Σεβ. Στοά «Φοίνιξ Κερκύρας» γράψτε το ελληνικό κεφαλαίο <b>Φ</b>.</small>
         <div id="lfound" class="lfound" aria-live="polite"></div>
-        <div class="row" style="margin-top:14px"><button class="btn primary" id="lbtn" disabled>✉ Αποστολή κωδικού</button></div></div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="lbtn" disabled>✉ Αποστολή κωδικού</button></div>
+        <p class="nhint" style="margin-top:14px">ή <a href="#" id="toEmail">είσοδος με το <b>email της Γραμματείας</b> της Στοάς</a></p></div>
+      <div id="s1e" class="hidden"><label for="lemail">Email της Γραμματείας της Στοάς</label><input id="lemail" type="email" inputmode="email" autocomplete="email" placeholder="π.χ. grammateia@…">
+        <small class="muted" style="display:block;margin-top:4px">Το email που έχει καταχωρίσει η Μεγάλη Γραμματεία για τη Στοά σας· εκεί θα σταλεί ο κωδικός (ισχύει 20 λεπτά).</small>
+        <div class="row" style="margin-top:14px"><button type="button" class="btn primary" id="ebtn">✉ Αποστολή κωδικού</button><button type="button" class="btn" id="toLodge">Με τον αριθμό της Στοάς</button></div></div>
       <div id="s2" class="hidden"><label for="lcode">Κωδικός (6 ψηφία) — στάλθηκε στο καταχωρισμένο email της Στοάς</label><input id="lcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
         <div class="row" style="margin-top:14px"><button type="button" class="btn primary" id="vbtn">✓ Είσοδος</button><button type="button" class="btn" id="rbtn">Άλλη Στοά</button></div></div>
 
@@ -374,7 +378,29 @@
   $('#f_capacity').insertAdjacentHTML('beforeend', CAPACITIES.map((c) => `<option>${c}</option>`).join(''));
   window.addEventListener('beforeunload', (e) => { if (S && changes().length) { e.preventDefault(); e.returnValue = ''; } });
   // Είσοδος: αριθμός Στοάς («Φ»/«φ» = Φοίνιξ Κερκύρας) → μήνυμα για το καταχωρισμένο email → κωδικός στο email της Στοάς → Μητρώο
-  const step = (n) => ['#s1', '#s2'].forEach((id, i) => $(id).classList.toggle('hidden', i !== n - 1));
+  let mode = 'lodge'; // 'lodge' = αριθμός Στοάς · 'email' = email της Γραμματείας
+  const step = (n) => { ['#s1', '#s2'].forEach((id, i) => $(id).classList.toggle('hidden', i !== n - 1 || (id === '#s1' && mode === 'email'))); $('#s1e').classList.toggle('hidden', !(n === 1 && mode === 'email')); };
+  const lemail = () => str($('#lemail').value).toLowerCase();
+  $('#toEmail').addEventListener('click', (e) => { e.preventDefault(); mode = 'email'; step(1); show($('#lmsg'), ''); $('#lemail').focus(); });
+  $('#toLodge').addEventListener('click', () => { mode = 'lodge'; step(1); show($('#lmsg'), ''); $('#lno').focus(); });
+  $('#lemail').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ebtn').click(); } });
+  $('#ebtn').addEventListener('click', async () => {
+    const em = lemail();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { show($('#lmsg'), 'Γράψτε ένα έγκυρο email.'); return; }
+    $('#ebtn').disabled = true; show($('#lmsg'), '');
+    try { const r = await call({ action: 'lodge_otp_send', email: em }); if (!r.ok) show($('#lmsg'), errText(r.error));
+      else { step(2); $('#lcode').focus(); show($('#lmsg'), `Αν το ${em} είναι καταχωρισμένο email Γραμματείας Στοάς, στάλθηκε εκεί ο κωδικός (ισχύει 20 λεπτά — ελέγξτε και τα ανεπιθύμητα).`, 'ok'); } }
+    catch (err) { show($('#lmsg'), err.message || String(err)); }
+    $('#ebtn').disabled = false;
+  });
+  // Μετά τον κωδικό: μία Στοά → είσοδος· περισσότερες (ίδιο email) → επιλογή Στοάς
+  async function enter(r) {
+    const ls = r.lodges || [];
+    if (mode === 'lodge' || ls.length === 1) return login(mode === 'lodge' ? lno() : ls[0].number, r.session);
+    if (!ls.length) { show($('#lmsg'), errText('unauthorized')); return; }
+    $('#lmsg').innerHTML = `<div class="msg ok">Επιλέξτε Στοά:<div class="row" style="margin-top:8px">${ls.map((l) => `<button type="button" class="btn" data-pick="${esc(l.number)}">Στοά ${esc(l.name)} Αρ. ${esc(l.number)}</button>`).join('')}</div></div>`;
+    $('#lmsg').onclick = (e) => { const b = e.target.closest('[data-pick]'); if (b) login(b.dataset.pick, r.session); };
+  }
   const lno = () => str($('#lno').value).toUpperCase().replace(/^F$/, 'Φ');
   let lookT = null, lookN = '';
   const found = (text, err) => { const el = $('#lfound'); el.textContent = text; el.className = 'lfound' + (err ? ' err' : ''); };
@@ -399,13 +425,14 @@
     $('#lbtn').disabled = false;
   });
   $('#rbtn').addEventListener('click', () => { step(1); show($('#lmsg'), ''); });
+  if (new URLSearchParams(location.search).get('by') === 'email') { mode = 'email'; step(1); }
   $('#lcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#vbtn').click(); } });
   $('#vbtn').addEventListener('click', async () => {
     $('#vbtn').disabled = true; show($('#lmsg'), '');
     try {
-      const r = await call({ action: 'lodge_otp_verify', lodge: lno(), code: str($('#lcode').value) });
+      const r = await call(mode === 'email' ? { action: 'lodge_otp_verify', email: lemail(), code: str($('#lcode').value) } : { action: 'lodge_otp_verify', lodge: lno(), code: str($('#lcode').value) });
       if (!r.ok) show($('#lmsg'), errText(r.error));
-      else await login(lno(), r.session);
+      else await enter(r);
     } catch (err) { show($('#lmsg'), err.message || String(err)); }
     $('#vbtn').disabled = false;
   });

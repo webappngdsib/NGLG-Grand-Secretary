@@ -3953,7 +3953,7 @@ def test_lodge_secretary_page(browser, base_url):
     page.route(API, api)
     page.goto(base_url + 'lodge/')
     # είσοδος με τον αριθμό της Στοάς: μήνυμα για το καταχωρισμένο email (κεφαλαία 14px) → κωδικός στο email της Στοάς
-    assert 'ελληνικό κεφαλαίο Φ' in page.inner_text('#s1') and page.locator('#lemail').count() == 0
+    assert 'ελληνικό κεφαλαίο Φ' in page.inner_text('#s1') and page.is_hidden('#lemail')  # η είσοδος με email είναι η δεύτερη επιλογή
     page.fill('#lno', 'φ')
     page.wait_for_selector('.lfound.err')
     assert 'ΔΕΝ ΕΧΕΙ ΚΑΤΑΧΩΡΙΣΜΕΝΟ EMAIL' in page.inner_text('#lfound') and 'ΦΟΙΝΙΞ' in page.inner_text('#lfound') and page.locator('#lbtn').is_disabled()
@@ -4007,6 +4007,41 @@ def test_lodge_secretary_page(browser, base_url):
     paper = page.inner_text('#paper')
     assert 'Πίνακας Μελών — Στοά ΑΤΛΑΣ Αρ. 118' in paper and 'Ενεργά μέλη (1)' in paper and 'Διαγραφέντες (1)' in paper
     assert 'Σεβάσμιος Διδάσκαλος' in page.inner_html('#paper') and '01/06/2024' in page.inner_html('#paper') and '10/01/2025' in page.inner_html('#paper')
+    page.close()
+
+
+def test_lodge_secretary_email_login(browser, base_url):
+    # Είσοδος με το email της Γραμματείας: κωδικός στο email → (πολλές Στοές) επιλογή Στοάς → Μητρώο
+    import json as _j
+    API = 'https://script.google.com/macros/s/TESTLODGEMAIL/exec'
+    calls = []
+
+    def api(route):
+        b = _j.loads(route.request.post_data or '{}'); calls.append(b)
+        a = b.get('action')
+        if a == 'lodge_otp_send':
+            return route.fulfill(json={'ok': True, 'sent': True})
+        if a == 'lodge_otp_verify':
+            ok = b.get('email') == 'gram@example.com' and b.get('code') == '654321'
+            return route.fulfill(json={'ok': True, 'session': 'e' * 40, 'email': 'gram@example.com', 'lodges': [{'number': '118', 'name': 'ΑΤΛΑΣ'}, {'number': '7', 'name': 'ΑΡΜΟΝΙΑ'}]} if ok else {'ok': False, 'error': 'otp_wrong'})
+        if a == 'login':
+            return route.fulfill(json={'ok': True, 'lodge': {'number': b['lodge'], 'name': 'ΑΡΜΟΝΙΑ' if b['lodge'] == '7' else 'ΑΤΛΑΣ'}, 'members': [], 'version': 1, 'note_types': []} if b.get('session') == 'e' * 40 else {'ok': False, 'error': 'unauthorized'})
+        return route.fulfill(json={'ok': True, 'found': False})
+    page = browser.new_page()
+    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': []}))
+    page.route(API, api)
+    page.goto(base_url + 'lodge/')
+    page.click('#toEmail')
+    page.wait_for_selector('#lemail:visible')
+    assert page.is_hidden('#lno')
+    page.fill('#lemail', 'Gram@Example.com'); page.click('#ebtn')
+    page.wait_for_selector('#s2:not(.hidden)')
+    assert [c for c in calls if c['action'] == 'lodge_otp_send'][0] == {'action': 'lodge_otp_send', 'email': 'gram@example.com'}
+    assert '20 λεπτά' in page.inner_text('#lmsg')
+    page.fill('#lcode', '654321'); page.click('#vbtn')
+    page.wait_for_selector('[data-pick="7"]')
+    page.click('[data-pick="7"]')
+    page.wait_for_selector('#ltitle:has-text("Στοά ΑΡΜΟΝΙΑ Αρ. 7")')
     page.close()
 
 

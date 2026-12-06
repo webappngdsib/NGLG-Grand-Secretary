@@ -3842,9 +3842,12 @@ def test_namedays_bulk_send_selected(app):
     app.wait_saved()
     assert app.page.evaluate("async () => (await import('./core/store.js')).db.all('greetings_log').length") == 2
     # Αναφορά σε ΜΔ: τίτλος με την εορτή και τα μέλη· ερώτηση για τη στήλη «Ώρα»
+    # διπλή καταχώριση του ίδιου μέλους → μία γραμμή στην αναφορά
+    app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const g = db.all('greetings_log')[0]; const { id, ...rest } = g; await db.save('x', (tx) => tx.insert('greetings_log', { ...rest, sent_at: rest.sent_at.slice(0, 11) + '23:59:00' })); }")
     app.go('/namedays/report')
     t = app.text('.print-area')
-    assert 'Αναφορά αποστολής ευχών από ΜΔ · για την Ονομαστική εορτή ' in t and '[Νικόλαος' in t and '- 2 μέλη' in t, t[:400]
+    assert t.count('Ευχές σήμερα ') == 1 and 'για την ονομαστική εορτή του Αγίου Νικολάου' in t and '2 μέλη έλαβαν email ευχών' in t, t[:400]
+    assert app.page.locator('.print-area tbody tr').count() == 2 and 'Θέμα' not in app.page.inner_text('.print-area thead')
     app.page.evaluate('window.print = () => {}')
     app.page.click('[data-act=print]')
     app.page.locator('dialog.rptask button[value=hide]').click()

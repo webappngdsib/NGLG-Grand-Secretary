@@ -498,23 +498,27 @@ function askHideTime() {
 }
 
 function reportPage({ query }) {
-  const d = query.d && parseIso(query.d) ? query.d : today(), rows = sortBy(db.all('greetings_log').filter((g) => g.sent_on === d), 'sent_at', 'name');
+  // Μόνο όσοι έλαβαν email ευχών τη συγκεκριμένη ημέρα — ένας ανά μέλος και εορτή (η πρώτη αποστολή)
+  const d = query.d && parseIso(query.d) ? query.d : today(), seen = new Set();
+  const rows = sortBy(db.all('greetings_log').filter((g) => g.sent_on === d && g.email), 'sent_at', 'name')
+    .filter((g) => { const k = `${g.member_id || g.name}|${g.feast_date}`; if (seen.has(k)) return false; seen.add(k); return true; });
   const nat = provincesAll().find((p) => p.kind === 'Εθνική'), gm = nat ? provinceRoles(nat)[0].email : '';
-  const body = `Σεβασμιώτατε Μεγάλε Διδάσκαλε,\n\nσας υποβάλλω συνημμένα την αναφορά αποστολής ευχών ονομαστικής εορτής εκ μέρους σας για ${d === today() ? 'σήμερα, ' : ''}${dayStr(d)}.\n\nΑπεστάλησαν ${rows.length} email ευχών:\n` + rows.map((r, i) => `${i + 1}. ${r.name}`).join('\n') + `\n\n${gsSignatureText()}`;
-  const tbl = `<table><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Email</th><th>Θέμα</th><th class="c-time">Ώρα</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.email)}</td><td>${esc(r.subject)}</td><td class="c-time">${esc(String(r.sent_at || '').slice(11, 16))}</td></tr>`).join('') || '<tr><td colspan="5">Δεν έχουν καταχωριστεί ευχές.</td></tr>'}</tbody></table>`;
-  // Τίτλος: η εορτή (ημερομηνία και ονόματα) για την οποία στάλθηκαν οι ευχές, και πόσα μέλη
+  // Ένας κεντρικός τίτλος: «Ευχές σήμερα, 6 Δεκεμβρίου 2026, για την ονομαστική εορτή του Αγίου Νικολάου, …»
   const feasts = {};
   for (const r of rows) if (r.feast_date) (feasts[r.feast_date] ||= new Set()).add(String(r.feast || '').trim());
-  const fk = Object.keys(feasts).sort(), n = rows.length;
-  const title = rows.length && fk.length
-    ? `Αναφορά αποστολής ευχών από ΜΔ · για ${fk.length > 1 ? 'τις Ονομαστικές εορτές' : 'την Ονομαστική εορτή'} ${fk.map((x) => `${dayStr(x)} [${[...feasts[x]].filter(Boolean).join(', ')}]`).join(' · ')} - ${n} ${n === 1 ? 'μέλος' : 'μέλη'}`
-    : `Αναφορά αποστολής ευχών από ΜΔ · ${dayStr(d)}`;
+  const of = (date) => { const ls = [...feasts[date]].filter(Boolean), f = ls.map((l) => feastOf(l, date)).find(Boolean) || '';
+    return f ? f.replace(/^η\s+(μνήμη|εορτή|σύναξη)\s+/i, '') : `των εορταζόντων ${ls.join(', ')}`; };
+  const fk = Object.keys(feasts).sort(), n = rows.length, dd = parseIso(d);
+  const when = `${d === today() ? 'σήμερα' : 'της'} ${dd.getDate()} ${MONTHS_GEN[dd.getMonth()]} ${dd.getFullYear()}`;
+  const title = fk.length ? `Ευχές ${when} για την ονομαστική εορτή ${fk.map(of).join(' και ')}` : `Ευχές ${when}`;
+  const body = `Σεβασμιώτατε Μεγάλε Διδάσκαλε,\n\nσας υποβάλλω συνημμένα την αναφορά αποστολής ευχών ονομαστικής εορτής εκ μέρους σας: ${title}.\n\nΑπεστάλησαν ${n} email ευχών:\n` + rows.map((r, i) => `${i + 1}. ${r.name}`).join('\n') + `\n\n${gsSignatureText()}`;
+  const tbl = `<table><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Email</th><th class="c-time">Ώρα</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.email)}</td><td class="c-time">${esc(String(r.sent_at || '').slice(11, 16))}</td></tr>`).join('') || '<tr><td colspan="4">Δεν στάλθηκαν ευχές αυτή την ημέρα.</td></tr>'}</tbody></table>`;
   return {
     title: 'Αναφορά ευχών',
     html: `<div class="noprint"><h1>Αναφορά ευχών</h1><form class="toolbar" id="df"><input type="date" name="d" value="${esc(d)}" style="width:auto"><button class="btn">Προβολή</button><button type="button" class="btn primary" data-act="print">⬇ PDF / Εκτύπωση</button><a class="btn" href="#/namedays">Εορτολόγιο</a></form>
 ${rows.length ? `<div class="card">${senderBanner('general')}<p>Αποστολή στον Μεγάλο Διδάσκαλο (${esc(gm || 'ορίστε email ΜΔ στην εγγραφή «ΕΜΣτΕ» των Επαρχιών')}): πατήστε «PDF», αποθηκεύστε το και επισυνάψτε το.</p>
 <div class="toolbar">${mailButtons({ to: gm, subject: title, body, kind: 'general' })}</div></div>` : ''}</div>
-<div class="print-area">${reportPaper(title, `Απεστάλησαν ${rows.length} email στις ${dayStr(d)}.`, tbl)}</div>`,
+<div class="print-area">${reportPaper(title, `${n} ${n === 1 ? 'μέλος' : 'μέλη'} έλαβαν email ευχών`, tbl)}</div>`,
     mount(el) { onSubmit(el.querySelector('#df'), (x) => go('/namedays/report', x)); bind(el, { async print() {
       const hide = await askHideTime(); if (hide === null) return;
       el.querySelector('.print-area').classList.toggle('no-time', hide);

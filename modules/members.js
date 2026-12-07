@@ -383,7 +383,7 @@ function usesOf(m) {
 // Πίνακας Στοών του μέλους: Αρ. Στοάς, Στοά, Ιδιότητα (Σύνταγμα), Συνδρομή (Κ. 269), Κατάσταση
 const lodgeRow = (l = {}) => {
   const cap = capacityOf(l), fee = Number(l.fee_rank) || '';
-  return `<tbody class="ml-lodge"><tr><td class="ml-n" rowspan="2"></td><td><input data-k="number" value="${esc(l.lodge_number || '')}" list="mllodges" inputmode="numeric" placeholder="Αρ." autocomplete="off"></td>
+  return `<tbody class="ml-lodge" data-orig-cap="${esc(cap)}"><tr><td class="ml-n" rowspan="2"></td><td><input data-k="number" value="${esc(l.lodge_number || '')}" list="mllodges" inputmode="numeric" placeholder="Αρ." autocomplete="off"></td>
 <td><input data-k="name" value="${esc(l.lodge_name || '')}" placeholder="Όνομα Στοάς"></td>
 <td><select data-k="capacity"><option value="">—</option>${MEMBER_CAPACITIES.map(([c, k, t]) => `<option value="${esc(c)}" title="${esc(t)}"${c === cap ? ' selected' : ''}>${esc(capacityLabel(c))}</option>`).join('')}${cap && !MEMBER_CAPACITIES.some((x) => x[0] === cap) ? `<option selected>${esc(cap)}</option>` : ''}</select></td>
 <td><select data-k="fee_rank"><option value="">—</option>${FEE_RANKS.map((n) => `<option value="${n}"${n === fee ? ' selected' : ''}>${esc(feeRankLabel(n, true))}</option>`).join('')}</select></td>
@@ -420,6 +420,13 @@ function mountLodgesEditor(el) {
     if (e.target.dataset.k !== 'number') return;
     const l = lodgesAll().find((x) => lodgeNoKey(x.number) === lodgeNoKey(e.target.value)), name = e.target.closest('tr').querySelector('[data-k=name]');
     if (l) name.value = l.name;
+    // Ειδική Στοά: δεν γίνονται μυήσεις — η Ιδιότητα είναι πάντα «Υιοθετημένο»
+    if (l && l.kind === 'Ειδική') {
+      const tb = e.target.closest('.ml-lodge'), cap = tb.querySelector('[data-k=capacity]'), st = tb.querySelector('[data-k=status]');
+      if (!cap.value || cap.value === 'Τακτικό') { cap.value = 'Υιοθετημένο'; tb.querySelector('.ml-capdate').textContent = capacityDateLabel('Υιοθετημένο'); }
+      if (!st.value.trim() || /ΤΑΚΤΙΚ/i.test(st.value)) st.value = '4. ΥΙΟΘΕΤΗΜΕΝΟ';
+      toast(`Η «${l.name}» είναι Ειδική Στοά: όλοι είναι Υιοθετημένοι.`);
+    }
   });
 }
 function readLodgesEditor(el) {
@@ -427,7 +434,10 @@ function readLodgesEditor(el) {
   for (const tr of el.querySelectorAll('#mlrows .ml-lodge')) {
     const g = (k) => tr.querySelector(`[data-k=${k}]`).value.trim();
     if (!g('number') && !g('name')) continue;
-    out.push({ seq: out.length + 1, name: g('name'), number: lodgeNumberFor(g('name'), g('number')), status: g('status'), capacity: g('capacity'), fee_rank: g('fee_rank'), ...Object.fromEntries(LODGE_DATES.map(([k]) => [k, g(k)])) });
+    const row = { seq: out.length + 1, name: g('name'), number: lodgeNumberFor(g('name'), g('number')), status: g('status'), capacity: g('capacity'), fee_rank: g('fee_rank'), ...Object.fromEntries(LODGE_DATES.map(([k]) => [k, g(k)])) };
+    const lg = lodgesAll().find((x) => lodgeNoKey(x.number) === lodgeNoKey(row.number)), cap = row.capacity || capacityOf({ member_status: row.status });
+    if (lg && lg.kind === 'Ειδική' && cap === 'Τακτικό' && tr.dataset.origCap !== 'Τακτικό') throw new Error(`Η «${lg.name}» ${lg.number} είναι Ειδική Στοά: δεν γίνονται μυήσεις — η Ιδιότητα είναι «Υιοθετημένο» (4. ΥΙΟΘΕΤΗΜΕΝΟ), όχι Τακτικό μέλος.`);
+    out.push(row);
   }
   const full = out.filter((l) => Number(l.fee_rank) === 1);
   if (full.length > 1) throw new Error(`Στοά πλήρους συνδρομής μπορεί να είναι μόνο μία (Κ. 269)· επιλέχθηκαν ${full.length}.`);

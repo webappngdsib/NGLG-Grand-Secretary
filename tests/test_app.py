@@ -1133,7 +1133,11 @@ def test_registry_issues_page(app):
       await db.save('x', (tx) => { tx.insert('lodges', { number: '916', name: 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ', kind: 'Ειδική', status: 'Ενεργή' }); tx.insert('lodges', { number: '917', name: 'ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ', kind: 'Κανονική', status: 'Ενεργή' }); }); }""")
     add_member(app, surname='Μητρικός', first='Νικόλαος', email='a@example.com', lodges='ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ | 917 | 1. ΤΑΚΤΙΚΟ')
     add_member(app, surname='Ορφανός', first='Γεώργιος', email='b@example.com', lodges='ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ | 917 | 4. ΥΙΟΘΕΤΗΜΕΝΟ')
-    add_member(app, surname='Ειδικός', first='Πέτρος', email='c@example.com', lodges='ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ | 917 | 1. ΤΑΚΤΙΚΟ\nΕΙΔΙΚΗ ΔΟΚΙΜΗ | 916 | 1. ΤΑΚΤΙΚΟ')
+    # (η φόρμα δεν δέχεται πια «Τακτικό» σε Ειδική Στοά — παλιά εγγραφή, κατευθείαν στη βάση)
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => { const m = tx.insert('member_registry', { surname: 'Ειδικός', first_name: 'Πέτρος', email: 'c@example.com', degree: 'Διδάσκαλος', active: 1 }).id;
+        tx.insert('member_lodges', { member_id: m, seq: 1, lodge_name: 'ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ', lodge_number: '917', member_status: '1. ΤΑΚΤΙΚΟ' });
+        tx.insert('member_lodges', { member_id: m, seq: 2, lodge_name: 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ', lodge_number: '916', member_status: '1. ΤΑΚΤΙΚΟ' }); }); }""")
     app.go('/members/issues?t=special')
     assert 'Ειδικός' in app.text('table') and 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ 916' in app.text('table')
     app.go('/members/issues?t=nofull')
@@ -6724,3 +6728,25 @@ def test_corfu_dinner_names_link_with_token_not_key(browser, base_url):
     page.wait_for_function("document.getElementById('telSource').textContent.includes('αυτόματα από τις εγγραφές')")
     assert bodies[0] == {'key': 'SECRET-KEY-123456789012345'} and bodies[-1] == {'token': 'names.9999999999.' + 'a' * 64}, bodies
     ctx.close()
+
+
+def test_member_form_special_lodge_adopted_only(app):
+    """Φόρμα μέλους: σε Ειδική Στοά η Ιδιότητα γίνεται αυτόματα «Υιοθετημένο»· «Τακτικό μέλος» δεν γίνεται δεκτό."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.insert('lodges', { number: '916', name: 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ', kind: 'Ειδική', status: 'Ενεργή' }); }); }""")
+    app.go('/members/new').fill(surname='Υιοθέτης', first_name='Άγγελος', email='u@example.com', mobile='6944000001')
+    r = app.page.locator('#mlrows .ml-lodge').nth(0)
+    r.locator('[data-k=number]').fill('916'); r.locator('[data-k=number]').press('Tab')
+    assert r.locator('[data-k=capacity]').input_value() == 'Υιοθετημένο' and r.locator('[data-k=status]').input_value() == '4. ΥΙΟΘΕΤΗΜΕΝΟ'
+    assert r.locator('[data-k=name]').input_value() == 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ'
+    r.locator('[data-k=capacity]').select_option('Τακτικό')
+    app.click('💾 Αποθήκευση')
+    assert 'Ειδική Στοά' in app.page.inner_text('body') and 'Υιοθετημένο' in app.page.inner_text('body')
+    assert app.page.evaluate("async () => (await import('./core/store.js')).db.all('member_registry').filter((m) => m.email === 'u@example.com').length") == 0
+    r.locator('[data-k=capacity]').select_option('Υιοθετημένο')
+    app.click('💾 Αποθήκευση')
+    app.wait_saved()
+    ls = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = db.all('member_registry').find((x) => x.email === 'u@example.com');
+      return db.all('member_lodges').filter((l) => l.member_id === m.id).map((l) => [l.lodge_number, l.capacity, l.member_status]); }""")
+    assert ls == [['916', 'Υιοθετημένο', '4. ΥΙΟΘΕΤΗΜΕΝΟ']], ls

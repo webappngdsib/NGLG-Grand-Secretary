@@ -6659,3 +6659,28 @@ def test_mailsheet_send_with_only_bcc_fills_to_with_sender(app):
       return [el.querySelector('.ms-input[data-f="to"]').value, el.querySelector('.ms-state').textContent]; }""")
     assert r[0] == 'info@nglgreece.gr', r
     assert 'παραλήπτη' not in r[1], r
+
+
+def test_letter_condolence_template_simple_form(app):
+    """Πρότυπο συλλυπητηρίων (π.χ. 18): χωρίς «Συμπλήρωση από τη βάση» / ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ, Κοιν. Επαρχίες + Στοές Κέντρου, Αδελφός από το Μητρώο."""
+    app.connect_local()
+    tid = app.page.evaluate("""async () => { const { db } = await import('./core/store.js'); let id;
+      await db.save('x', (tx) => {
+        id = tx.insert('letter_templates', { name: 'ΑΝΑΓΓΕΛΙΑ ΜΕΤΑΣΤΑΣΕΩΣ ΕΙΣ ΤΗΝ ΑΙΩΝΙΑΝ ΑΝΑΤΟΛΗΝ', subject: 'Αναγγελία εκδημίας και συλλυπητήρια — Αδ. [Ονοματεπώνυμο]', active: 1, ask_proto_image: '1',
+          body: 'Σήμερα, [σημερινή ημερομηνία], [ημέρα και ημερομηνία εκδημίας, π.χ. την Τετάρτη] μετέστη εις την Αιωνίαν Ανατολήν ο αγαπητός μας Αδελφός [Ονοματεπώνυμο], [ιδιότητα / αξίωμα, π.χ. Πρώην Σεβάσμιος Διδάσκαλος] της Στοάς «[Όνομα Στοάς]» υπ’ αρ. [ΧΧ]. Ο Μέγας Διδάσκαλος {Μέγας Διδάσκαλος}.' }).id;
+        tx.insert('lodges', { number: '9', name: 'ΙΣΙΣ', email: 'isis@example.com', status: 'Ενεργή' });
+        tx.insert('lodges', { number: '85', name: 'RUDYARD KIPLING', status: 'Ενεργή' });
+        const m = tx.insert('member_registry', { surname: 'Νεκρολόγου', first_name: 'Φίλιππος', registry_no: 9901, death_date: '2026-12-05', active: 1 }).id;
+        tx.insert('member_lodges', { member_id: m, seq: 1, lodge_name: 'RUDYARD KIPLING', lodge_number: '85', member_status: '1. ΤΑΚΤΙΚΟ', wm_date: '2010-06-01' }); });
+      return id; }""")
+    app.go(f'/letters/new?template_id={tid}')
+    app.page.wait_for_selector('#deadPick')
+    assert app.page.is_hidden('#fillBox') and app.page.is_hidden('#protoBox')
+    cc = app.page.input_value('[name=cc_email]')
+    assert 'athens.secretary@nglgreece.gr' in cc and 'isis@example.com' in cc, cc
+    app.page.fill('#deadPick', 'Νεκρολόγου')
+    app.page.click('.picker-list button')
+    body, subj = app.page.input_value('[name=body]'), app.page.input_value('[name=subject]')
+    assert 'Αδελφός Φίλιππος Νεκρολόγου, Πρώην Σεβάσμιος Διδάσκαλος της Στοάς «RUDYARD KIPLING» υπ’ αρ. 85.' in body, body
+    assert 'το Σάββατο 5 Δεκεμβρίου 2026 μετέστη' in body and '[' not in body and '{' not in body, body
+    assert subj.endswith('Αδ. Φίλιππος Νεκρολόγου'), subj

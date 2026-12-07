@@ -13,7 +13,8 @@ import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, dr
 import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS } from '../core/mail.js';
 import { sgyEmails, SGY_TO_NAME } from './sgy.js';
 import { mailSheet, bccWithout } from '../core/gmail.js';
-import { attachPicker, contactItems } from '../core/pickers.js';
+import { attachPicker, contactItems, memberItems, recipientGroup } from '../core/pickers.js';
+import { epeteiridaOf } from './epeteirida-table.js';
 import { nextProtocol, askProtocol, askNextProtocol, claimProtocol, setNextProtocol, suggestedProtocol, legacyDecreeLetterIds, protocolBook, checkProtocol } from './protocol.js';
 import { lodgesAll, lodgeByNumber } from './lodges.js';
 import { openLodgeNumbers } from './lodge-numbers.js';
@@ -101,11 +102,44 @@ function visitOf(q) {
   const m = /Αρ\. (\S+) — \S+ (\d{2})\/(\d{2})\/(\d{4})/.exec(q.subject || '');
   return m ? db.all('visits').find((v) => String(v.lodge_number) === m[1] && v.visit_date === `${m[4]}-${m[3]}-${m[2]}`) || null : null;
 }
+// Συλλυπητήρια / Αναγγελία εκδημίας (π.χ. πρότυπα 4, 9, 18): απλή φόρμα — χωρίς «Συμπλήρωση από τη βάση» και ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ,
+// Κοιν. όλες οι Επαρχιακές/Περιφερειακή Μ. Γραμματείες και οι Στοές Κέντρου, και επιλογή του Αδελφού από το Μητρώο
+const upPlainL = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+export const isCondolence = (t) => !!t && /ΑΙΩΝΙΑΝ ΑΝΑΤΟΛΗΝ|ΑΙΩΝΙΑ ΑΝΑΤΟΛΗ|ΕΚΔΗΜΙΑΣ/.test(upPlainL([t.name, t.subject, t.body].join(' ')));
+export const condolenceCc = () => [...new Set(['prov_secretariats', 'centre_lodges'].flatMap((k) => recipientGroup(k).emails))];
+// Στοιχεία του Αδελφού που μετέστη: ονοματεπώνυμο, ιδιότητα/αξίωμα, Μητρική Στοά (ή η πρώτη), ημερομηνία εκδημίας
+export function deceasedInfo(m) {
+  const ls = sortBy(db.all('member_lodges').filter((l) => l.member_id === m.id), 'seq', 'id');
+  const mother = ls.find((l) => l.capacity === 'Τακτικό' || /ΤΑΚΤΙΚ/.test(upPlainL(l.member_status))) || ls.find((l) => !/ΔΙΑΓΡΑΦ/.test(upPlainL(l.member_status))) || ls[0] || null;
+  const lodge = mother ? lodgeByNumber(mother.lodge_number) : null;
+  const ep = epeteiridaOf(m.id)[0];
+  const office = mother && String(mother.wm_date || '').trim() ? 'Πρώην Σεβάσμιος Διδάσκαλος' : ep ? String(ep.rank || ep.title || '').replace(/^Ο\s+/, '') : '';
+  return { name: `${m.first_name || ''} ${m.surname || ''}`.replace(/\s+/g, ' ').trim(), office: office || 'μέλος', lodge: lodge ? lodge.name : mother ? mother.lodge_name || '' : '', no: mother ? String(mother.lodge_number || '') : '',
+    died: m.death_date ? `${dayWithArticle(m.death_date)} ${dateWords(m.death_date)}` : '' };
+}
+const DEAD_TOKENS = [['name', /\[Ονοματεπώνυμο\]/g], ['office', /\[ιδιότητα[^\]]*\]/g], ['lodge', /\[Όνομα Στοάς\]/g], ['no', /\[ΧΧ\]/g], ['died', /\[ημέρα και ημερομηνία εκδημίας[^\]]*\]/g]];
+// Αντικαθιστά τα [ ] του προτύπου (ή τα στοιχεία του προηγούμενου επιλεγμένου Αδελφού) με τα νέα
+export function fillDeceased(text, info, prev = null) {
+  let out = String(text || '');
+  for (const [k, re] of DEAD_TOKENS) {
+    if (!info[k]) continue;
+    out = out.replace(re, info[k]);
+    if (prev && prev[k] && prev[k] !== info[k]) out = out.split(prev[k]).join(info[k]);
+  }
+  return out;
+}
+const deadBox = (x) => {
+  const t = x.template_id ? db.get('letter_templates', x.template_id) : null, m = x.deceased_member_id ? db.get('member_registry', x.deceased_member_id) : null;
+  return `<div class="full card dead-box" id="deadBox"${isCondolence(t) ? '' : ' hidden'}><label>✝ Ο Αδελφός που μετέστη εις την Αιωνίαν Ανατολήν — αναζήτηση στο Μητρώο Μελών</label>
+<input id="deadPick" placeholder="🔎 επώνυμο, όνομα, Αρ. Μητρώου ή Στοά…" autocomplete="off"><input type="hidden" name="deceased_member_id" value="${esc(x.deceased_member_id || '')}">
+<p class="muted" id="deadState">${m ? `✓ ${esc(`${m.first_name || ''} ${m.surname || ''}`.trim())}` : 'Με την επιλογή συμπληρώνονται στο κείμενο και στο θέμα: [Ονοματεπώνυμο], [ιδιότητα / αξίωμα], «[Όνομα Στοάς]», [ΧΧ] (και η ημερομηνία εκδημίας, αν είναι καταχωρισμένη).'}</p></div>`;
+};
+
 // Πλαίσιο «Συμπλήρωση από τη βάση» για πρότυπα με πεδία {…}: από Επίσκεψη ή από Στοά + ημερομηνία
 const upcomingVisits = () => sortBy(db.all('visits').filter((v) => v.visit_date >= today()), 'visit_date');
 const visitLabel = (v) => `${fmtDate(v.visit_date)} — «${v.lodge || ''}»${v.lodge_number ? ' αρ. ' + v.lodge_number : ''}`;
 function fillPanel(x, query) {
-  const t = x.template_id ? db.get('letter_templates', x.template_id) : null, show = !!t && hasPlaceholders([t.body, t.subject].join(' '));
+  const t = x.template_id ? db.get('letter_templates', x.template_id) : null, show = !!t && !isCondolence(t) && hasPlaceholders([t.body, t.subject].join(' '));
   const sel = Number(query.visit_id) || 0, sv = sel ? db.get('visits', sel) : null, vs = [...(sv && sv.visit_date < today() ? [sv] : []), ...upcomingVisits()];
   return `<div class="full card fill-box" id="fillBox"${show ? '' : ' hidden'}><b>⚙ Συμπλήρωση από τη βάση</b> <small class="muted">— τα πεδία του προτύπου (${PLACEHOLDERS.map(([k]) => '{' + esc(k) + '}').join(', ')}) γεμίζουν αυτόματα.</small>
 <div class="grid"><div class="full"><label>Από Επίσκεψη (επόμενες)</label><select id="fillVisit"><option value="">— ή επιλέξτε Στοά και ημερομηνία παρακάτω —</option>${vs.map((v) => `<option value="${v.id}"${v.id === sel ? ' selected' : ''}>${esc(visitLabel(v))}</option>`).join('')}</select></div>
@@ -126,7 +160,7 @@ async function pngDataUrl(file, max = 800) {
 const protoPreview = (v) => (v ? `<img class="proto-img" src="${esc(v)}" alt="ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ">` : '<span class="warn">Δεν έχει φορτωθεί ακόμη εικόνα.</span>');
 function protoImageBox(x) {
   const t = x.template_id ? db.get('letter_templates', x.template_id) : null;
-  return `<div class="full card proto-card" id="protoBox"${x.protocol_image || x.reg_file || asksProtoImage(t) ? '' : ' hidden'}><b>🖼 ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ</b> <small class="muted">— φορτώστε την εικόνα του εγκεκριμένου πρωτοκόλλου (σφραγίδα)· μπαίνει κάτω από τη σφραγίδα της ΕΜΣτΕ, στο κέντρο, ~400×200, χωρίς να καλύπτει κείμενο.</small>
+  return `<div class="full card proto-card" id="protoBox"${!isCondolence(t) && (x.protocol_image || x.reg_file || asksProtoImage(t)) ? '' : ' hidden'}><b>🖼 ΕΙΚΟΝΑ ΠΡΩΤΟΚΟΛΛΟΥ</b> <small class="muted">— φορτώστε την εικόνα του εγκεκριμένου πρωτοκόλλου (σφραγίδα)· μπαίνει κάτω από τη σφραγίδα της ΕΜΣτΕ, στο κέντρο, ~400×200, χωρίς να καλύπτει κείμενο.</small>
 <input type="hidden" name="protocol_image" value="${esc(x.protocol_image || '')}"><input type="hidden" name="approval_lodge" value="${esc(x.approval_lodge || '')}"><div class="proto-preview">${protoPreview(x.protocol_image)}</div>
 <div class="toolbar"><button type="button" class="btn primary" data-act="approvalStamp">🏛 ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ ΕΣΩΤ. ΚΑΝΟΝΙΣΜΟΥ</button><label class="btn">📤 Φόρτωση εικόνας<input type="file" id="protoImgFile" accept="image/*" hidden></label><button type="button" class="btn danger" data-act="protoImgDel">Αφαίρεση</button></div>
 <div class="reg-pdf"><label><b>📜 Σύντομο ιστορικό εγκρίσεων Εσωτερικού Κανονισμού</b> <small class="muted">— προηγούμενες εγκρίσεις/αλλαγές· μπαίνει στην επιστολή (εξώφυλλο του εγκεκριμένου Κανονισμού) και στο email. Κενό = δεν εμφανίζεται.</small></label>
@@ -315,6 +349,7 @@ function letterForm(x, query = {}) {
   return `<form id="lf" class="grid card">
 <div><label>Πρότυπο / Περίπτωση</label><select name="template_id" id="tplSel"><option value="">— Επιλογή —</option>${tpl.map((t) => `<option value="${t.id}"${Number(x.template_id) === t.id ? ' selected' : ''}>${t.id}. ${esc(t.name)}</option>`).join('')}</select></div>
 <div><label>Ημερομηνία</label><input type="date" name="letter_date" value="${esc(x.letter_date || today())}"></div>
+${deadBox(x)}
 ${fillPanel(x, query)}
 <div class="full"><label>🔎 Παραλήπτης από τον Κατάλογο / Μητρώο</label><input id="rcptPick" placeholder="Επαρχία, Στοά, ΕπΜΔ, όνομα μέλους…" autocomplete="off"></div>
 <input type="hidden" name="recipient_member_id" value="${esc(x.recipient_member_id || '')}"><input type="hidden" name="visit_id" value="${esc(x.visit_id || '')}"><input type="hidden" name="closing" value="${esc(x.closing || '')}"><input type="hidden" name="category" value="${esc(category(x))}">
@@ -405,15 +440,29 @@ function mountLetterForm(el, x, isNew) {
   });
   el.querySelector('#tplSel').addEventListener('change', (e) => {
     tpl = db.get('letter_templates', e.target.value);
-    pbox.hidden = !(f.protocol_image.value || x.reg_file || asksProtoImage(tpl));
-    box.hidden = !(tpl && hasPlaceholders([tpl.body, tpl.subject].join(' ')));
+    const cond = isCondolence(tpl);
+    pbox.hidden = cond || !(f.protocol_image.value || x.reg_file || asksProtoImage(tpl));
+    box.hidden = cond || !(tpl && hasPlaceholders([tpl.body, tpl.subject].join(' ')));
+    dbox.hidden = !cond; if (cond) addCondCc();
     if (tpl) apply(false);
     // «Έγκριση Εσωτερικού Κανονισμού»: ανοίγει αμέσως το ΕΙΔΙΚΟ ΣΗΜΑ ΕΓΚΡΙΣΗΣ (αν δεν έχει ήδη εικόνα)
     if (isKanonismos(tpl) && !f.protocol_image.value) el.querySelector('[data-act=approvalStamp]').click();
   });
+  // Συλλυπητήρια: Κοιν. (email) όλες οι Επαρχιακές / Περιφερειακή Μ. Γραμματείες και οι Στοές Κέντρου · επιλογή του Αδελφού από το Μητρώο
+  const dbox = el.querySelector('#deadBox');
+  const addCondCc = () => { const add = condolenceCc(); if (add.length) f.cc_email.value = mergeEmails(f.cc_email.value, add.join(', ')); };
+  let deadPrev = x.deceased_member_id && db.get('member_registry', x.deceased_member_id) ? deceasedInfo(db.get('member_registry', x.deceased_member_id)) : null;
+  attachPicker(el.querySelector('#deadPick'), memberItems, (m) => {
+    const info = deceasedInfo(m);
+    f.body.value = fillDeceased(f.body.value, info, deadPrev).replace(/\[σημερινή ημερομηνία\]/g, dateWords(f.letter_date.value || today()));
+    f.subject.value = fillDeceased(f.subject.value, info, deadPrev);
+    f.deceased_member_id.value = m.id; deadPrev = info;
+    el.querySelector('#deadState').innerHTML = `✓ <b>${esc(info.name)}</b> — ${esc(info.office)}${info.lodge ? ` · Στοά «${esc(info.lodge)}» υπ’ αρ. ${esc(info.no)}` : ' · <span class="warn">χωρίς Στοά στο Μητρώο</span>'}${info.died ? ` · ✝ ${esc(info.died)}` : ''}`;
+  });
+  if (!x.id && isCondolence(tpl)) addCondCc();
   fv.addEventListener('change', () => { if (fv.value) { fl.value = ''; fd.value = ''; } apply(true); });
   for (const i of [fl, fd]) i.addEventListener('change', () => { fv.value = ''; apply(true); });
-  if (tpl && !box.hidden && (fv.value || !f.body.value.trim() || hasPlaceholders(f.body.value))) apply(true);
+  if (tpl && (!box.hidden || isCondolence(tpl)) && (fv.value || !f.body.value.trim() || hasPlaceholders(f.body.value))) apply(true);
   if (!x.id && isKanonismos(tpl) && !f.protocol_image.value) setTimeout(() => { const b = el.querySelector('[data-act=approvalStamp]'); if (b && b.isConnected) b.click(); }, 0); // νέα επιστολή από το μενού «+ Έγκριση Εσωτ. Κανονισμού»
   const cur = () => ({ ...x, ...Object.fromEntries(new FormData(f)), letter_date: f.letter_date.value || x.letter_date || today() });
   if (hasDriveToken()) refreshDriveLast(el).catch(() => {}); // ήδη συνδεδεμένοι στο Drive: ζωντανά, χωρίς παράθυρο
@@ -441,7 +490,7 @@ function mountLetterForm(el, x, isNew) {
     const badC = splitEmails(d.cc_email).filter((e) => !EMAIL_RE.test(e));
     if (bad.length || badB.length || badC.length) throw new Error('Μη έγκυρο email: ' + [...bad, ...badB, ...badC].join(', '));
     const row = { bcc_email: bccs.join(', '), subject: d.subject.trim(), body: d.body.trim(), template_id: d.template_id ? Number(d.template_id) : null, recipient_name: d.recipient_name.trim(),
-      recipient_email: emails.join(', '), recipient_member_id: d.recipient_member_id ? Number(d.recipient_member_id) : null, visit_id: Number(d.visit_id) || x.visit_id || null, cc_name: String(d.cc_name || '').trim(), closing: String(d.closing || '').trim(), category: LETTER_CATEGORIES[d.category] ? d.category : 'ΕΠΙΣΤΟΛΗ', status: d.status, signer: d.signer, protocol_image: String(d.protocol_image || ''), approval_lodge: String(d.approval_lodge || '').trim(), cc_email: splitEmails(d.cc_email).join(', '), reg_history: String(d.reg_history || '').trim(), rcpt_lodge: String(d.rcpt_lodge || '').trim(), page_mode: pageMode(d) };
+      recipient_email: emails.join(', '), recipient_member_id: d.recipient_member_id ? Number(d.recipient_member_id) : null, visit_id: Number(d.visit_id) || x.visit_id || null, cc_name: String(d.cc_name || '').trim(), closing: String(d.closing || '').trim(), category: LETTER_CATEGORIES[d.category] ? d.category : 'ΕΠΙΣΤΟΛΗ', status: d.status, signer: d.signer, protocol_image: String(d.protocol_image || ''), approval_lodge: String(d.approval_lodge || '').trim(), cc_email: splitEmails(d.cc_email).join(', '), reg_history: String(d.reg_history || '').trim(), rcpt_lodge: String(d.rcpt_lodge || '').trim(), deceased_member_id: Number(d.deceased_member_id) || null, page_mode: pageMode(d) };
     // Ημερομηνία: επεξεργάσιμη· αν αλλάξει από τον χρήστη μένει και όταν δοθεί αριθμός πρωτοκόλλου
     const ld = /^\d{4}-\d{2}-\d{2}$/.test(String(d.letter_date || '')) ? d.letter_date : (x.letter_date || today());
     row.letter_date = ld;

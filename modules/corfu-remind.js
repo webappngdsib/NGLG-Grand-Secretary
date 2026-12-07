@@ -12,6 +12,7 @@ import { senderFor } from '../core/mail.js';
 import { publicOfficers } from './visits.js';
 import { applyLogisticsOverrides, summarizeLogistics, roomCategory } from '../core/corfu-logistics.js';
 import { galaCategoryHtml } from './home.js';
+import { activeStewards } from './grand-stewards.js';
 
 export const REMIND_SUBJECT = 'Ευγενική Υπενθύμιση — Δήλωση Συμμετοχής σε Μετακίνηση & Διαμονή Μεγάλων Αξιωματικών';
 export const REMIND_BODY = `Αγαπητοί Σεβτ., Πσεβ., Λίαν Σεβ., Σεβ. Αδ.,
@@ -253,7 +254,18 @@ export function cacheEmails(mails) {
   const map = {}, mobiles = {}; for (const x of mails) { if (x.emails.length) map[x.key] = x.emails[0]; if (x.mobile) mobiles[x.key] = x.mobile; }
   // κινητά (Πίνακας Λεωφορείου): επίσης μόνο σε αυτή τη συσκευή — ποτέ στο δημόσιο αποθετήριο
   try { localStorage.setItem(EMAIL_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), map, mobiles })); } catch { return 0; }
+  cacheStewards();
   return Object.keys(map).length;
+}
+// «ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ» (corfu-2026/): ο κατάλογος των εν ενεργεία Μεγάλων Επιμελητών (Επετηρίδα) — ΜΟΝΟ σε αυτή
+// τη συσκευή (localStorage, ίδιο origin), όπως τα email/κινητά· ποτέ στο δημόσιο αποθετήριο.
+export const STEWARDS_CACHE_KEY = 'corfu2026-stewards';
+export function cacheStewards() {
+  let list = [];
+  try { list = activeStewards().map((x) => ({ name: x.name, surname: x.surname, lodge: x.lodge })).filter((x) => x.name); } catch { return 0; }
+  if (!list.length) return 0;
+  try { localStorage.setItem(STEWARDS_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), list })); } catch { return 0; }
+  return list.length;
 }
 async function refreshEmailCache() {
   try {

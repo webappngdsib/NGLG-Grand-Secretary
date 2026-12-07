@@ -6541,3 +6541,107 @@ def test_menu_grid_on_foldable_and_bold_field_values(app):
     app.page.click('.navtoggle')
     app.go('/members/new')
     assert app.page.evaluate("() => getComputedStyle(document.querySelector('main input:not([type=checkbox])')).fontWeight") == '600'
+
+
+@pytest.mark.parametrize('width', [390, 1280])
+def test_corfu_dashboard_tiles_teletarchis_dinner_and_excel(browser, base_url, width):
+    """Κέρκυρα: ένας κεντρικός τίτλος με στατιστικά (δωμάτια · λεωφορείο · δείπνο), 4 τετράγωνα κατηγοριών με Excel,
+    «ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ» (Μεγάλοι Επιμελητές × ξενοδοχείο × δείπνο) και Excel δείπνου μόνο στη συσκευή."""
+    import openpyxl
+    ctx = browser.new_context(viewport={'width': width, 'height': 900}, accept_downloads=True)
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route('https://nglg-gala-registrations.dskiad.workers.dev/**', lambda r: r.abort())
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#mainTable td.name')
+    assert page.locator('h1').count() == 1
+    cards = page.locator('nav.cards > article.card h2').all_inner_texts()
+    assert cards == ['🛏 Πίνακας Διαμονής', '🎖 ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ', '🚌 Πίνακας Λεωφορείων', '📋 Αναλυτικός Πίνακας Δηλωσάντων'], cards
+    assert page.locator('nav.cards button.xls').count() == 4
+    assert int(page.locator('#nRooms').inner_text()) > 0 and page.locator('#nDinner').inner_text() == '—'
+    assert page.locator('#nBus').inner_text() == page.locator('#nBus2').inner_text()
+    # Excel δείπνου (ίδιες στήλες με την Εξαγωγή του worker) + κατάλογος Μεγάλων Επιμελητών από την εφαρμογή (localStorage)
+    r = page.evaluate("""async () => {
+      await loadLib('../vendor/xlsx.full.min.js');
+      const hdr = ['Ημερομηνία εγγραφής','Όνομα','Επώνυμο','Προσφώνηση','Κατάσταση / Αξίωμα','Επαρχία / Περιφέρεια','Στοά','Συνοδοί','Κινητό','Email'];
+      const ws = XLSX.utils.aoa_to_sheet([hdr, ['2026-12-01','Δοκίμιος','Επιμελητόπουλος','Αδ.','Μέγας Επιμελητής','','Δοκιμή 1',1,'690','a@b.c'],
+        ['2026-12-02','Άλλος','Δειπνίτης','Αδ.','Μέλος','','Δοκιμή 2',0,'691','c@d.e']]);
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([hdr]), 'MAY 2027'); XLSX.utils.book_append_sheet(wb, ws, 'DEC 2026');
+      const n = await importGala(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}), 'test.xlsx');
+      const stored = JSON.parse(localStorage.getItem('corfu2026-gala'));
+      localStorage.setItem('corfu2026-stewards', JSON.stringify({ts: new Date().toISOString(), list: [
+        {name: 'Δοκίμιος Επιμελητόπουλος', lodge: 'Δοκιμή 1'}, {name: 'Κανένας Απών', lodge: 'Δοκιμή 3'}]}));
+      records = [...records, {name: 'ΑΠΩΝ ΚΑΝΕΝΑΣ', travel: '18–20/12/2026', room: 'Δίκλινο — μόνος'}];
+      loadLocal(); render();
+      return {n, phone: JSON.stringify(stored).includes('690') || JSON.stringify(stored).includes('a@b.c'),
+        dinner: el('nDinner').textContent, telN: el('telN').textContent, any: el('telAny').textContent, hotel: el('telHotel').textContent,
+        tdinner: el('telDinner').textContent, none: el('telNone').textContent,
+        rows: [...document.querySelectorAll('#telRows tr')].map(tr => [tr.className, tr.cells[1].textContent, tr.cells[4].textContent]),
+        note: el('telNote').hidden, src: el('telSource').textContent} }""")
+    assert r['n'] == 2 and not r['phone'] and r['dinner'] == '3', r
+    assert [r['telN'], r['any'], r['hotel'], r['tdinner'], r['none']] == ['2', '2', '1', '1', '0'], r
+    assert ['ok', 'Δοκίμιος Επιμελητόπουλος', '✔ Ναι (+1 συνοδ.)'] in r['rows'] and ['ok', 'Κανένας Απών', '✖ Όχι'] in r['rows'], r
+    assert r['note'] and 'Επετηρίδα' in r['src'], r
+    box = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+    assert box <= 1, box
+    if width == 1280:
+        for key, name, sheet, cell in (('tel', 'Enimerosi-Megalou-Teletarchi', 'Μεγάλοι Επιμελητές', 'ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ'),
+                                       ('room', 'Pinakas-Diamonis', 'Πίνακας Διαμονής', 'ΠΙΝΑΚΑΣ ΔΙΑΜΟΝΗΣ'),
+                                       ('bus', 'Pinakas-Leoforeion', 'Πίνακας Λεωφορείων', 'ΠΙΝΑΚΑΣ ΛΕΩΦΟΡΕΙΩΝ'),
+                                       ('list', 'Analytikos-Pinakas', 'Αναλυτικός Πίνακας', 'ΑΝΑΛΥΤΙΚΟΣ ΠΙΝΑΚΑΣ')):
+            with page.expect_download() as dl:
+                page.locator(f'nav.cards button[data-xls="{key}"]').click()
+            d = dl.value
+            assert name in d.suggested_filename and d.suggested_filename.endswith('.xlsx')
+            wb = openpyxl.load_workbook(open(d.path(), 'rb'))
+            ws = wb[sheet]
+            assert cell in str(ws['A1'].value) and ws.max_row > 4, (key, ws['A1'].value, ws.max_row)
+            if key == 'tel':
+                vals = [[c.value for c in row] for row in ws.iter_rows(min_row=5, max_row=6)]
+                assert any(v[1] == 'Δοκίμιος Επιμελητόπουλος' and v[6] == 'ΝΑΙ' and v[7] == 1 for v in vals), vals
+        with page.expect_download() as dl:
+            page.click('#xlsAllBtn')
+        wb = openpyxl.load_workbook(open(dl.value.path(), 'rb'))
+        assert wb.sheetnames == ['Σύνοψη', 'Πίνακας Διαμονής', 'Μεγάλοι Επιμελητές', 'Πίνακας Λεωφορείων', 'Αναλυτικός Πίνακας'], wb.sheetnames
+    page.evaluate("() => { localStorage.removeItem('corfu2026-gala'); localStorage.removeItem('corfu2026-stewards') }")
+    assert not errors, errors
+    ctx.close()
+
+
+def test_corfu_app_caches_active_stewards_only_on_device(app):
+    """Η εφαρμογή γράφει τους εν ενεργεία Μεγάλους Επιμελητές (όνομα · Στοά) για την «ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ» μόνο στο localStorage."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => {
+        const a = tx.insert('member_registry', { surname: 'Επιμελητάκης', first_name: 'Δοκίμιος', email: 'e@example.com', mobile: '6900000009', active: 1 });
+        const b = tx.insert('member_registry', { surname: 'Πρωινός', first_name: 'Παλαιός', active: 1 });
+        tx.insert('epeteirida', { aa: 1, member_id: a.id, full_name: 'Επιμελητάκης Δοκίμιος', title: 'Μέγας Επιμελητής', active: 1, province: 'Δοκιμή 7', current: 'Μέγας Επιμελητής 2026–2027' });
+        tx.insert('epeteirida', { aa: 2, member_id: b.id, full_name: 'Πρωινός Παλαιός', title: 'Μέγας Επιμελητής', active: 0, province: 'Χ 1', current: '' }); });
+      const m = await import('./modules/corfu-remind.js');
+      const n = m.cacheStewards(); const c = JSON.parse(localStorage.getItem(m.STEWARDS_CACHE_KEY));
+      localStorage.removeItem(m.STEWARDS_CACHE_KEY);
+      return { n, list: c.list, raw: JSON.stringify(c) }; }""")
+    assert r['n'] == 1 and r['list'] == [{'name': 'Δοκίμιος Επιμελητάκης', 'surname': 'Επιμελητάκης', 'lodge': 'Δοκιμή 7'}], r
+    assert 'e@example.com' not in r['raw'] and '6900000009' not in r['raw'], r
+
+
+def test_corfu_dinner_total_is_automatic_from_worker_stats(browser, base_url):
+    """Κέρκυρα: το «Δείπνο 19/12 μέχρι τώρα» έρχεται αυτόματα από το /api/stats του Worker (μόνο αριθμοί),
+    υπερισχύει του Excel και μπαίνει και στη Σύνοψη του Excel· χωρίς Worker μένει «—»."""
+    page = browser.new_page()
+    calls = []
+    def stats(route):
+        calls.append(route.request.url)
+        route.fulfill(status=200, content_type='application/json',
+                      headers={'Access-Control-Allow-Origin': '*'},
+                      body='{"ok":true,"updated":"2026-12-07T12:00:00Z","dec2026":{"registrations":120,"partners":45,"total":165},"may2027":{"registrations":0,"partners":0,"total":0}}')
+    page.route('https://nglg-gala-registrations.dskiad.workers.dev/api/stats', stats)
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_function("document.getElementById('nDinner').textContent==='165'")
+    assert calls
+    src = page.locator('#dinnerSrc').inner_text()
+    assert '120 δηλώσεις' in src and '45 συνοδοί' in src and 'αυτόματα' in src, src
+    rows = page.evaluate("sheetSummary().rows")
+    assert ['Δείπνο 19/12 — δηλώσεις', 120] in rows and ['Δείπνο 19/12 — άτομα με συνοδούς', 165] in rows, rows
+    page.close()

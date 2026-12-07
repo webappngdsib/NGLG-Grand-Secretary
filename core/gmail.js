@@ -219,11 +219,15 @@ ${field('to', 'Προς', m)}${field('cc', 'Κοιν.', m)}${field('bcc', 'Bcc',
     box.querySelector('[data-ms=go]').onclick = go;
     box.querySelector('[data-ms=send]').onclick = send;
   };
-  const state = (h) => { box.querySelector('.ms-state').innerHTML = h; };
+  const state = (h) => { const st = box.querySelector('.ms-state'); st.innerHTML = h;
+    if (/class="warn"/.test(h)) { try { st.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* */ } import('./app.js').then(({ toast }) => toast(st.textContent, 'error')).catch(() => {}); } };
   async function send(ev) {
     const b = ev.currentTarget, from = senderFor(kind);
     let m = getMsg();
-    if (!list(m.to).length) { state('<span class="warn">Συμπληρώστε τον παραλήπτη (Προς).</span>'); return; }
+    if (!list(m.to).length && (list(m.cc).length || list(m.bcc).length)) { // μόνο Κοιν./Bcc → «Προς» ο ίδιος ο αποστολέας
+      edits.to = from; const ti = box.querySelector('.ms-input[data-f="to"]'); if (ti) ti.value = from; m = getMsg();
+    }
+    if (!list(m.to).length) { state('<span class="warn">⚠ Δεν υπάρχει παραλήπτης: συμπληρώστε «Προς», «Κοιν.» ή «Bcc».</span>'); return; }
     if (!driveReady()) { state('<span class="warn">Για άμεση αποστολή χρειάζεται το Google Client ID (Ρυθμίσεις → Google). Μέχρι τότε χρησιμοποιήστε «Άνοιγμα στο Gmail».</span>'); return; }
     const ed = await confirmSend({ from, msg: m, editable: true, attachments: [`${pdfName || 'PDF επιστολής'}.pdf`, ...extras.filter((_, i) => extraOn[i]).map((x) => x.name)] });
     if (!ed) return;

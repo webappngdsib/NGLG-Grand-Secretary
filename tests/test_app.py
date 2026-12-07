@@ -6645,3 +6645,17 @@ def test_corfu_dinner_total_is_automatic_from_worker_stats(browser, base_url):
     rows = page.evaluate("sheetSummary().rows")
     assert ['Δείπνο 19/12 — δηλώσεις', 120] in rows and ['Δείπνο 19/12 — άτομα με συνοδούς', 165] in rows, rows
     page.close()
+
+
+def test_mailsheet_send_with_only_bcc_fills_to_with_sender(app):
+    """Επιστολή μόνο με Bcc (π.χ. #/letters/65): το «📤 Αποστολή τώρα» δεν σταματά σιωπηλά — «Προς» = ο αποστολέας."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const gm = await import('./core/gmail.js');
+      const el = document.createElement('div'); el.innerHTML = '<div class="mailsheet"></div>'; document.body.appendChild(el);
+      gm.mailSheet(el, { getMsg: () => ({ to: '', cc: '', bcc: 'a@example.com, b@example.com', subject: 'Θ', body: 'Κ' }), getPdf: async () => ({ blob: new Blob(['x']), name: 'x' }), kind: 'general' });
+      await new Promise((res) => setTimeout(res, 300));
+      el.querySelector('[data-ms=send]').click();
+      await new Promise((res) => setTimeout(res, 300));
+      return [el.querySelector('.ms-input[data-f="to"]').value, el.querySelector('.ms-state').textContent]; }""")
+    assert r[0] == 'info@nglgreece.gr', r
+    assert 'παραλήπτη' not in r[1], r

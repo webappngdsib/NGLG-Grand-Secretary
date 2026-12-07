@@ -107,10 +107,10 @@ function visitOf(q) {
 const upPlainL = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 export const isCondolence = (t) => !!t && /ΑΙΩΝΙΑΝ ΑΝΑΤΟΛΗΝ|ΑΙΩΝΙΑ ΑΝΑΤΟΛΗ|ΕΚΔΗΜΙΑΣ/.test(upPlainL([t.name, t.subject, t.body].join(' ')));
 export const condolenceCc = () => [...new Set(['prov_secretariats', 'centre_lodges'].flatMap((k) => recipientGroup(k).emails))];
-// Στοιχεία του Αδελφού που μετέστη: ονοματεπώνυμο, ιδιότητα/αξίωμα, Μητρική Στοά (ή η πρώτη), ημερομηνία εκδημίας
+// Στοιχεία του Αδελφού που μετέστη: ονοματεπώνυμο, ιδιότητα/αξίωμα, η Στοά του (πλήρους συνδρομής, αλλιώς η 1η ως Τακτικό μέλος), ημερομηνία εκδημίας
 export function deceasedInfo(m) {
   const ls = sortBy(db.all('member_lodges').filter((l) => l.member_id === m.id), 'seq', 'id');
-  const mother = ls.find((l) => l.capacity === 'Τακτικό' || /ΤΑΚΤΙΚ/.test(upPlainL(l.member_status))) || ls.find((l) => !/ΔΙΑΓΡΑΦ/.test(upPlainL(l.member_status))) || ls[0] || null;
+  const mother = ls.find((l) => Number(l.fee_rank) === 1) || ls.find((l) => l.capacity === 'Τακτικό' || /ΤΑΚΤΙΚ/.test(upPlainL(l.member_status))) || ls.find((l) => !/ΔΙΑΓΡΑΦ/.test(upPlainL(l.member_status))) || ls[0] || null;
   const lodge = mother ? lodgeByNumber(mother.lodge_number) : null;
   const ep = epeteiridaOf(m.id)[0];
   const office = mother && String(mother.wm_date || '').trim() ? 'Πρώην Σεβάσμιος Διδάσκαλος' : ep ? String(ep.rank || ep.title || '').replace(/^Ο\s+/, '') : '';

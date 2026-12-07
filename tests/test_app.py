@@ -6686,3 +6686,41 @@ def test_letter_condolence_template_simple_form(app):
     assert 'Αδελφός Φίλιππος Νεκρολόγου, Πρώην Σεβάσμιος Διδάσκαλος της Στοάς «RUDYARD KIPLING» υπ’ αρ. 85.' in body, body
     assert 'το Σάββατο 5 Δεκεμβρίου 2026 μετέστη' in body and '[' not in body and '{' not in body, body
     assert subj.endswith('Αδ. Φίλιππος Νεκρολόγου'), subj
+
+
+def test_corfu_dinner_names_link_with_token_not_key(browser, base_url):
+    """Κέρκυρα: «🔑 Σύνδεση δείπνου» — το κλειδί στέλνεται μία φορά στο /api/dinner-names, αποθηκεύεται ΜΟΝΟ το token,
+    η λίστα ονομάτων (χωρίς κινητά/email) ενημερώνει τη στήλη δείπνου και ανανεώνεται με το token σε νέα φόρτωση."""
+    import json as _json
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    bodies = []
+    def names(route):
+        if route.request.method == 'OPTIONS':
+            return route.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST'})
+        body = _json.loads(route.request.post_data or '{}')
+        bodies.append(body)
+        ok = body.get('key') == 'SECRET-KEY-123456789012345' or body.get('token') == 'names.9999999999.' + 'a' * 64
+        if not ok:
+            return route.fulfill(status=403, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body='{"error":"Το κλειδί δεν είναι σωστό."}')
+        res = {'ok': True, 'updated': '2026-12-07T15:00:00Z', 'rows': [
+            {'name': 'Δοκίμιος', 'surname': 'Επιμελητάκης', 'office': 'Μέγας Επιμελητής', 'lodge': 'Δοκιμή 7', 'partners': 1}]}
+        if 'key' in body:
+            res.update(token='names.9999999999.' + 'a' * 64, expires=9999999999)
+        route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=_json.dumps(res))
+    page.route('https://nglg-gala-registrations.dskiad.workers.dev/api/dinner-names', names)
+    page.route('https://nglg-gala-registrations.dskiad.workers.dev/api/stats', lambda r: r.abort())
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#mainTable td.name')
+    assert page.locator('#galaLinkBtn').is_visible()
+    page.once('dialog', lambda d: d.accept('SECRET-KEY-123456789012345'))
+    page.click('#galaLinkBtn')
+    page.wait_for_function("document.getElementById('nDinner').textContent==='2'")
+    store = page.evaluate("JSON.stringify(localStorage)")
+    assert 'SECRET-KEY' not in store and 'names.9999999999' in store, store
+    assert page.locator('#galaLinkBtn').is_hidden()
+    assert 'αυτόματα' in page.locator('#dinnerSrc').inner_text()
+    page.reload()
+    page.wait_for_function("document.getElementById('telSource').textContent.includes('αυτόματα από τις εγγραφές')")
+    assert bodies[0] == {'key': 'SECRET-KEY-123456789012345'} and bodies[-1] == {'token': 'names.9999999999.' + 'a' * 64}, bodies
+    ctx.close()

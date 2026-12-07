@@ -98,7 +98,7 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 <div class="kpi"><strong id="nRooms">—</strong><span>🛏 Δωμάτια συνολικά</span><small id="roomsSub"></small></div>
 <div class="kpi bus" title="Όσοι δήλωσαν μετακίνηση με το λεωφορείο (χωρίς ιδιωτικά μέσα, κατοίκους Κέρκυρας και όσους δεν δήλωσαν τρόπο)"><strong id="nBus">—</strong><span>🚌 Επιβάτες λεωφορείου</span><small>18–20/12/2026</small></div>
 <div class="kpi dinner"><strong id="nDinner">—</strong><span>🍽 Δείπνο 19/12 μέχρι τώρα</span><small id="dinnerSrc">Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου</small>
-<div class="dacts"><button id="galaBtn" type="button" title="Το αρχείο NGLG-GALA-REGISTRATIONS.xlsx από την «Εξαγωγή δηλώσεων» — διαβάζεται μόνο σε αυτή τη συσκευή">📥 Excel δείπνου</button><a href="https://nglg-gala-registrations.dskiad.workers.dev/export" target="_blank" rel="noopener" title="Λήψη του Excel με τον κωδικό εξαγωγής">Εξαγωγή ↗</a><input type="file" id="galaFile" accept=".xlsx,.xls" hidden></div></div>
+<div class="dacts"><button id="galaLinkBtn" type="button" title="Αυτόματη λίστα ονομάτων δείπνου από τις εγγραφές (μόνο όνομα, Στοά, συνοδοί) — ζητά μία φορά το κλειδί της Εξαγωγής">🔑 Σύνδεση δείπνου</button><button id="galaBtn" type="button" title="Το αρχείο NGLG-GALA-REGISTRATIONS.xlsx από την «Εξαγωγή δηλώσεων» — διαβάζεται μόνο σε αυτή τη συσκευή">📥 Excel δείπνου</button><a href="https://nglg-gala-registrations.dskiad.workers.dev/export" target="_blank" rel="noopener" title="Λήψη του Excel με τον κωδικό εξαγωγής">Εξαγωγή ↗</a><input type="file" id="galaFile" accept=".xlsx,.xls" hidden></div></div>
 <div class="kpi"><strong id="nTotal">—</strong><span>📋 Δηλώσεις μετακίνησης &amp; διαμονής</span><small id="lastSyncShort"></small></div>
 </div>
 <div class="allx"><button id="xlsAllBtn" type="button" class="xls">⬇ Excel — όλοι οι πίνακες σε ένα αρχείο</button></div>
@@ -548,6 +548,29 @@ async function importGala(buf,fileName){
 }
 function galaStatus(msg,err){const n=el("galaStatus");n.hidden=false;n.className="notice"+(err?"":" live");n.textContent=msg}
 el("galaBtn").addEventListener("click",()=>el("galaFile").click());
+// Αυτόματη λίστα ονομάτων δείπνου: POST /api/dinner-names του Worker (μόνο όνομα, επώνυμο, αξίωμα, Στοά, συνοδοί).
+// Την 1η φορά ζητείται το κλειδί της Εξαγωγής· ο Worker δίνει token ανάγνωσης 30 ημερών — το κλειδί ΔΕΝ αποθηκεύεται.
+const GALA_NAMES_URL="https://nglg-gala-registrations.dskiad.workers.dev/api/dinner-names",GALA_TOKEN_KEY="corfu2026-gala-token";
+const galaToken=()=>{const t=readLS(GALA_TOKEN_KEY);return t&&t.token&&t.expires*1000>Date.now()?t.token:null};
+function galaLinkUi(){const b=el("galaLinkBtn");if(b)b.hidden=!!galaToken()}
+async function fetchGalaNames(body){
+ const r=await fetch(GALA_NAMES_URL,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401||r.status===403){if(!body.key)try{localStorage.removeItem(GALA_TOKEN_KEY)}catch(e){}galaLinkUi();throw Error(j.error||"Απαιτείται σύνδεση")}
+ if(!r.ok||!j.ok||!Array.isArray(j.rows))throw Error(j.error||"Ο Worker δεν απάντησε");
+ if(j.token)try{localStorage.setItem(GALA_TOKEN_KEY,JSON.stringify({token:j.token,expires:j.expires}))}catch(e){}
+ const rows=j.rows.map(x=>({name:String(x.name||""),surname:String(x.surname||""),office:String(x.office||""),lodge:String(x.lodge||""),partners:Number(x.partners)||0})).filter(x=>x.name||x.surname);
+ gala={ts:j.updated||new Date().toISOString(),file:"αυτόματα από τις εγγραφές",sheet:"DEC 2026",auto:true,rows};
+ try{localStorage.setItem(GALA_KEY,JSON.stringify(gala))}catch(e){}
+ galaLinkUi();render();return rows.length;
+}
+async function refreshGalaNames(){const t=galaToken();if(!t){galaLinkUi();return}try{await fetchGalaNames({token:t})}catch(e){}}
+el("galaLinkBtn").addEventListener("click",async()=>{
+ const key=prompt("Κλειδί της «Εξαγωγής δηλώσεων» δείπνου (ζητείται μία φορά — δεν αποθηκεύεται):");if(!key)return;
+ try{const n=await fetchGalaNames({key:key.trim()});galaStatus("✅ Συνδέθηκε: "+n+" δηλώσεις δείπνου — η λίστα ονομάτων ενημερώνεται αυτόματα σε αυτή τη συσκευή (30 ημέρες).")}
+ catch(err){galaStatus("⚠ Σύνδεση δείπνου: "+(err.message||err),true)}
+});
+galaLinkUi();
 el("galaFile").addEventListener("change",async e=>{
  const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const n=await importGala(await f.arrayBuffer(),f.name);galaStatus("✅ Δείπνο 19/12: "+n+" δηλώσεις ("+dinnerTotal()+" άτομα με συνοδούς) από το «"+f.name+"» — μόνο σε αυτή τη συσκευή.")}
@@ -580,7 +603,7 @@ function renderTel(){
  el("telN").textContent=n;el("telAny").textContent=any;el("telHotel").textContent=hotel;el("telDinner").textContent=dn;el("telNone").textContent=full?n-any:"—";
  el("telNLabel").textContent=full?"Εν ενεργεία Μεγάλοι Επιμελητές":"Μεγάλοι Επιμελητές που δήλωσαν (μερικός κατάλογος — πλήρης με σύνδεση στην εφαρμογή)";
  el("telSource").textContent=(full?"Πηγή: Επετηρίδα (εν ενεργεία Μεγάλοι Επιμελητές) από την εφαρμογή, "+dateFmt(stewardsCache.ts):"Μερικός κατάλογος: μόνο όσοι δήλωσαν ως Μεγάλοι Επιμελητές — ο πλήρης κατάλογος εμφανίζεται σε συσκευή που έχει ανοίξει την εφαρμογή (σύνδεση)")
-  +" · Δείπνο: "+(gala?"Excel «"+(gala.file||"δηλώσεις")+"» "+dateFmt(gala.ts):"δεν έχει φορτωθεί Excel δείπνου");
+  +" · Δείπνο: "+(gala?(gala.auto?"αυτόματα από τις εγγραφές ":"Excel «"+(gala.file||"δηλώσεις")+"» ")+dateFmt(gala.ts):"πατήστε «🔑 Σύνδεση δείπνου» (μία φορά) ή φορτώστε το Excel δείπνου");
  el("telChips").innerHTML=`<span class="chip">Εν ενεργεία Μεγάλοι Επιμελητές: <b>${n}</b></span><span class="chip ok">✔ Ξενοδοχείο ή δείπνο: <b>${any}</b></span><span class="chip">🛏 Ξενοδοχείο: <b>${hotel}</b></span><span class="chip">🚌 Λεωφορείο: <b>${bus}</b></span><span class="chip">🍽 Δείπνο 19/12: <b>${dn}</b></span><span class="chip bad">✖ Καμία δήλωση: <b>${n-any}</b></span>`;
  el("telRows").innerHTML=n?rows.map((x,i)=>{
   const h=x.a?(x.hotel?"🛏 "+esc(x.a.room):"Χωρίς ξενοδοχείο")+" · "+esc(x.travel):"✖ Δεν δήλωσε";
@@ -593,7 +616,7 @@ function renderStats(){
  if(buildRoomPlan){const t=buildRoomPlan(records).totals;el("nRooms").textContent=t.rooms;el("roomsSub").textContent=t.people+" αδελφοί · "+t.shared+" δωρεάν ΕΜΣτΕ · "+t.paid+" με 45€"+(t.special?" · "+t.special+" ειδικά":"")}
  el("nDinner").textContent=dinnerCount()??"—";
  el("dinnerSrc").textContent=galaLive?galaLive.registrations+" δηλώσεις + "+galaLive.partners+" συνοδοί · αυτόματα "+dateFmt(galaLive.ts)
-  :gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · Excel "+dateFmt(gala.ts):"Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου";
+  :gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · "+(gala.auto?"αυτόματα ":"Excel ")+dateFmt(gala.ts):"«🔑 Σύνδεση δείπνου» ή Excel της Εξαγωγής";
  el("nDinnerDecl").textContent=gala?records.filter(r=>galaFor(r.name)).length:"—";
  el("nMaxOk").textContent=officers?(()=>{const p=pinakio().rows;return p.filter(x=>x.status==="ok").length+" / "+p.length})():"—";
 }
@@ -720,7 +743,7 @@ el("mateBtn").addEventListener("click",toggleMateEdit);
 el("mainTable").addEventListener("change",e=>{const s=e.target.closest("select.matesel");if(s)saveMate(s.dataset.name,s.value)});
 import("../core/corfu-logistics.js").then(logistics=>{
  ({isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics,buildRoomPlan,ROOM_RATE,HOSTED_ROOM_RATE,NIGHTS}=logistics);
- load();loadSyncConfig();loadOfficers();loadGalaStats();setInterval(load,5*60*1000);setInterval(loadGalaStats,5*60*1000);
+ load();loadSyncConfig();loadOfficers();loadGalaStats();refreshGalaNames();setInterval(load,5*60*1000);setInterval(()=>{loadGalaStats();refreshGalaNames()},5*60*1000);
  if(location.hash==="#max")toggleMax(true);
 }).catch(()=>{el("syncBanner").textContent="Δεν φορτώθηκαν οι υπολογισμοί μετακίνησης και διαμονής."});
 </script></body></html>

@@ -5930,6 +5930,27 @@ def test_corfu_reminder_uses_only_primary_registry_email(app):
     assert rows == [['kyrio@example.com']], rows
 
 
+def test_letter_cc_provinces_and_centre_lodges(app):
+    # Έτοιμη κοινοποίηση (Κοιν.): Επαρχιακές Μεγάλες Γραμματείες (χωρίς την Εθνική) και Στοές Κέντρου (Ρυθμίσεις: αριθμοί)
+    app.connect_local()
+    g = app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.insert('lodges', { number: '9', name: 'ΙΣΙΣ', email: 'isis@example.com', status: 'Ενεργή' });
+        tx.insert('lodges', { number: '91', name: 'ΕΛΛΗΝΩΝ ΗΡΩΩΝ', secretary_email: 'heroes@example.com', status: 'Ενεργή' });
+        tx.insert('lodges', { number: '92', name: 'ΑΛΛΗ', email: 'other@example.com', status: 'Ενεργή' }); });
+      const p = await import('./core/pickers.js'); const a = p.recipientGroup('prov_secretariats'), c = p.recipientGroup('centre_lodges');
+      return [a.field, a.emails, c.field, c.emails]; }""")
+    assert g[0] == 'cc' and 'athens.secretary@nglgreece.gr' in g[1] and 'ionian.secretary@nglgreece.gr' in g[1] and 'grand.secretary@nglgreece.gr' not in g[1], g
+    assert g[2] == 'cc' and sorted(g[3]) == ['heroes@example.com', 'isis@example.com'], g
+    app.page.evaluate("""async () => { const gm = await import('./core/gmail.js');
+      window.__res = gm.confirmSend({ from: 'info@example.com', msg: { to: 'x@example.com', cc: '', bcc: '', subject: 'Θ', body: 'Κ' }, editable: true }); }""")
+    app.page.wait_for_selector('.send-edit [data-group="centre_lodges"]')
+    assert 'Κοιν.: 🏛 Στοές Κέντρου' in app.page.inner_text('.send-edit [data-group="centre_lodges"]')
+    app.page.click('.send-edit [data-group="prov_secretariats"]'); app.page.click('.send-edit [data-group="centre_lodges"]')
+    app.page.click('.send-edit [data-yes]')
+    r = app.page.evaluate('() => window.__res')
+    assert 'isis@example.com' in r['cc'] and 'piraeus.secretary@nglgreece.gr' in r['cc'] and 'isis@example.com' not in r['bcc'], r
+
+
 def test_officers_notify_groups_and_editable_send_preview(app):
     """📣 Ενημέρωση Μεγάλων Αξιωματικών: ομάδες από Επετηρίδα + κύριο email Μητρώου· η προεπισκόπηση διορθώνει διευθύνσεις/θέμα/κείμενο."""
     app.connect_local().go('/notify-officers')

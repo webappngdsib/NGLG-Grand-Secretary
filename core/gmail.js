@@ -142,12 +142,12 @@ ${note ? `<p class="warn">${esc(note)}</p>` : ''}<p class="warn ms-err" hidden><
       body.addEventListener('input', () => { m.body = body.value; m.htmlBody = ''; clearTimeout(t); t = setTimeout(() => { ov.querySelector('.send-preview-body').srcdoc = htmlOf(); refreshApx(); }, 250); });
       for (const i of ov.querySelectorAll('.ms-input:not(.ms-body)')) i.addEventListener('input', () => { m[i.dataset.f] = i.value; counts(); err(''); });
       const addTo = (f, emails) => { const inp = ov.querySelector(`.ms-input[data-f="${f}"]`); inp.value = [...new Map([...list(inp.value), ...emails].map((e) => [e.toLowerCase(), e])).values()].join(', '); m[f] = inp.value; counts(); err(''); };
-      import('./pickers.js').then(({ attachPicker, contactItems, recipientGroups, recipientGroup }) => {
+      import('./pickers.js').then(({ attachPicker, contactItems, recipientGroups, recipientGroup, groupFieldLabel }) => {
         for (const p of ov.querySelectorAll('.ms-pick')) attachPicker(p, contactItems, (c) => { const e = list(c.email); if (!e.length) err(`${c.name || 'Η επαφή'}: δεν έχει email στο Μητρώο.`); else addTo(p.dataset.pick, e); });
         const gb = ov.querySelector('.ms-groups');
         if (gb) {
-          gb.innerHTML = recipientGroups().map((g) => `<button type="button" class="btn small" data-group="${esc(g.key)}">+ ${esc(g.label)}</button>`).join(' ');
-          gb.addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (!b) return; const g = recipientGroup(b.dataset.group); addTo('bcc', g.emails);
+          gb.innerHTML = recipientGroups().map((g) => `<button type="button" class="btn small" data-group="${esc(g.key)}">+ ${esc(groupFieldLabel(g.field))}: ${esc(g.label)}</button>`).join(' ');
+          gb.addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (!b) return; const g = recipientGroup(b.dataset.group); addTo(g.field || 'bcc', g.emails);
             if (g.missing.length) err(`Χωρίς email στο Μητρώο: ${g.missing.join(', ')}`); });
         }
       });
@@ -195,12 +195,12 @@ ${field('to', 'Προς', m)}${field('cc', 'Κοιν.', m)}${field('bcc', 'Bcc',
 <button type="button" class="btn big" data-ms="go">✉ Άνοιγμα στο Gmail με το PDF (έλεγχος πριν την αποστολή)</button></div><div class="ms-state muted"></div>`;
     for (const i of box.querySelectorAll('.ms-input')) i.addEventListener('input', () => { edits[i.dataset.f] = i.value; });
     for (const c of box.querySelectorAll('[data-extra]')) c.addEventListener('change', () => { extraOn[Number(c.dataset.extra)] = c.checked; });
-    import('./pickers.js').then(({ attachPicker, contactItems, recipientGroups, recipientGroup }) => {
+    import('./pickers.js').then(({ attachPicker, contactItems, recipientGroups, recipientGroup, groupFieldLabel }) => {
       const gb = box.querySelector('.ms-groups');
-      gb.innerHTML = recipientGroups().map((g) => `<button type="button" class="btn small" data-group="${esc(g.key)}">+ Bcc: ${esc(g.label)}</button>`).join(' ');
-      gb.onclick = (e) => { const b = e.target.closest('[data-group]'); if (!b) return; const g = recipientGroup(b.dataset.group), inp = box.querySelector('.ms-input[data-f="bcc"]');
-        inp.value = [...new Map([...list(inp.value), ...g.emails].map((x) => [x.toLowerCase(), x])).values()].join(', '); edits.bcc = inp.value;
-        state(`✓ Προστέθηκαν ${g.emails.length} email (${esc(g.label)}) στο Bcc.${g.missing.length ? ` <span class="warn">Χωρίς email: ${esc(g.missing.join(', '))}</span>` : ''}`); };
+      gb.innerHTML = recipientGroups().map((g) => `<button type="button" class="btn small" data-group="${esc(g.key)}">+ ${esc(groupFieldLabel(g.field))}: ${esc(g.label)}</button>`).join(' ');
+      gb.onclick = (e) => { const b = e.target.closest('[data-group]'); if (!b) return; const g = recipientGroup(b.dataset.group), f = g.field || 'bcc', inp = box.querySelector(`.ms-input[data-f="${f}"]`);
+        inp.value = [...new Map([...list(inp.value), ...g.emails].map((x) => [x.toLowerCase(), x])).values()].join(', '); edits[f] = inp.value;
+        state(`✓ Προστέθηκαν ${g.emails.length} email (${esc(g.label)}) στο ${esc(groupFieldLabel(f))}.${g.missing.length ? ` <span class="warn">Χωρίς email: ${esc(g.missing.join(', '))}</span>` : ''}`); };
       box.querySelector('[data-ms=officers]').onclick = (e) => {
         const g = recipientGroup('officers'), inp = box.querySelector('.ms-input[data-f="bcc"]');
         inp.value = [...new Map([...list(inp.value), ...g.emails].map((x) => [x.toLowerCase(), x])).values()].join(', '); edits.bcc = inp.value;

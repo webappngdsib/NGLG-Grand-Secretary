@@ -8,6 +8,17 @@ import { reportPaper, printPaper } from '../core/paper.js';
 import { lodgeOfficer } from '../core/officers.js';
 import { db } from '../core/store.js';
 import { deceasedMark } from '../core/people.js';
+import { setRecipientGroup } from '../core/pickers.js';
+
+// Έτοιμη κοινοποίηση σε κάθε επιστολή/email (κουμπί «+ Κοιν.: …» στην αποστολή): Επαρχιακές & Περιφερειακή Μεγάλες Γραμματείες,
+// και Στοές Κέντρου (επικοινωνούν απευθείας με τη Μεγάλη Γραμματεία — αριθμοί στις Ρυθμίσεις «Στοές Κέντρου»)
+db.defaultSettings({ centre_lodges: '9, 91' });
+const MAILRE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const centreLodgeNumbers = () => String(db.setting('centre_lodges') || '').split(/[\s,;]+/).map(lodgeNoKey).filter(Boolean);
+setRecipientGroup('prov_secretariats', '🏛 Επαρχιακές Μεγάλες Γραμματείες', () => provincesAll(true).filter((p) => p.kind !== 'Εθνική')
+  .map((p) => ({ name: T(p.short), email: MAILRE.test(T(p.email)) ? T(p.email) : '' })), { field: 'cc' });
+setRecipientGroup('centre_lodges', '🏛 Στοές Κέντρου', () => { const nos = new Set(centreLodgeNumbers());
+  return lodgesAll(true).filter((l) => nos.has(lodgeNoKey(l.number))).map((l) => ({ name: `${T(l.name)} ${T(l.number)}`, email: [T(l.email), T(l.secretary_email)].find((e) => MAILRE.test(e)) || '' })); }, { field: 'cc' });
 import { lodgesAll, lodgeNoKey, lodgeMemberCounts } from './lodges.js';
 import { provincialChoices, provincesAll, provinceRoles } from './provinces.js';
 

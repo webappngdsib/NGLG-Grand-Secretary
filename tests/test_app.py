@@ -6861,3 +6861,14 @@ def test_apps_script_files_have_version_header():
             d = re.search(r"^const VERSION_DATE = '(\d{4})-(\d{2})-(\d{2})';", src, re.M)
             assert d, f'{p}: λείπει VERSION_DATE'
             assert (int(d.group(3)), MONTHS[int(d.group(2)) - 1], d.group(1)) == (int(m.group(2)), m.group(3), m.group(4)), f'{p}: η ημερομηνία του τίτλου ≠ VERSION_DATE'
+
+
+def test_lodge_portal_shows_google_client_id_copy(app):
+    """Πύλη → ⚙ Ρύθμιση: το Google Client ID της εφαρμογής, με «📋 Αντιγραφή», για το GOOGLE_CLIENT_ID των Script Properties."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.setting('google_client_id', '123-abc.apps.googleusercontent.com'); }); }""")
+    app.go('/lodge-portal')
+    app.page.wait_for_selector('#gcidv')
+    assert app.page.inner_text('#gcidv') == '123-abc.apps.googleusercontent.com'
+    assert app.page.locator('[data-act=copyGcid]').count() == 1

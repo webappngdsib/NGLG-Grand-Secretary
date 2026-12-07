@@ -213,6 +213,8 @@ export function publishPublic(tx) {
 
 // Εφάπαξ: ξαναγράφεται το δημόσιο αρχείο της Πύλης ώστε να περιέχει και τα επίσημα ονόματα του εορτολογίου (έλεγχος γραφής)
 db.migrate('lodge-portal-public-names-2026-12', (tx) => { if (S(tx.setting('lodge_portal_url'))) publishPublic(tx); });
+// Εφάπαξ: και το «Ειδική» στις Στοές του δημόσιου αρχείου (στην Πύλη: σε Ειδική Στοά όλοι Υιοθετημένοι)
+db.migrate('lodge-portal-public-kind-2026-12', (tx) => { if (S(tx.setting('lodge_portal_url'))) publishPublic(tx); });
 
 // ---------------------------------------------------------------- σελίδα
 function portalPage({ query = {} }) {

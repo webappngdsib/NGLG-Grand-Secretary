@@ -86,7 +86,8 @@ export function galaCategoryHtml() {
 <div class="acts">${ext('https://nglg-gala-registrations.dskiad.workers.dev/export', 'Εξαγωγή δηλώσεων', 'btn primary')}</div>
 <label class="gala-export-code">Κωδικός εξαγωγής
 <input id="gala-export-code" type="text" placeholder="Επικολλήστε τον κωδικό σας" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
-<div class="acts">${ext('https://webappngdsib.github.io/NGLG-GALA-REGISTRATIONS/', 'Φόρμα συμμετοχής')}</div></details>`;
+<div class="acts">${ext('https://webappngdsib.github.io/NGLG-GALA-REGISTRATIONS/', 'Φόρμα συμμετοχής')}</div>
+<div class="acts">${ext('https://nglg-gala-registrations.dskiad.workers.dev/admin', '✎ Διορθώσεις δηλώσεων (admin)')}</div></details>`;
 }
 
 function sgyTileHtml() {

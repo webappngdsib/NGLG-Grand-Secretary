@@ -5586,6 +5586,7 @@ def test_decree_dress_page_single_brother(app):
     gala.locator('summary').click()
     assert gala.get_by_role('link', name='Εξαγωγή δηλώσεων').is_visible()
     assert gala.get_by_role('link', name='Φόρμα συμμετοχής').is_visible()
+    assert gala.get_by_role('link', name='✎ Διορθώσεις δηλώσεων (admin)').get_attribute('href') == 'https://nglg-gala-registrations.dskiad.workers.dev/admin'
     assert assembly.evaluate('tile => tile.open')
     assert assembly.get_by_role('link', name='Σύνοψη μετακίνησης και διαμονής').get_attribute('href') == 'corfu-2026/#synopsi'
     quick = assembly.locator('.gl-quick')

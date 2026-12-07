@@ -2,7 +2,7 @@
 import { db } from '../core/store.js';
 import { module, flash, go, toast, bind, confirmDo } from '../core/app.js';
 import { crud } from '../core/crud.js';
-import { esc, sortBy, fold } from '../core/util.js';
+import { esc, sortBy, fold, fmtDate } from '../core/util.js';
 import { addContactSource, attachPicker, memberItems } from '../core/pickers.js';
 import { lodgeOfficer, linkOfficer, fullName } from '../core/officers.js';
 import { provincialChoices } from './provinces.js';
@@ -123,6 +123,9 @@ const fields = [
   { k: 'secretary_id', label: 'Μέλος (Γραμματέας)', type: 'number', hidden: true },
   { k: 'secretary_email', label: 'Email Γραμματέα (θέσης — για την Πύλη)', type: 'email' },
   { k: 'secretary_mobile', label: 'Κινητό Γραμματέα', type: 'tel' },
+  { k: 'next_installation', label: 'Επόμενη Εγκατάσταση Σεβασμίου (δήλωση Στοάς)', type: 'date', help: 'Από την Πύλη Γραμματέων ή χειροκίνητα.' },
+  { k: 'doc_kanonismos', label: '📜 Εσωτερικός Κανονισμός (σύνδεσμος Drive)', placeholder: 'https://drive.google.com/…', help: 'Ανεβαίνει από τον Γραμματέα στην Πύλη.' },
+  { k: 'doc_charter', label: '📃 Χάρτης λειτουργίας (σύνδεσμος Drive)', placeholder: 'https://drive.google.com/…', help: 'Ανεβαίνει από τον Γραμματέα στην Πύλη.' },
   { k: 'ritual', label: 'Τυπικό', placeholder: 'π.χ. Emulation, Σκωτικό', datalist: rituals },
   { k: 'meeting_place', label: 'Τόπος συνεδριάσεων', full: true, placeholder: 'π.χ. Τεκτονικόν Μέγαρον, Ερεσού 38, Αθήνα' },
   { k: 'notes', label: 'Σημειώσεις', type: 'textarea', full: true },
@@ -167,6 +170,7 @@ module({
       { label: 'Email', v: (x) => esc(lodgeEmail(x)) || '<span class="muted">—</span>' },
       { label: 'Σεβάσμιος', v: (x) => officerCell(lodgeOfficer(x, 'master')) },
       { label: 'Γραμματέας', v: (x) => officerCell(lodgeOfficer(x, 'secretary')) },
+      { label: 'Έγγραφα · Εγκατάσταση', v: (x) => [x.doc_kanonismos ? `<a href="${esc(x.doc_kanonismos)}" target="_blank" rel="noopener">📜 Κανονισμός</a>` : '', x.doc_charter ? `<a href="${esc(x.doc_charter)}" target="_blank" rel="noopener">📃 Χάρτης</a>` : '', x.next_installation ? `🗓 ${esc(fmtDate(x.next_installation))}` : ''].filter(Boolean).join('<br>') || '<span class="muted">—</span>' },
       { label: 'Ενεργά μέλη', v: (x) => { const n = lodgeMemberCounts()[lodgeNoKey(x.number)] || 0; return `<a href="#/members?field=lodge&q=${encodeURIComponent(x.number)}">${n}</a>`; } },
     ],
     mountList: (el) => resolveFileImages(el),

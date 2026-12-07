@@ -276,8 +276,9 @@ export function provinceSummary(yr = masonicYear()) {
 function missingPage({ query }) {
   const yr = masonicYear(), sum = provinceSummary(yr).filter((o) => !query.prov || o.prov === query.prov), n = sum.reduce((s, o) => s + o.missing.length, 0);
   const tbl = sum.filter((o) => o.missing.length).map((o) => `<h2>${esc(o.prov)} <small class="muted">${o.missing.length} από ${o.total} Στοές χωρίς ημερομηνία</small></h2>
-${table(['Αρ.', 'Στοά', 'Ανατολή', 'Email Στοάς', ''], o.missing.map((l) => [`<b>${esc(l.number)}</b>`, esc(l.name), esc(l.orient || ''), esc(l.email || l.secretary_email || '—'),
-    `<a class="btn small noprint" href="#/visits/new?lodge=${encodeURIComponent(l.number)}">+ Ημερομηνία</a>`]))}
+${table(['Αρ.', 'Στοά', 'Ανατολή', 'Email Στοάς', 'Δήλωση Στοάς (Πύλη)', ''], o.missing.map((l) => [`<b>${esc(l.number)}</b>`, esc(l.name), esc(l.orient || ''), esc(l.email || l.secretary_email || '—'),
+    l.next_installation ? `<b>🗓 ${esc(fmtDate(l.next_installation))}</b>` : '<span class="muted">—</span>',
+    `<a class="btn small noprint" href="#/visits/new?lodge=${encodeURIComponent(l.number)}${l.next_installation ? '&date=' + encodeURIComponent(l.next_installation) : ''}">+ Ημερομηνία</a>`]))}
 ${o.prov !== '—' ? `<p class="noprint"><a class="btn small" href="#/visits/publish/compose?${new URLSearchParams({ prov: o.prov, frm: today(), to: '', missing: '1' })}">✉ Υπενθύμιση στην Επαρχία</a></p>` : ''}`).join('');
   return {
     title: 'Στοές χωρίς ημερομηνία Εγκατάστασης',
@@ -1058,7 +1059,7 @@ repRoutes['/reps'] = (ctx) => {
 module({
   id: 'visits',
   routes: {
-    '/visits': visitsPage, '/visits/new': ({ query }) => { const l = query.lodge && lodgeByNumber(query.lodge); return visitForm(null, l ? { lodge: l.name, lodge_number: String(l.number), province: l.provincial || '', location: l.meeting_place || '' } : null); },
+    '/visits': visitsPage, '/visits/new': ({ query }) => { const l = query.lodge && lodgeByNumber(query.lodge); return visitForm(null, l ? { lodge: l.name, lodge_number: String(l.number), province: l.provincial || '', location: l.meeting_place || '', ...(/^\d{4}-\d{2}-\d{2}$/.test(query.date || '') ? { visit_date: query.date } : {}) } : null); },
     '/visits/edit/:id': ({ params }) => { const v = db.get('visits', params.id); return v ? visitForm(v) : '<h1>Δεν βρέθηκε η επίσκεψη</h1>'; },
     '/visits/import': importPage, '/visits/brief': briefPage, '/visits/notify': notifyPage, '/visits/missing': missingPage, '/visits/publish': publishPage, '/visits/publish/compose': publishCompose, '/visits/report': reportPage, '/visits/gm-programme': gmProgrammePage,
     ...repRoutes, '/reps/ranks': ranksPage,

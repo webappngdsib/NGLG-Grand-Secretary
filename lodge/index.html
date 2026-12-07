@@ -77,6 +77,13 @@
   #ef input.need,#ef select.need{border-color:#e0a100;background:#fffaf0}
   .nmsg{font-size:14px;margin:8px 0}.nmsg ul{margin:4px 0 0 18px;padding:0}
   .nhint{font-size:13px;color:var(--ink2);margin:6px 0 0}
+  .apphead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .secbox{margin-top:14px;text-align:right;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.5}
+  .secbox.need{border-color:#e0a100;background:#fffaf0}
+  .infocard summary{cursor:pointer;font-size:16px}
+  .infocard.need{border-color:#e0a100}
+  .doc{font-size:14px;margin:2px 0 6px}
+  @media (max-width:760px){.secbox{text-align:left;width:100%}}
 </style>
 </head>
 <body>
@@ -103,8 +110,20 @@
   </section>
 
   <section id="app" class="hidden">
-    <h1 id="ltitle"></h1>
+    <div class="apphead"><h1 id="ltitle"></h1><div id="secbox" class="secbox"></div></div>
     <div class="stats" id="stats"></div>
+    <details class="card infocard" id="infocard"><summary><b>📋 Στοιχεία Στοάς</b> <span id="infostate"></span></summary>
+      <p class="muted" style="margin:8px 0 0">Παρακαλούμε συμπληρώστε τα στοιχεία της Στοάς σας, ώστε να επικαιροποιηθεί το Μητρώο της Μεγάλης Γραμματείας.</p>
+      <div class="grid2">
+        <div><label for="i_name">Ονοματεπώνυμο Γραμματέα</label><input id="i_name" autocomplete="name" placeholder="π.χ. Παπαδόπουλος Νικόλαος"></div>
+        <div><label for="i_mobile">Κινητό Γραμματέα</label><input id="i_mobile" inputmode="tel" autocomplete="tel" placeholder="69…"></div>
+        <div><label for="i_next">Επόμενη Εγκατάσταση Σεβασμίου Διδασκάλου</label><input id="i_next" type="date"></div><div></div>
+        <div><label for="i_kanonismos">📜 Εσωτερικός Κανονισμός της Στοάς (PDF)</label><div class="doc" id="d_kanonismos"></div><input id="i_kanonismos" type="file" accept="application/pdf,image/jpeg,image/png"></div>
+        <div><label for="i_charter">📃 Χάρτης λειτουργίας της Στοάς (PDF ή φωτογραφία)</label><div class="doc" id="d_charter"></div><input id="i_charter" type="file" accept="application/pdf,image/jpeg,image/png"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn primary" id="infoSave">💾 Αποθήκευση στοιχείων Στοάς</button></div>
+      <div id="imsg"></div>
+    </details>
     <div class="card">
       <div class="row">
         <input id="q" type="search" placeholder="🔎 Αναζήτηση μέλους…" style="flex:1;min-width:200px">
@@ -189,6 +208,7 @@
   const str = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const fmt = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || ''); };
   const isDereg = (m) => /ΔΙΑΓΡΑΦ/i.test(String((m.lodge || {}).member_status || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase());
+  let INFO = {};
   let API = '', S = null, TEST = false, base = [], cur = [], meta = {}, version = 0, editing = null;
   // ---- Ελλείψεις: τα στοιχεία που πρέπει να έχει κάθε ενεργό μέλος
   const foldx = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').trim();
@@ -238,7 +258,7 @@
     if (!r.ok) throw new Error('Ο server δεν απάντησε (' + r.status + ').');
     return r.json();
   }
-  const errText = (e) => ({ unauthorized: 'Η σύνδεση έληξε ή το email δεν αντιστοιχεί πια στη Στοά — ζητήστε νέο κωδικό.', no_email: 'Η Στοά δεν έχει καταχωρισμένο email — επικοινωνήστε με τη Μεγάλη Γραμματεία.', email_only: 'Η Στοά μπαίνει μόνο με το email της.', otp_wrong: 'Λάθος κωδικός.', otp_expired: 'Ο κωδικός έληξε ή χρησιμοποιήθηκε — ζητήστε νέο.', bad_email: 'Μη έγκυρο email.', too_many_tries: 'Πολλές λάθος προσπάθειες — δοκιμάστε ξανά σε 15 λεπτά.', no_registry: 'Το Μητρώο της Στοάς δεν έχει δημοσιευθεί ακόμη από τη Μεγάλη Γραμματεία.',
+  const errText = (e) => ({ unauthorized: 'Η σύνδεση έληξε ή το email δεν αντιστοιχεί πια στη Στοά — ζητήστε νέο κωδικό.', no_email: 'Η Στοά δεν έχει καταχωρισμένο email — επικοινωνήστε με τη Μεγάλη Γραμματεία.', email_only: 'Η Στοά μπαίνει μόνο με το email της.', otp_wrong: 'Λάθος κωδικός.', bad_date: 'Μη έγκυρη ημερομηνία.', bad_file: 'Μη αποδεκτό αρχείο (μόνο PDF, JPG ή PNG).', file_too_big: 'Το αρχείο ξεπερνά τα 15 MB.', otp_expired: 'Ο κωδικός έληξε ή χρησιμοποιήθηκε — ζητήστε νέο.', bad_email: 'Μη έγκυρο email.', too_many_tries: 'Πολλές λάθος προσπάθειες — δοκιμάστε ξανά σε 15 λεπτά.', no_registry: 'Το Μητρώο της Στοάς δεν έχει δημοσιευθεί ακόμη από τη Μεγάλη Γραμματεία.',
     conflict: 'Το Μητρώο άλλαξε στο μεταξύ (από άλλη συσκευή ή τη Μεγάλη Γραμματεία). Φορτώθηκε ξανά — επαναλάβετε τις αλλαγές σας.', no_changes: 'Δεν υπάρχουν αλλαγές.', bad_lodge: 'Επιλέξτε Στοά.' }[e] || e);
   const show = (el, text, kind) => { el.innerHTML = text ? `<div class="msg ${kind || 'err'}">${esc(text)}</div>` : ''; };
 
@@ -251,10 +271,58 @@
     const sts = [...new Set([...STATUSES, ...base.map((m) => str((m.lodge || {}).member_status)).filter(Boolean)])];
     $('#statuses').innerHTML = sts.map((s) => `<option value="${esc(s)}">`).join('');
     $('#ltitle').textContent = `${r.tester ? '🧪 ΔΟΚΙΜΗ · ' : ''}Στοά ${meta.name} Αρ. ${meta.number}`;
-    TEST = !!r.tester;
+    TEST = !!r.tester; INFO = r.info || {}; renderInfo(true);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     show($('#amsg'), ''); render();
     return true;
+  }
+
+  // Στοιχεία Στοάς: Γραμματέας (πάνω δεξιά), επόμενη Εγκατάσταση, Εσωτερικός Κανονισμός, Χάρτης λειτουργίας
+  const DOCS = { kanonismos: 'Εσωτερικός Κανονισμός', charter: 'Χάρτης λειτουργίας' };
+  const fmtIso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v.split('-').reverse().join('/') : '');
+  function infoMissing() {
+    const m = [];
+    if (!str(INFO.secretary_name)) m.push('ονοματεπώνυμο Γραμματέα');
+    if (!str(INFO.secretary_mobile)) m.push('κινητό Γραμματέα');
+    if (!str(INFO.next_installation)) m.push('επόμενη Εγκατάσταση');
+    Object.keys(DOCS).forEach((k) => { if (!(INFO.docs || {})[k]) m.push(DOCS[k]); });
+    return m;
+  }
+  function renderInfo(fill) {
+    const miss = infoMissing(), sb = $('#secbox');
+    sb.className = 'secbox' + (str(INFO.secretary_name) && str(INFO.secretary_mobile) ? '' : ' need');
+    sb.innerHTML = str(INFO.secretary_name)
+      ? `👤 Γραμματέας: <b>${esc(INFO.secretary_name)}</b><br>📞 ${INFO.secretary_mobile ? `<a href="tel:${esc(INFO.secretary_mobile)}">${esc(INFO.secretary_mobile)}</a>` : '<span class="pill warn">χωρίς κινητό</span>'} · <a href="#infocard" id="secedit">✎ αλλαγή</a>`
+      : '👤 Γραμματέας: <span class="pill warn">δεν έχει δηλωθεί</span><br><a href="#infocard" id="secedit">✎ Συμπληρώστε το όνομα και το κινητό σας</a>';
+    $('#secedit').onclick = (e) => { e.preventDefault(); $('#infocard').open = true; $('#i_name').focus(); };
+    $('#infostate').innerHTML = miss.length ? `<span class="pill warn">⚠ Λείπουν: ${esc(miss.join(', '))}</span>` : '<span class="pill ok">✓ Πλήρη</span>';
+    $('#infocard').classList.toggle('need', !!miss.length);
+    if (fill) { $('#infocard').open = !!miss.length; $('#i_name').value = INFO.secretary_name || ''; $('#i_mobile').value = INFO.secretary_mobile || ''; $('#i_next').value = INFO.next_installation || '';
+      if (!str($('#nby').value) && INFO.secretary_name) $('#nby').value = INFO.secretary_name; }
+    Object.keys(DOCS).forEach((k) => { const d = (INFO.docs || {})[k];
+      $('#d_' + k).innerHTML = d ? `<span class="pill ok">✓ Έχει ανέβει</span> ${esc(d.original || d.name)} <small class="muted">(${esc(fmtIso(String(d.at || '').slice(0, 10)))}) — για αντικατάσταση επιλέξτε νέο αρχείο</small>` : '<span class="pill warn">Δεν έχει ανέβει</span>'; });
+  }
+  const fileB64 = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Δεν διαβάστηκε το αρχείο.')); r.readAsDataURL(f); });
+  async function saveInfo() {
+    const mob = str($('#i_mobile').value).replace(/[^\d+ ]/g, '');
+    if (!str($('#i_name').value)) { show($('#imsg'), 'Γράψτε το ονοματεπώνυμο του Γραμματέα.'); return; }
+    if (mob && mob.replace(/\D/g, '').length < 10) { show($('#imsg'), 'Το κινητό πρέπει να έχει τουλάχιστον 10 ψηφία.'); return; }
+    const files = [];
+    for (const k of Object.keys(DOCS)) {
+      const f = $('#i_' + k).files[0]; if (!f) continue;
+      if (!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)) { show($('#imsg'), `${DOCS[k]}: μόνο PDF, JPG ή PNG.`); return; }
+      if (f.size > 15 * 1024 * 1024) { show($('#imsg'), `${DOCS[k]}: το αρχείο ξεπερνά τα 15 MB.`); return; }
+      files.push({ kind: k, name: f.name, mime: f.type, data: await fileB64(f) });
+    }
+    $('#infoSave').disabled = true; show($('#imsg'), '⏳ Αποθήκευση…', 'ok');
+    try {
+      const r = await call({ action: 'lodge_info_save', lodge: S.lodge, session: S.session, by: str($('#i_name').value),
+        info: { secretary_name: str($('#i_name').value), secretary_mobile: mob, next_installation: $('#i_next').value }, files });
+      if (!r.ok) { show($('#imsg'), errText(r.error)); return; }
+      INFO = r.info || INFO; Object.keys(DOCS).forEach((k) => { $('#i_' + k).value = ''; }); renderInfo(false);
+      show($('#imsg'), r.test ? '🧪 ΔΟΚΙΜΗ: τα στοιχεία ελέγχθηκαν — δεν καταχωρίστηκαν· email μόνο σε εσάς.' : '✓ Τα στοιχεία της Στοάς αποθηκεύτηκαν και στάλθηκαν στη Μεγάλη Γραμματεία.', 'ok');
+    } catch (e) { show($('#imsg'), e.message || String(e)); }
+    finally { $('#infoSave').disabled = false; }
   }
 
   const changes = () => {
@@ -385,7 +453,7 @@
   $('#mbody').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) openEdit(Number(b.dataset.edit)); });
   $('#addBtn').addEventListener('click', () => openEdit(-1));
   $('#q').addEventListener('input', render); $('#showDereg').addEventListener('change', render);
-  $('#saveBtn').addEventListener('click', save); $('#pdfBtn').addEventListener('click', pdf);
+  $('#saveBtn').addEventListener('click', save); $('#infoSave').addEventListener('click', () => saveInfo()); $('#pdfBtn').addEventListener('click', pdf);
   $('#logout').addEventListener('click', () => { sessionStorage.removeItem(SKEY); location.reload(); });
   $('#f_capacity').insertAdjacentHTML('beforeend', CAPACITIES.map((c) => `<option value="${c}">${capName(c)}</option>`).join(''));
   window.addEventListener('beforeunload', (e) => { if (S && changes().length) { e.preventDefault(); e.returnValue = ''; } });

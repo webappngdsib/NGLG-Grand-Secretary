@@ -178,7 +178,23 @@ export async function syncPortal() {
   }
   if (done.length) await api({ action: 'admin_ack', ids: done });
   if (lodges.size) await pushPortal([...lodges]); // τα νέα μέλη παίρνουν τον κανονικό τους κωδικό στον server
+  try { await syncLodgeInfo(); } catch { /* παλιά έκδοση του Code.gs (χωρίς admin_info) */ }
   return done.length;
+}
+// Στοιχεία Στοάς από την Πύλη (Code.gs έκδοση 9): Γραμματέας, κινητό, επόμενη Εγκατάσταση, Εσωτερικός Κανονισμός, Χάρτης λειτουργίας
+export async function syncLodgeInfo() {
+  const r = await api({ action: 'admin_info' }), info = (r && r.info) || {};
+  const upd = [];
+  for (const l of db.all('lodges')) {
+    const i = info[lodgeNoKey(l.number)] || info[l.number];
+    if (!i || !i.at || String(l.portal_info_at || '') >= String(i.at)) continue;
+    const d = i.docs || {};
+    upd.push([l.id, { ...(i.secretary_name ? { secretary: i.secretary_name } : {}), ...(i.secretary_mobile ? { secretary_mobile: i.secretary_mobile } : {}),
+      next_installation: i.next_installation || '', doc_kanonismos: (d.kanonismos || {}).url || l.doc_kanonismos || '', doc_charter: (d.charter || {}).url || l.doc_charter || '',
+      portal_info_at: i.at, portal_info_by: i.by || '' }]);
+  }
+  if (upd.length) await db.save(`Πύλη: στοιχεία ${upd.length} Στοών`, (tx) => { for (const [id, row] of upd) tx.update('lodges', id, row); });
+  return upd.length;
 }
 
 // Αυτόματος συγχρονισμός με το άνοιγμα της εφαρμογής (όταν είναι ρυθμισμένη η Πύλη)

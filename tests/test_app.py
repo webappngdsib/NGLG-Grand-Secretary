@@ -4172,7 +4172,7 @@ def test_lodge_portal_admin_codes_push_and_apply(app):
     assert st['mobile'] == '6900000009' and st['status'] == 'ΔΙΑΓΡΑΦΕΝ' and st['no_contact'] == 1, st
     assert st['nw'] == ['2 1. ΤΑΚΤΙΚΟ'] and st['reg'], st
     assert st['log'] == ['ΑλλαγήΣτοά2έκδοση2-27Οκτ26']
-    assert [c['action'] for c in calls][-3:] == ['admin_pull', 'admin_ack', 'admin_push']
+    assert [c['action'] for c in calls][-4:] == ['admin_pull', 'admin_ack', 'admin_push', 'admin_info']  # και τα στοιχεία Στοάς (έκδοση 9)
     assert 'ΑλλαγήΣτοά2έκδοση2-27Οκτ26' in app.text() and 'Αναγγελία Εισδοχής — Μύηση' in app.text()
     commits = app.page.evaluate("async () => (await import('./core/store.js')).db.backend.kind")
     assert commits
@@ -6791,3 +6791,53 @@ def test_lodge_portal_tester_mode(browser, base_url):
     page.wait_for_selector('text=ΔΟΚΙΜΗ: ελέγχθηκαν 1 μέλος')
     assert 'ΔΕΝ καταχωρίστηκαν' in page.inner_text('#amsg') and 'tester@example.com' in page.inner_text('#amsg')
     page.close()
+
+
+def test_lodge_portal_secretary_box_and_lodge_info(browser, base_url):
+    """Πύλη: Γραμματέας πάνω δεξιά (όνομα, κινητό) · «📋 Στοιχεία Στοάς» με επόμενη Εγκατάσταση, Εσωτερικό Κανονισμό, Χάρτη λειτουργίας."""
+    import json as _j, base64 as _b
+    API = 'https://script.google.com/macros/s/TESTINFO/exec'
+    saved = []
+    members = [{'id': 1, 'surname': 'Αλφαίος', 'first_name': 'Γεώργιος', 'email': 'a@example.com', 'mobile': '690', 'degree': 'Διδάσκαλος', 'date_ea': '2000-01-01', 'date_fc': '2000-02-01', 'date_mm': '2000-03-01',
+                'lodge': {'member_status': '1. ΤΑΚΤΙΚΟ', 'capacity': 'Τακτικό'}, 'ro': {}}]
+
+    def api(route):
+        b = _j.loads(route.request.post_data or '{}')
+        if b.get('action') == 'login':
+            return route.fulfill(json={'ok': True, 'lodge': {'number': '96', 'name': 'ΘΕΜΙΣΤΟΚΛΗΣ'}, 'members': members, 'version': 2, 'note_types': [], 'info': {}})
+        if b.get('action') == 'lodge_info_save':
+            saved.append(b)
+            return route.fulfill(json={'ok': True, 'info': {**b['info'], 'docs': {'kanonismos': {'name': 'k.pdf', 'original': 'Κανονισμός.pdf', 'at': '2026-12-07T10:00:00Z', 'url': 'https://drive.google.com/x'}}, 'at': '2026-12-07T10:00:00Z'}})
+        return route.fulfill(json={'ok': True})
+    page = browser.new_page()
+    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': [{'number': '96', 'name': 'ΘΕΜΙΣΤΟΚΛΗΣ'}]}))
+    page.route(API, api)
+    page.add_init_script("sessionStorage.setItem('nglg-lodge-session', JSON.stringify({ lodge: '96', session: 's'.repeat(40) }))")
+    page.goto(base_url + 'lodge/')
+    page.wait_for_selector('#ltitle:has-text("ΘΕΜΙΣΤΟΚΛΗΣ")')
+    assert 'δεν έχει δηλωθεί' in page.inner_text('#secbox') and page.locator('#infocard[open]').count() == 1
+    assert 'Λείπουν' in page.inner_text('#infostate') and 'Εσωτερικός Κανονισμός' in page.inner_text('#infostate')
+    page.fill('#i_name', 'Δοκιμής Γεώργιος'); page.fill('#i_mobile', '6900000111'); page.fill('#i_next', '2027-01-20')
+    page.set_input_files('#i_kanonismos', files=[{'name': 'Κανονισμός.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}])
+    page.click('#infoSave')
+    page.wait_for_selector('#imsg:has-text("αποθηκεύτηκαν")')
+    b = saved[0]
+    assert b['info'] == {'secretary_name': 'Δοκιμής Γεώργιος', 'secretary_mobile': '6900000111', 'next_installation': '2027-01-20'}
+    assert b['files'][0]['kind'] == 'kanonismos' and _b.b64decode(b['files'][0]['data']).startswith(b'%PDF')
+    sb = page.inner_text('#secbox')
+    assert 'Δοκιμής Γεώργιος' in sb and '6900000111' in sb
+    assert 'Χάρτης λειτουργίας' in page.inner_text('#infostate') and 'Έχει ανέβει' in page.inner_text('#d_kanonismos')
+    page.close()
+
+
+def test_lodge_info_sync_into_lodges(app):
+    """Λήψη αλλαγών: τα στοιχεία Στοάς της Πύλης (admin_info) περνούν στις Συμβολικές Στοές."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.insert('lodges', { number: '96', name: 'ΘΕΜΙΣΤΟΚΛΗΣ', status: 'Ενεργή' }); });
+      window.fetch = async () => new Response(JSON.stringify({ ok: true, info: { 96: { secretary_name: 'Δοκιμής Γεώργιος', secretary_mobile: '6900000111', next_installation: '2027-01-20',
+        docs: { kanonismos: { url: 'https://drive.google.com/k' }, charter: { url: 'https://drive.google.com/c' } }, at: '2026-12-07T10:00:00Z' } } }));
+      await db.save('cfg', (tx) => { tx.setting('lodge_portal_url', 'https://script.google.com/macros/s/X/exec'); tx.setting('lodge_portal_key', 'k'); });
+      const P = await import('./modules/lodge-portal.js'); const n = await P.syncLodgeInfo();
+      const l = db.all('lodges').find((x) => x.number === '96'); return [n, l.secretary, l.secretary_mobile, l.next_installation, l.doc_kanonismos, l.doc_charter]; }""")
+    assert r[0] >= 1 and r[1:] == ['Δοκιμής Γεώργιος', '6900000111', '2027-01-20', 'https://drive.google.com/k', 'https://drive.google.com/c'], r

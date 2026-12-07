@@ -16,6 +16,8 @@
  *   TEST_EMAILS      — (προαιρετικό) email ΔΟΚΙΜΑΣΤΩΝ, χωρισμένα με κόμμα (έκδοση 9): (α) λαμβάνουν σε κρυφή κοινοποίηση κάθε κωδικό
  *                      εισόδου Στοάς· (β) με το δικό τους email («είσοδος με email») μπαίνουν σε ΟΠΟΙΑΔΗΠΟΤΕ Στοά· (γ) η «Αποθήκευση»
  *                      τους είναι ΔΟΚΙΜΗ: δεν γράφεται έκδοση, δεν περνά στο Μητρώο, δεν φεύγει email στη Στοά — μόνο σε αυτούς.
+ * Στοιχεία Στοάς (έκδοση 9): ο Γραμματέας δηλώνει ονοματεπώνυμο/κινητό του, την επόμενη Εγκατάσταση Σεβασμίου και ανεβάζει
+ *   τον Εσωτερικό Κανονισμό και τον Χάρτη λειτουργίας (PDF/εικόνα) — φάκελος «Στοά <αρ>/Έγγραφα Στοάς», ορατά στους SUPER_ADMINS.
  * Ο κώδικας είναι δημόσιος: δεν περιέχει κωδικούς, email ή δεδομένα μελών. Οδηγίες: lodge/README.md
  */
 
@@ -67,6 +69,8 @@ function doPost(e) {
       case 'lodge_otp_send': return json_(lodgeOtpSend_(b));
       case 'lodge_otp_verify': return json_(lodgeOtpVerify_(b));
       case 'login': return json_(login_(b));
+      case 'lodge_info_save': return json_(withLock_(() => lodgeInfoSave_(b)));
+      case 'admin_info': admin_(b); return json_({ ok: true, info: allInfo_() });
       case 'save': return json_(withLock_(() => save_(b)));
       case 'prov_otp_send': return json_(provOtpSend_(b));
       case 'prov_otp_verify': return json_(provOtpVerify_(b));
@@ -176,7 +180,7 @@ function login_(b) {
   const email = lodgeAuth_(no, b);
   const cur = readCurrent_(no);
   if (!cur) return { ok: false, error: 'no_registry' };
-  return { ok: true, lodge: cur.meta, members: cur.members, version: cur.version, version_name: cur.version_name, note_types: NOTE_TYPES, tester: isTester_(email) };
+  return { ok: true, lodge: cur.meta, members: cur.members, version: cur.version, version_name: cur.version_name, note_types: NOTE_TYPES, tester: isTester_(email), info: readInfo_(no) };
 }
 
 function save_(b) {
@@ -196,6 +200,60 @@ function save_(b) {
   mailChange_(cur.meta, rec);
   announce_(cur.meta, rec);
   return { ok: true, version: rec.version, version_name: rec.version_name, changes: changes.length, mailed: rec.mailed || '' };
+}
+
+// ---------------------------------------------------------------- στοιχεία Στοάς: Γραμματέας, επόμενη Εγκατάσταση, έγγραφα
+const DOC_KINDS = { kanonismos: 'Εσωτερικός Κανονισμός', charter: 'Χάρτης λειτουργίας' };
+const DOC_MIMES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+const DOC_MAX_BYTES = 15 * 1024 * 1024;
+function readInfo_(no) {
+  const it = sub_(root_(), 'Στοά ' + no).getFilesByName('στοιχεία.json');
+  return it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString()) : {};
+}
+function allInfo_() {
+  const out = {};
+  allLodges_().concat(Object.keys(codes_())).forEach(function (no) { if (out[no]) return; const i = readInfo_(no); if (i && i.at) out[no] = i; });
+  return out;
+}
+function lodgeInfoSave_(b) {
+  const no = lodgeNo_(b.lodge), email = lodgeAuth_(no, b), cur = readCurrent_(no);
+  if (!cur) return { ok: false, error: 'no_registry' };
+  const inp = b.info || {}, prev = readInfo_(no);
+  const name = str_(inp.secretary_name).slice(0, 120), mobile = String(inp.secretary_mobile || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20);
+  const next = String(inp.next_installation || '').trim();
+  if (next && !/^\d{4}-\d{2}-\d{2}$/.test(next)) throw new Error('bad_date');
+  const files = (Array.isArray(b.files) ? b.files : []).slice(0, 2);
+  files.forEach(function (f) {
+    if (!DOC_KINDS[f.kind] || !DOC_MIMES[f.mime] || !f.data) throw new Error('bad_file');
+    if (String(f.data).length * 3 / 4 > DOC_MAX_BYTES) throw new Error('file_too_big');
+  });
+  const by = (str_(b.by).slice(0, 120) || name) + (email ? ' (' + email + ')' : '');
+  if (isTester_(email)) {
+    MailApp.sendEmail(email, '[ΔΟΚΙΜΗ] Στοά ' + cur.meta.name + ' ' + cur.meta.number + ' — Στοιχεία Στοάς (δεν καταχωρίστηκαν)',
+      'Γραμματέας: ' + (name || '—') + ' · ' + (mobile || '—') + '\nΕπόμενη Εγκατάσταση: ' + (next || '—') + '\nΈγγραφα: ' + (files.map(function (f) { return DOC_KINDS[f.kind] + ' (' + f.name + ')'; }).join(', ') || '—'), { name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
+    return { ok: true, test: true, info: { secretary_name: name, secretary_mobile: mobile, next_installation: next, docs: prev.docs || {} } };
+  }
+  const docs = prev.docs || {}, at = new Date().toISOString();
+  if (files.length) {
+    const dir = sub_(sub_(root_(), 'Στοά ' + no), 'Έγγραφα Στοάς'), viewers = emails_('SUPER_ADMINS');
+    files.forEach(function (f) {
+      const fname = DOC_KINDS[f.kind] + ' — Στοά ' + cur.meta.name + ' ' + no + ' — ' + at.slice(0, 10) + '.' + DOC_MIMES[f.mime];
+      const file = dir.createFile(Utilities.newBlob(Utilities.base64Decode(String(f.data)), f.mime, fname));
+      viewers.forEach(function (v) { try { file.addViewer(v); } catch (e) { /* μη λογαριασμός Google */ } });
+      docs[f.kind] = { name: fname, original: str_(f.name), url: file.getUrl(), id: file.getId(), at: at, by: by };
+    });
+  }
+  const info = { secretary_name: name, secretary_mobile: mobile, next_installation: next, docs: docs, at: at, by: by };
+  putFile_(sub_(root_(), 'Στοά ' + no), 'στοιχεία.json', JSON.stringify(info));
+  const to = (cur.meta.emails || []).filter(function (e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
+  const body = 'Στοά ' + cur.meta.name + ' Αρ. ' + no + ' — στοιχεία Στοάς στην Πύλη Γραμματέων\n\n'
+    + 'Γραμματέας: ' + (name || '—') + ' · Κινητό: ' + (mobile || '—') + '\nΕπόμενη Εγκατάσταση Σεβασμίου: ' + (next || '—') + '\n'
+    + Object.keys(DOC_KINDS).map(function (k) { return DOC_KINDS[k] + ': ' + (docs[k] ? docs[k].name : '— (δεν έχει ανέβει)'); }).join('\n')
+    + '\n\nΚαταχώριση από: ' + by;
+  const opt = { name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' }, bcc = emails_('ANNOUNCE_EMAILS').concat(emails_('BCC_EMAILS'));
+  if (bcc.length) opt.bcc = bcc.join(',');
+  if (to.length || bcc.length) MailApp.sendEmail(to.length ? to.join(',') : bcc.shift(), 'Στοά ' + cur.meta.name + ' ' + no + ' - Στοιχεία Στοάς', body, opt);
+  return { ok: true, info: info };
 }
 
 // ΔΟΚΙΜΗ (TEST_EMAILS): οι αλλαγές ελέγχονται και στέλνονται ΜΟΝΟ στον δοκιμαστή — καμία έκδοση, κανένα email στη Στοά, τίποτα στο Μητρώο

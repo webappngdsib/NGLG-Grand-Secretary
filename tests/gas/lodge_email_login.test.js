@@ -70,3 +70,32 @@ console.log('lodge email login: OK');
   assert.equal(E3.call({ action: 'admin_pull', key: 'k' }).changes.length, 0, 'τίποτα στο Μητρώο');
   console.log('lodge tester mode: OK');
 }
+
+// Στοιχεία Στοάς (έκδοση 9): Γραμματέας, κινητό, επόμενη Εγκατάσταση, Εσωτερικός Κανονισμός, Χάρτης λειτουργίας → admin_info
+{
+  const E4 = makeEnv(); E4.props.ADMIN_KEY = 'k'; E4.props.SUPER_ADMINS = 'gs@example.com'; E4.props.ANNOUNCE_EMAILS = 'mg@example.com'; E4.props.TEST_EMAILS = 'tester@example.com';
+  E4.call({ action: 'admin_push', key: 'k', lodges: [L('96', 'ΘΕΜΙΣΤΟΚΛΗΣ', 'themis96@example.com')] });
+  E4.call({ action: 'lodge_otp_send', lodge: '96' });
+  const s4 = E4.call({ action: 'lodge_otp_verify', lodge: '96', code: /(\d{6})/.exec(E4.mails[0].subject)[1] }).session;
+  let lg = E4.call({ action: 'login', lodge: '96', session: s4 });
+  assert.deepEqual(lg.info, {});
+  assert.equal(E4.call({ action: 'lodge_info_save', lodge: '96', session: s4, info: { next_installation: '20/1/2027' } }).error, 'bad_date');
+  assert.equal(E4.call({ action: 'lodge_info_save', lodge: '96', session: s4, info: {}, files: [{ kind: 'kanonismos', name: 'x.exe', mime: 'application/x-msdownload', data: 'QQ==' }] }).error, 'bad_file');
+  const pdf = Buffer.from('%PDF-1.4 test').toString('base64');
+  let r4 = E4.call({ action: 'lodge_info_save', lodge: '96', session: s4, by: 'Γραμματέας Δοκιμής',
+    info: { secretary_name: 'Δοκιμής Γεώργιος', secretary_mobile: '6900 000 111', next_installation: '2027-01-20' },
+    files: [{ kind: 'kanonismos', name: 'Κανονισμός.pdf', mime: 'application/pdf', data: pdf }, { kind: 'charter', name: 'Χάρτης.jpg', mime: 'image/jpeg', data: pdf }] });
+  assert.ok(r4.ok && r4.info.secretary_mobile === '6900 000 111' && r4.info.docs.kanonismos.url.startsWith('https://drive.google.com/') && r4.info.docs.charter.name.endsWith('.jpg'), JSON.stringify(r4));
+  const m4 = E4.mails[E4.mails.length - 1];
+  assert.ok(/Στοιχεία Στοάς/.test(m4.subject) && m4.to === 'themis96@example.com' && /Επόμενη Εγκατάσταση Σεβασμίου: 2027-01-20/.test(m4.body) && m4.opt.bcc === 'mg@example.com', JSON.stringify(m4).slice(0, 300));
+  lg = E4.call({ action: 'login', lodge: '96', session: s4 });
+  assert.equal(lg.info.secretary_name, 'Δοκιμής Γεώργιος');
+  const ai = E4.call({ action: 'admin_info', key: 'k' });
+  assert.ok(ai.ok && ai.info['96'].next_installation === '2027-01-20' && ai.info['96'].docs.charter.url, JSON.stringify(ai).slice(0, 300));
+  // δοκιμαστής: τίποτα δεν αποθηκεύεται
+  E4.call({ action: 'lodge_otp_send', email: 'tester@example.com' });
+  const ts = E4.call({ action: 'lodge_otp_verify', email: 'tester@example.com', code: /(\d{6})/.exec(E4.mails[E4.mails.length - 1].subject)[1] }).session;
+  const t4 = E4.call({ action: 'lodge_info_save', lodge: '96', session: ts, info: { secretary_name: 'Άλλος', next_installation: '2027-02-02' } });
+  assert.ok(t4.ok && t4.test && E4.call({ action: 'admin_info', key: 'k' }).info['96'].secretary_name === 'Δοκιμής Γεώργιος');
+  console.log('lodge info & documents: OK');
+}

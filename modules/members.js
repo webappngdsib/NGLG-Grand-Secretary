@@ -18,6 +18,7 @@ import { isSealed } from '../core/connect.js';
 import { smallLodgesPage } from './small-lodges.js';
 import { RANK_OFFICES, HONORIFIC_OPTIONS } from './decree-catalog.js';
 import { lodgeArchivePage } from './lodge-archive.js';
+import { issuesPage } from './registry-issues.js';
 import { diplomasPage } from './diplomas.js';
 import { memberCardPage } from './member-card.js';
 import { diplomaIssuePage } from './diploma.js';
@@ -59,7 +60,9 @@ export const MEMBER_CAPACITIES = [
   ['Ισόβιο', '', 'Υφιστάμενη κατηγορία του Συντάγματος· όσοι έχουν ήδη μεταταγεί απαλλάσσονται της ετήσιας συνδρομής.'],
   ['Θεράπων', '', 'Μυημένος για να υπηρετεί συγκεκριμένη Στοά ή τη Μεγάλη Στοά, με ειδική άδεια· τακτικό μέλος μόνο με υιοθεσία και τέλη.'],
 ];
-export const capacityLabel = (c) => { const x = MEMBER_CAPACITIES.find((y) => y[0] === c); return x ? `${x[0]}${x[1] ? ' — ' + x[1] : ''}` : c || ''; };
+// «Τακτικό» εμφανίζεται ως «Μητρική Στοά» (εκεί όπου μυήθηκε)· ο κωδικός στο Μητρώο μένει «1. ΤΑΚΤΙΚΟ»
+export const capShort = (c) => (c === 'Τακτικό' ? 'Μητρική Στοά' : c || '');
+export const capacityLabel = (c) => { const x = MEMBER_CAPACITIES.find((y) => y[0] === c); return x ? `${x[0] === 'Τακτικό' ? 'Μητρική Στοά (Τακτικό)' : x[0]}${x[1] ? ' — ' + x[1] : ''}` : c || ''; };
 // Χωρίς ρητή ιδιότητα: από την παλιά «Κατάσταση» (π.χ. «1. ΤΑΚΤΙΚΟ» → Τακτικό)
 const CAP_KEYS = [['ΤΑΚΤΙΚ', 'Τακτικό'], ['ΥΙΟΘΕΤ', 'Υιοθετημένο'], ['ΕΠΑΝΕΛΘ', 'Επανελθόν'], ['ΟΜΟΤΙΜ', 'Ομότιμο'], ['ΕΠΙΤΙΜ', 'Επίτιμο'], ['ΜΕΤΟΙΚ', 'Μέτοικο'], ['ΑΡΙΣΤΙΝΔ', 'Αριστίνδην'], ['ΙΣΟΒΙ', 'Ισόβιο'], ['ΘΕΡΑΠ', 'Θεράπων']];
 export const capacityOf = (l) => l.capacity || (CAP_KEYS.find(([k]) => String(l.member_status || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().includes(k)) || [])[1] || '';
@@ -307,8 +310,8 @@ function listPage({ query }) {
     const here = ls.filter(isQLodge), elsewhere = ls.filter((l) => !isQLodge(l) && !lodgeDeregged(l));
     const note = here.length && here.every(lodgeDeregged)
       ? `<div class="mdereg"><span class="pill dg">⛔ Διαγραμμένος από τη Στοά ${esc(here[0].lodge_name)} ${esc(here[0].lodge_number)}${here[0].dereg_date ? ' · ' + esc(fmtDate(here[0].dereg_date)) : ''}</span>${elsewhere.length
-        ? ` <span class="pill ok">✓ ${esc(capacityOf(elsewhere[0]) || 'Τακτικό')} μέλος ΕΜΣτΕ — Στοά ${esc(elsewhere.map((l) => `${l.lodge_name} ${l.lodge_number}`.trim()).join(', '))}</span>` : ' <span class="pill dg">διαγραμμένος από όλες τις Στοές</span>'}</div>` : '';
-    const lod = note + ls.slice(0, 3).map((l) => (lodgeDeregged(l) ? '<s class="mdereg-l">' : '') + hl(`${l.lodge_name} ${l.lodge_number}`.trim(), lq, field === 'lodge' || field === 'all') + (lodgeDeregged(l) ? `</s> <span class="pill dg" title="${esc(l.member_status)}">⛔ Διαγραφείς${l.dereg_date ? ' ' + esc(fmtDate(l.dereg_date)) : ''}</span>` : '') + ((c, f) => (c || f ? ` <small class="muted">${esc([c, f].filter(Boolean).join(' · '))}</small>` : ''))(lodgeDeregged(l) ? '' : capacityOf(l), Number(l.fee_rank) === 1 ? 'πλήρης συνδρ.' : feeRankLabel(l.fee_rank))).join('<br>') + (ls.length > 3 ? `<br><small>+${ls.length - 3} ακόμη</small>` : '');
+        ? ` <span class="pill ok">✓ Μέλος ΕΜΣτΕ — Στοά ${esc(elsewhere.map((l) => `${l.lodge_name} ${l.lodge_number}`.trim()).join(', '))} (${esc(capShort(capacityOf(elsewhere[0]) || 'Τακτικό'))})</span>` : ' <span class="pill dg">διαγραμμένος από όλες τις Στοές</span>'}</div>` : '';
+    const lod = note + ls.slice(0, 3).map((l) => (lodgeDeregged(l) ? '<s class="mdereg-l">' : '') + hl(`${l.lodge_name} ${l.lodge_number}`.trim(), lq, field === 'lodge' || field === 'all') + (lodgeDeregged(l) ? `</s> <span class="pill dg" title="${esc(l.member_status)}">⛔ Διαγραφείς${l.dereg_date ? ' ' + esc(fmtDate(l.dereg_date)) : ''}</span>` : '') + ((c, f) => (c || f ? ` <small class="muted">${esc([c, f].filter(Boolean).join(' · '))}</small>` : ''))(lodgeDeregged(l) ? '' : capShort(capacityOf(l)), Number(l.fee_rank) === 1 ? 'πλήρης συνδρ.' : feeRankLabel(l.fee_rank))).join('<br>') + (ls.length > 3 ? `<br><small>+${ls.length - 3} ακόμη</small>` : '');
     return [`<b>${x.id}</b>`, regBadge(x), (x.title && x.title !== 'Αδ.' ? `<small class="mtitle">${esc(x.title)}</small><br>` : '') + H(x.surname, 'surname') + deceasedMark(x) + extra(x, 'surname_variants', 'surname') + ((b) => (b ? `<br>${b}` : ''))(officeBadges(x.id)), H(x.first_name, 'first_name') + extra(x, 'first_name_variants', 'first_name'),
       noContact(x) ? '<span class="muted">⛔</span>' : H(x.email, 'email') + extra(x, 'other_emails', 'email'), noContact(x) ? '<span class="muted">⛔</span>' : H(x.mobile, 'mobile') + extra(x, 'other_mobiles', 'mobile'),
       esc(x.degree) + [['date_ea', 'Μαθ.'], ['date_fc', 'Εταίρ.'], ['date_mm', 'Διδ.']].filter(([k]) => x[k]).map(([k, a]) => `<br><small class="muted">${a} ${esc(fmtDate(x[k]))}</small>`).join(''), `<small>${esc(highestOfficeText(x.id))}</small>`, lod, isDeceased(x) ? `<span class="pill deadpill">✝ Μετέστη${x.death_date ? ' ' + esc(fmtDate(x.death_date)) : ''}</span>` : noContact(x) ? `<span class="pill bad" title="${NO_CONTACT}">⛔ Διαγραμμένος</span>` : x.active ? 'ΝΑΙ' : 'ΟΧΙ', `<a class="btn small" href="#/members/${x.id}">Επεξεργασία</a> <a class="btn small" href="#/members/card?ids=${x.id}">🪪 Κάρτα Μέλους</a>`];
@@ -327,7 +330,7 @@ function listPage({ query }) {
 ${status === 'dereg' ? `<a class="btn small primary" href="#/members/deregistered?${new URLSearchParams({ q, field })}">🖨 Λίστα Διαγραμμένων (PDF)</a>` : ''}</div>`;
   return {
     title: 'Μητρώο Μελών',
-    html: `<h1>Μητρώο Μελών</h1>${notice(query.msg)}<div class="toolbar"><a class="btn primary" href="#/members/new">+ Προσθήκη Μέλους</a>${(() => { const n = sameNameGroups().length; return n ? `<a class="btn" href="#/members/duplicates">Διπλές εγγραφές (${n})</a>` : ''; })()}<button class="btn" data-act="export" title="Όλο το Μητρώο">⬇ Excel (όλο)</button><a class="btn" href="#/members/diplomas">🎓 Διπλώματα Διδασκάλου</a><a class="btn" href="#/members/small-lodges">🏛 Στοές με &lt; 12 κύρια μέλη</a><a class="btn" href="#/members/lodges">📇 Αρχείο Στοών</a></div>
+    html: `<h1>Μητρώο Μελών</h1>${notice(query.msg)}<div class="toolbar"><a class="btn primary" href="#/members/new">+ Προσθήκη Μέλους</a>${(() => { const n = sameNameGroups().length; return n ? `<a class="btn" href="#/members/duplicates">Διπλές εγγραφές (${n})</a>` : ''; })()}<button class="btn" data-act="export" title="Όλο το Μητρώο">⬇ Excel (όλο)</button><a class="btn" href="#/members/diplomas">🎓 Διπλώματα Διδασκάλου</a><a class="btn" href="#/members/small-lodges">🏛 Στοές με &lt; 12 κύρια μέλη</a><a class="btn" href="#/members/lodges">📇 Αρχείο Στοών</a><a class="btn" href="#/members/issues">⚠ Ασυμβατότητες</a></div>
 <div class="mc-cta"><a class="btn mc-cta-btn" href="#/members/card">🪪 <b>ΚΑΡΤΑ ΜΕΛΟΥΣ</b><small>αναζήτηση μέλους · προβολή · εκτύπωση · αποστολή με email</small></a><a class="btn mc-cta-btn" href="#/members/sgy">🏛 <b>ΜΗΤΡΩΟ ΜΕΛΩΝ ΣΓΥ</b><small>Συμβούλιο Γενικών Υποθέσεων · επιστολή · email · WhatsApp</small></a><a class="btn mc-cta-btn" href="${OFFICERS_HREF}" id="goBtn">🏛 <b>ΕΝ ΕΝΕΡΓΕΙΑ ΜΕΓΑΛΟΙ ΑΞΙΩΜΑΤΙΚΟΙ</b><small>${esc(masonicYear().label)} · από την Επετηρίδα και το Μητρώο · εκτύπωση · Excel</small></a><a class="btn mc-cta-btn" href="${STEWARDS_HREF}" id="gsBtn">🎖 <b>ΕΝ ΕΝΕΡΓΕΙΑ ΜΕΓΑΛΟΙ ΕΠΙΜΕΛΗΤΕΣ</b><small>από την Επετηρίδα και το Μητρώο · εκτύπωση · Excel</small></a></div>
 <div class="card member-search"><h3 style="margin-top:0">Αναζήτηση μέλους</h3><form class="msearch" id="ms"><fieldset class="msfield"><legend>1. Τι θα δώσετε;</legend>
 ${MEMBER_FIELDS.map(([k, v]) => `<label class="chip"><input type="radio" name="field" value="${k}"${k === field ? ' checked' : ''}><span>${esc(v)}</span></label>`).join('')}</fieldset>
@@ -826,6 +829,7 @@ module({
     '/members/duplicates': duplicatesPage,
     '/members/small-lodges': smallLodgesPage,
     '/members/lodges': lodgeArchivePage,
+    '/members/issues': issuesPage,
     '/members/diplomas': diplomasPage,
     '/members/card': memberCardPage,
     '/members/diploma': diplomaIssuePage,

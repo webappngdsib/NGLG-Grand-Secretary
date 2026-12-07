@@ -311,7 +311,7 @@ function push_(b) {
       return x;
     });
     const le = String(L.meta.login_email || '').trim().toLowerCase();
-    const meta = { number: no, name: str_(L.meta.name), provincial: str_(L.meta.provincial), emails: (L.meta.emails || []).map(str_).filter(Boolean), login_email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(le) ? le : '', province_email: str_(L.meta.province_email).toLowerCase() };
+    const meta = { number: no, name: str_(L.meta.name), kind: str_(L.meta.kind), provincial: str_(L.meta.provincial), emails: (L.meta.emails || []).map(str_).filter(Boolean), login_email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(le) ? le : '', province_email: str_(L.meta.province_email).toLowerCase() };
     // email εισόδου → Στοές (ευρετήριο για τον κωδικό στο email)
     const lg = logins_(); Object.keys(lg).forEach(function (e) { lg[e] = lg[e].filter(function (x) { return x !== no; }); if (!lg[e].length) delete lg[e]; });
     if (meta.login_email) (lg[meta.login_email] = lg[meta.login_email] || []).push(no);

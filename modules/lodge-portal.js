@@ -8,7 +8,7 @@ import { esc, sortBy, today, fmtDate, EMAIL_RE, parsePasted } from '../core/util
 import { regCode, identify } from '../core/people.js';
 import { lodgesAll, lodgeNoKey } from './lodges.js';
 import { provinceByShort } from './provinces.js';
-import { capacityOf, insertMember, fillMember, deregEverywhere } from './members.js';
+import { capacityOf, insertMember, fillMember, deregEverywhere, recordDeath } from './members.js';
 import { epeteiridaOf } from './epeteirida-table.js';
 import { senderFor } from '../core/mail.js';
 
@@ -113,7 +113,7 @@ export function lodgeSnapshot(l) {
       lodge: { ...Object.fromEntries(LODGE_FIELDS.map((k) => [k, S(r[k])])), capacity: S(capacityOf(r)) },
       ro: { registry: regCode(m), ...officeOf(m, byM[m.id] || []) } });
   }
-  return { meta: { number: no, name: S(l.name), provincial: S(l.provincial), emails: lodgeEmails(l), login_email: loginEmail(l), province_email: S((provinceByShort(S(l.provincial)) || {}).email).toLowerCase() }, members: sortBy(members, 'surname', 'first_name') };
+  return { meta: { number: no, name: S(l.name), kind: S(l.kind), provincial: S(l.provincial), emails: lodgeEmails(l), login_email: loginEmail(l), province_email: S((provinceByShort(S(l.provincial)) || {}).email).toLowerCase() }, members: sortBy(members, 'surname', 'first_name') };
 }
 
 // Δημοσίευση: τα μητρώα των Στοών με κωδικό + τα hash των κωδικών (μόνο όσες άλλαξαν γίνονται νέα έκδοση στον server)
@@ -155,6 +155,11 @@ export function applyChange(tx, rec) {
       else if (Number(m.no_contact) === 1) Object.assign(mp, { no_contact: 0, active: 1 });
     }
     if (Object.keys(mp).length) tx.update('member_registry', m.id, mp);
+    // ✝ Δήλωση εκδημίας από τον Γραμματέα («9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.» + ημερομηνία) → εκδημία σε όλο το Μητρώο (όλες οι Στοές, αξιώματα, λίστες)
+    if (/ΜΕΤΕΣΘ/.test(String(lp.member_status || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()) && !m.death_date) {
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(lp.dereg_date || '') ? lp.dereg_date : (row && /^\d{4}-\d{2}-\d{2}$/.test(row.dereg_date || '') ? row.dereg_date : today());
+      recordDeath(tx, m.id, d);
+    }
     lines.push(`${c.name}: ${Object.keys(f).map((k) => `${LABELS[k] || k} ${f[k][0] || '—'} → ${f[k][1] || '—'}`).join('; ')}`);
   }
   tx.insert('lodge_portal_log', { rec_id: rec.id, lodge_number: no, lodge_name: lodge.name || rec.lodge_name || '', version_name: rec.version_name, at: rec.at, source: rec.source || 'lodge',
@@ -199,7 +204,7 @@ export function codeMail(l, code) {
 // Δημόσιο αρχείο της σελίδας lodge/: μόνο η διεύθυνση του Apps Script και ποιες Στοές έχουν πρόσβαση (αριθμός, όνομα) — κανένα προσωπικό στοιχείο
 export function publishPublic(tx) {
   const nos = new Set([...tx.all('lodge_portal_codes').filter((c) => c.code).map((c) => lodgeNoKey(c.lodge_number)), ...tx.all('lodges').filter(loginEmail).map((l) => lodgeNoKey(l.number))]);
-  const lodges = tx.all('lodges').filter((l) => nos.has(lodgeNoKey(l.number))).map((l) => ({ number: lodgeNoKey(l.number), name: S(l.name) }))
+  const lodges = tx.all('lodges').filter((l) => nos.has(lodgeNoKey(l.number))).map((l) => ({ number: lodgeNoKey(l.number), name: S(l.name), ...(S(l.kind) === 'Ειδική' ? { kind: 'Ειδική' } : {}) }))
     .sort((a, b) => (Number(a.number) || 1e9) - (Number(b.number) || 1e9));
   // Επίσημα ονόματα του εορτολογίου (με τόνους) για τον έλεγχο γραφής των νέων μελών — γενικά ονόματα, όχι στοιχεία μελών
   const names = [...new Set(tx.all('namedays').flatMap((r) => String(r.name || '').split(/[\s,;/()«»·-]+/)).filter((w) => w && /[\u0300-\u036f]/.test(w.normalize('NFD'))))].sort((a, b) => a.localeCompare(b, 'el'));

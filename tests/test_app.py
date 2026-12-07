@@ -1126,6 +1126,27 @@ def test_lodge_closed_status_is_inactive(app):
     assert r == [True, False, True], r
 
 
+def test_registry_issues_page(app):
+    # ⚠ Ασυμβατότητες: χωρίς Μητρική Στοά, χωρίς 1η Στοά (μαζική διόρθωση = η Μητρική), Ειδική Στοά μόνο Υιοθετημένοι
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.insert('lodges', { number: '916', name: 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ', kind: 'Ειδική', status: 'Ενεργή' }); tx.insert('lodges', { number: '917', name: 'ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ', kind: 'Κανονική', status: 'Ενεργή' }); }); }""")
+    add_member(app, surname='Μητρικός', first='Νικόλαος', email='a@example.com', lodges='ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ | 917 | 1. ΤΑΚΤΙΚΟ')
+    add_member(app, surname='Ορφανός', first='Γεώργιος', email='b@example.com', lodges='ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ | 917 | 4. ΥΙΟΘΕΤΗΜΕΝΟ')
+    add_member(app, surname='Ειδικός', first='Πέτρος', email='c@example.com', lodges='ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ | 917 | 1. ΤΑΚΤΙΚΟ\nΕΙΔΙΚΗ ΔΟΚΙΜΗ | 916 | 1. ΤΑΚΤΙΚΟ')
+    app.go('/members/issues?t=nomother')
+    assert 'Ορφανός' in app.text('table') and 'Μητρικός' not in app.text('table')
+    app.go('/members/issues?t=special')
+    assert 'Ειδικός' in app.text('table') and 'ΕΙΔΙΚΗ ΔΟΚΙΜΗ 916' in app.text('table')
+    app.go('/members/issues?t=nofull')
+    assert 'Μητρικός' in app.text('table') and '= η Μητρική ΚΑΝΟΝΙΚΗ ΔΟΚΙΜΗ 917' in app.text('table')
+    app.page.click('[data-act=autofull]')
+    app.page.wait_for_selector('text=Ορίστηκε η Στοά πλήρους συνδρομής')
+    assert 'Μητρικός' not in app.text('table')
+    app.go('/members')
+    assert app.page.locator('a[href="#/members/issues"]').count() == 1
+
+
 def test_decree_live_preview(app):
     app.connect_local()
     add_member(app)
@@ -2630,7 +2651,7 @@ def test_member_lodge_capacity_and_fee_rank(app):
     app.connect_local()
     app.go('/members/new')
     opts = app.page.eval_on_selector_all('#mlrows [data-k=capacity] option', 'xs => xs.map((x) => x.textContent)')
-    assert opts == ['—', 'Τακτικό — Κ. 166', 'Υιοθετημένο — Κ. 163', 'Επανελθόν — Κ. 163', 'Ομότιμο — Κ. 146', 'Επίτιμο — Κ. 146', 'Μέτοικο — Κ. 146', 'Αριστίνδην — Κ. 146', 'Ισόβιο', 'Θεράπων'], opts
+    assert opts == ['—', 'Μητρική Στοά (Τακτικό) — Κ. 166', 'Υιοθετημένο — Κ. 163', 'Επανελθόν — Κ. 163', 'Ομότιμο — Κ. 146', 'Επίτιμο — Κ. 146', 'Μέτοικο — Κ. 146', 'Αριστίνδην — Κ. 146', 'Ισόβιο', 'Θεράπων'], opts
     assert 'Στοά πλήρους συνδρομής — Κ. 269' in app.page.inner_text('#mlrows [data-k=fee_rank]')
     add_member(app, surname='ΙΔΙΟΤΗΤΑΣ', first='ΠΕΤΡΟΣ', email='cap@example.com', lodges='ΑΚΡΟΠΟΛΙΣ | 2 | ΕΝΕΡΓΟ | Υιοθετημένο | 1\nΠΑΡΘΕΝΩΝ | 3 | ΕΝΕΡΓΟ | Μέτοικο | 2')
     ls = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = db.all('member_registry').find((x) => x.email === 'cap@example.com');
@@ -4054,6 +4075,42 @@ def test_lodge_secretary_email_login(browser, base_url):
     page.close()
 
 
+def test_lodge_secretary_special_lodge_and_death(browser, base_url):
+    # Ειδική Στοά: νέο μέλος «Υιοθετημένο» (όχι Μητρική)· δήλωση εκδημίας θέλει ημερομηνία· «Μητρική Στοά (Τακτικό)»
+    import json as _j
+    API = 'https://script.google.com/macros/s/TESTSPECIAL/exec'
+    members = [{'id': 1, 'surname': 'Αλφαίος', 'first_name': 'Γεώργιος', 'email': 'a@example.com', 'mobile': '690', 'degree': 'Διδάσκαλος', 'date_ea': '2000-01-01', 'date_fc': '2000-02-01', 'date_mm': '2000-03-01',
+                'lodge': {'member_status': '4. ΥΙΟΘΕΤΗΜΕΝΟ', 'capacity': 'Υιοθετημένο'}, 'ro': {}}]
+
+    def api(route):
+        b = _j.loads(route.request.post_data or '{}')
+        if b.get('action') == 'login':
+            return route.fulfill(json={'ok': True, 'lodge': {'number': '116', 'name': 'ΕΥΣΤΑΘΙΟΣ ΛΙΑΚΟΠΟΥΛΟΣ', 'kind': 'Ειδική'}, 'members': members, 'version': 1, 'note_types': []})
+        return route.fulfill(json={'ok': True})
+    page = browser.new_page()
+    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': [{'number': '116', 'name': 'ΕΥΣΤΑΘΙΟΣ ΛΙΑΚΟΠΟΥΛΟΣ', 'kind': 'Ειδική'}]}))
+    page.route(API, api)
+    page.add_init_script("sessionStorage.setItem('nglg-lodge-session', JSON.stringify({ lodge: '116', session: 's'.repeat(40) }))")
+    page.goto(base_url + 'lodge/')
+    page.wait_for_selector('#ltitle:has-text("116")')
+    page.click('#addBtn')
+    assert page.input_value('#f_capacity') == 'Υιοθετημένο' and page.input_value('#f_member_status') == '4. ΥΙΟΘΕΤΗΜΕΝΟ'
+    assert 'Μητρική Στοά (Τακτικό)' in page.inner_text('#f_capacity')
+    page.fill('#f_surname', 'Νέος'); page.fill('#f_first_name', 'Πέτρος'); page.fill('#f_degree', 'Διδάσκαλος'); page.fill('#f_date_ea', '2010-01-01')
+    page.select_option('#f_capacity', 'Τακτικό')
+    page.click('#ef button[value=ok]')
+    assert page.locator('#edit[open]').count() == 1 and 'Ειδική Στοά' in page.inner_text('#emsg')
+    page.click('#ef button[value=cancel]')
+    page.click('[data-edit="0"]')
+    page.fill('#f_member_status', '9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.')
+    page.click('#ef button[value=ok]')
+    assert 'ημερομηνία της εκδημίας' in page.inner_text('#emsg')
+    page.fill('#f_dereg_date', '2026-12-05')
+    page.click('#ef button[value=ok]')
+    page.wait_for_selector('#nchg:has-text("1 μέλος άλλαξε")')
+    page.close()
+
+
 def test_lodge_portal_admin_codes_push_and_apply(app):
     # Εφαρμογή: ρύθμιση Πύλης, κωδικός Στοάς, δημοσίευση (μητρώο + hash κωδικού), λήψη αλλαγής Γραμματέα → Μητρώο, ιστορικό
     import hashlib, json as _j
@@ -4615,7 +4672,7 @@ def test_member_deregistered_in_one_lodge_active_elsewhere(app):
     app.go('/members?field=lodge&q=' + '96 · ΘΕΜΙΣΤΟΚΛΗΣ')
     app.page.wait_for_selector('.mdereg')
     t = app.text('.mdereg')
-    assert 'Διαγραμμένος από τη Στοά ΘΕΜΙΣΤΟΚΛΗΣ 96' in t and 'Τακτικό μέλος ΕΜΣτΕ — Στοά ΑΚΡΟΠΟΛΙΣ 2' in t, t
+    assert 'Διαγραμμένος από τη Στοά ΘΕΜΙΣΤΟΚΛΗΣ 96' in t and 'Μέλος ΕΜΣτΕ — Στοά ΑΚΡΟΠΟΛΙΣ 2 (Μητρική Στοά)' in t, t
     assert app.page.locator('s.mdereg-l').count() == 1
     # σε άλλη Στοά (όπου είναι ενεργός) δεν εμφανίζεται η σημείωση
     app.go('/members?field=lodge&q=' + '2 · ΑΚΡΟΠΟΛΙΣ')

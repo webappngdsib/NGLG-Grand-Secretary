@@ -146,12 +146,13 @@
     <div><label for="f_member_status">Κατάσταση στη Στοά</label><input id="f_member_status" data-l="member_status" list="statuses"></div>
     <div><label for="f_capacity">Ιδιότητα</label><select id="f_capacity" data-l="capacity"><option value="">—</option></select></div>
     <div><label for="f_capacity_date">Ημ. ιδιότητας</label><input id="f_capacity_date" data-l="capacity_date" type="date"></div>
-    <div><label for="f_dereg_date">Ημ. διαγραφής από τη Στοά</label><input id="f_dereg_date" data-l="dereg_date" type="date"></div>
+    <div><label for="f_dereg_date">Ημ. διαγραφής / εκδημίας</label><input id="f_dereg_date" data-l="dereg_date" type="date"></div>
     <div><label for="f_jw_date">Ημ. Β΄ Επόπτη</label><input id="f_jw_date" data-l="jw_date" type="date"></div>
     <div><label for="f_sw_date">Ημ. Α΄ Επόπτη</label><input id="f_sw_date" data-l="sw_date" type="date"></div>
     <div><label for="f_wm_date">Ημ. Σεβασμίου</label><input id="f_wm_date" data-l="wm_date" type="date"></div>
     <div><label for="f_fee_rank">Στοά συνδρομής</label><select id="f_fee_rank" data-l="fee_rank"><option value="">—</option><option value="1">1η — πλήρης συνδρομή</option><option value="2">2η Στοά</option><option value="3">3η Στοά</option><option value="4">4η Στοά</option><option value="5">5η Στοά</option></select></div>
   </div>
+  <p class="nhint">✝ <b>Εκδημία:</b> αν ο Αδελφός μετέστη εις την Αιωνία Ανατολή, ο Γραμματέας κάνει τη <b>δήλωση εκδημίας</b>: Κατάσταση «9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.» και στην «Ημ. διαγραφής / εκδημίας» η ημερομηνία της εκδημίας. Η διαγραφή («5. ΔΙΑΓΡΑΦΕΝ») δηλώνεται επίσης πάντα με ημερομηνία.</p>
   <p class="nhint">✍ Επώνυμο και Όνομα <b>όπως στο διαβατήριο / στην ταυτότητα</b>, με πεζά και τόνο (π.χ. Παπαδόπουλος Νικόλαος)· το Όνομα γράφεται όπως στο <b>επίσημο εορτολόγιο</b>. Τα κίτρινα πεδία λείπουν.</p>
   <div id="emsg" class="nmsg" aria-live="polite"></div>
   <p class="muted" id="ero" style="font-size:14px"></p>
@@ -178,6 +179,10 @@
   const LABELS = { surname: 'Επώνυμο', first_name: 'Όνομα', email: 'Email', mobile: 'Κινητό', degree: 'Βαθμός', date_ea: 'Ημ. μύησης', date_fc: 'Ημ. Εταίρου', date_mm: 'Ημ. Διδασκάλου',
     member_status: 'Κατάσταση στη Στοά', capacity: 'Ιδιότητα', capacity_date: 'Ημ. ιδιότητας', jw_date: 'Ημ. Β΄ Επόπτη', sw_date: 'Ημ. Α΄ Επόπτη', wm_date: 'Ημ. Σεβασμίου', dereg_date: 'Ημ. διαγραφής' };
   const CAPACITIES = ['Τακτικό', 'Υιοθετημένο', 'Επανελθόν', 'Ομότιμο', 'Επίτιμο', 'Μέτοικο', 'Αριστίνδην', 'Ισόβιο', 'Θεράπων'];
+  // Ιδιότητα (προέλευση): «Τακτικό» = Μητρική Στοά (εκεί όπου μυήθηκε)· σε Ειδική Στοά όλοι Υιοθετημένοι (δεν γίνονται μυήσεις)
+  const capName = (c) => (c === 'Τακτικό' ? 'Μητρική Στοά (Τακτικό)' : c);
+  const STATUSES = ['1. ΤΑΚΤΙΚΟ', '2. ΟΜΟΤΙΜΟ', '3. ΕΠΙΤΙΜΟ', '4. ΥΙΟΘΕΤΗΜΕΝΟ', '5. ΔΙΑΓΡΑΦΕΝ', '6. ΜΕΤΟΙΚΟ', '7. ΣΤΡΑΤΕΥΘΕΝ', '8. ΣΕ ΑΡΓΙΑ', '9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.'];
+  const isSpecial = () => meta.kind === 'Ειδική' || !!(PUB && (PUB.lodges || []).some((l) => String(l.number) === String(meta.number) && l.kind === 'Ειδική'));
   const SKEY = 'nglg-lodge-session';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -243,7 +248,7 @@
     S = { lodge, session }; sessionStorage.setItem(SKEY, JSON.stringify(S));
     meta = r.lodge; version = r.version; base = r.members; cur = JSON.parse(JSON.stringify(r.members));
     $('#ntype').innerHTML = '<option value="">— Είδος —</option>' + (r.note_types || []).map((t) => `<option>${esc(t)}</option>`).join('');
-    const sts = [...new Set(['1. ΤΑΚΤΙΚΟ', 'ΔΙΑΓΡΑΦΕΝ', ...base.map((m) => str((m.lodge || {}).member_status)).filter(Boolean)])];
+    const sts = [...new Set([...STATUSES, ...base.map((m) => str((m.lodge || {}).member_status)).filter(Boolean)])];
     $('#statuses').innerHTML = sts.map((s) => `<option value="${esc(s)}">`).join('');
     $('#ltitle').textContent = `Στοά ${meta.name} Αρ. ${meta.number}`;
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -271,7 +276,7 @@
     $('#mbody').innerHTML = rows.map(({ m, i }) => `<tr class="${chIds.has(String(m.id)) ? 'changed' : ''}${isDereg(m) ? ' dereg' : ''}">
 <td><b>${esc(m.surname)} ${esc(m.first_name)}</b>${m.is_new || !base.some((b) => String(b.id) === String(m.id)) ? ' <span class="pill">νέο</span>' : ''}${m.ro && m.ro.registry ? `<br><small class="muted">Αρ. Μητρώου ${esc(m.ro.registry)}</small>` : ''}${missing(m).length ? `<br><span class="miss">⚠ Λείπουν: ${esc(missing(m).map((k) => LABELS[k] || k).join(', '))}</span>` : ''}</td>
 <td data-l="Βαθμός">${esc(m.degree || '—')}</td>
-<td data-l="Κατάσταση">${isDereg(m) ? '<span class="pill warn">Διαγραφείς</span>' : esc((m.lodge || {}).member_status || '—')}${(m.lodge || {}).capacity ? ` · ${esc(m.lodge.capacity)}` : ''}</td>
+<td data-l="Κατάσταση">${isDereg(m) ? '<span class="pill warn">Διαγραφείς</span>' : esc((m.lodge || {}).member_status || '—')}${(m.lodge || {}).capacity ? ` · ${esc(capName(m.lodge.capacity))}` : ''}</td>
 <td data-l="Αξίωμα">${esc((m.ro || {}).office || '—')}${(m.ro || {}).office_date ? `<br><small class="muted">${esc(fmt(m.ro.office_date))}</small>` : ''}</td>
 <td data-l="Επικοινωνία"><small>${esc(m.email || '')}${m.email && m.mobile ? '<br>' : ''}${esc(m.mobile || '')}</small></td>
 <td><button type="button" class="btn small" data-edit="${i}" aria-label="Επεξεργασία ${esc(m.surname)} ${esc(m.first_name)}">✎ Αλλαγή</button></td></tr>`).join('')
@@ -282,7 +287,7 @@
   }
 
   function openEdit(i) {
-    editing = i; const m = i === -1 ? { surname: '', first_name: '', lodge: { member_status: '1. ΤΑΚΤΙΚΟ', capacity: 'Τακτικό' }, ro: {} } : cur[i];
+    editing = i; const m = i === -1 ? { surname: '', first_name: '', lodge: isSpecial() ? { member_status: '4. ΥΙΟΘΕΤΗΜΕΝΟ', capacity: 'Υιοθετημένο' } : { member_status: '1. ΤΑΚΤΙΚΟ', capacity: 'Τακτικό' }, ro: {} } : cur[i];
     $('#etitle').textContent = i === -1 ? 'Νέο μέλος' : `${m.surname} ${m.first_name}`;
     document.querySelectorAll('#ef [data-k]').forEach((x) => { x.value = str(m[x.dataset.k]); });
     document.querySelectorAll('#ef [data-l]').forEach((x) => { x.value = str((m.lodge || {})[x.dataset.l]); });
@@ -311,6 +316,11 @@
       const fk = foldx(`${$('#f_surname').value} ${$('#f_first_name').value}`);
       if (cur.some((x) => foldx(`${x.surname} ${x.first_name}`) === fk)) errs.push('Υπάρχει ήδη μέλος με το ίδιο ονοματεπώνυμο στη Στοά — αλλάξτε το υπάρχον αντί να προσθέσετε νέο.');
     }
+    const st = str($('#f_member_status').value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    if (isSpecial() && $('#f_capacity').value === 'Τακτικό' && (isNew || (orig.lodge || {}).capacity !== 'Τακτικό')) errs.push('Ειδική Στοά: δεν γίνονται μυήσεις — η Ιδιότητα είναι «Υιοθετημένο» (η Μητρική Στοά είναι εκεί όπου μυήθηκε ο Αδελφός).');
+    const stChanged = isNew || str($('#f_member_status').value) !== str((orig.lodge || {}).member_status);
+    if (stChanged && /ΜΕΤΕΣΘ/.test(st) && !str($('#f_dereg_date').value)) errs.push('Δήλωση εκδημίας: συμπληρώστε την ημερομηνία της εκδημίας («Ημ. διαγραφής / εκδημίας»).');
+    else if (stChanged && /ΔΙΑΓΡΑΦ/.test(st) && !str($('#f_dereg_date').value)) errs.push('Διαγραφή: συμπληρώστε την ημερομηνία διαγραφής.');
     const key = warns.join('|');
     if (errs.length || (warns.length && warned !== key)) {
       e.preventDefault();
@@ -375,7 +385,7 @@
   $('#q').addEventListener('input', render); $('#showDereg').addEventListener('change', render);
   $('#saveBtn').addEventListener('click', save); $('#pdfBtn').addEventListener('click', pdf);
   $('#logout').addEventListener('click', () => { sessionStorage.removeItem(SKEY); location.reload(); });
-  $('#f_capacity').insertAdjacentHTML('beforeend', CAPACITIES.map((c) => `<option>${c}</option>`).join(''));
+  $('#f_capacity').insertAdjacentHTML('beforeend', CAPACITIES.map((c) => `<option value="${c}">${capName(c)}</option>`).join(''));
   window.addEventListener('beforeunload', (e) => { if (S && changes().length) { e.preventDefault(); e.returnValue = ''; } });
   // Είσοδος: αριθμός Στοάς («Φ»/«φ» = Φοίνιξ Κερκύρας) → μήνυμα για το καταχωρισμένο email → κωδικός στο email της Στοάς → Μητρώο
   let mode = 'lodge'; // 'lodge' = αριθμός Στοάς · 'email' = email της Γραμματείας

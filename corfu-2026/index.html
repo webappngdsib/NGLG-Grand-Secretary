@@ -56,6 +56,21 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .pdfready a,.pdfready button{display:inline-block;padding:9px 13px;border-radius:8px;border:1px solid #19385f;background:#19385f;color:#fff;font-weight:650;text-decoration:none;font-size:14px}
 .pdfready a.alt,.pdfready button.alt{background:#fff;color:#19385f}
 .signature{margin:10px 0 0;padding:9px 14px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;font-size:13px;line-height:1.45}.signature b{color:var(--navy)}
+/* Κεντρικά στατιστικά + τετράγωνα κατηγοριών */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px;margin:0 0 8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.kpi strong{font-size:30px;line-height:1.1;color:var(--navy);font-weight:800}.kpi span{font-size:13.5px;font-weight:700;color:#2b3f5c}.kpi small{font-size:11.5px;color:var(--muted)}
+.kpi.bus{border:2px solid var(--navy);background:#eef4ff}.kpi.dinner{border:2px solid var(--gold);background:#fdf8ee}
+.dacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center}.dacts button{padding:4px 9px;font-size:12.5px}.dacts a{font-size:12.5px;color:var(--blue)}
+.allx{display:flex;justify-content:flex-end;margin:0 0 10px}
+button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{background:#155a35}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin:0 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--navy);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px #0a18300a;min-width:0}
+.card h2{font-size:16px;color:var(--navy);letter-spacing:.01em}.card.c-room{border-top-color:#244d80}.card.c-tel{border-top-color:var(--gold)}.card.c-bus{border-top-color:#0f766e}.card.c-list{border-top-color:#7c3aed}
+.kv{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#41546d}.kv b{font-size:18px;color:var(--navy);margin-right:4px}.kv .bad b{color:var(--bad)}
+.card .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.card a.go{display:inline-block;padding:7px 11px;border-radius:7px;border:1px solid #aebed0;color:#1a3859;font-weight:650;font-size:13.5px;text-decoration:none}.card a.go:hover{background:#eef4fb}
+#telTable td{border-bottom:1px solid #fff}#telTable tr.ok td{background:var(--okbg);color:#14532d}#telTable tr.bad td{background:var(--badbg);color:var(--bad);font-weight:700}#telTable td.who{font-weight:700}
+.panel{scroll-margin-top:8px}
 /* Πίνακας Διαμονής */
 #busTable td{border-bottom:1px solid #eef1f5}#roomTable td{border-bottom:1px solid #eef1f5}#roomTable td.rn{white-space:nowrap;font-weight:700;color:#8a6a2c;width:110px}#roomTable td.who{font-weight:650;color:#142c48}#roomTable td.who small{font-weight:400;color:#64748b;margin-left:6px}#roomTable td.fee{white-space:nowrap;text-align:right;width:90px}#roomTable tr.free td.fee{color:#0d7a3e;font-size:12px}
 .roomtot{padding:10px 14px;border-top:2px solid var(--navy);font-size:13.5px}.roomtot table{width:auto;min-width:min(520px,100%)}.roomtot td{padding:3px 10px 3px 0}.roomtot td.v{text-align:right;font-weight:700;white-space:nowrap}.roomtot tr.emste td{font-size:18px;font-weight:800;color:var(--navy);padding:6px 10px 8px 0;border-bottom:2px solid var(--navy)}.roomtot tr.emste+tr td{padding-top:8px}.roomtot tr.grand td{border-top:1px solid var(--line);font-size:15px;color:var(--navy);font-weight:800}
@@ -67,37 +82,58 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
  #mainTable td.ti,#mainTable td.tr,#mainTable td.ro{font-size:12.5px}#mainTable td.ti::after,#mainTable td.tr::after,#mainTable td.ro::after{content:" ·";color:#9aa8b8}
  #mainTable td.email{flex-basis:100%;font-size:12px;order:9}#mainTable td.empty{display:block;flex-basis:100%}
  #mainTable tr.crow td{padding:2px 0 0;font-size:11.5px}}
-@media(max-width:650px){header{padding:10px 12px}main{padding:8px 8px 28px}.metric{padding:4px 9px}.metric strong{font-size:17px}.metric span{font-size:11px}.top{padding:9px 10px}.tools,input{width:100%}.tools button{flex:1 1 30%;padding:6px 6px;font-size:12.5px}h1{font-size:18px}#maxTable td{padding:8px 6px;font-size:12.5px}}
-@page{size:A4 landscape;margin:12mm}@media print{header{background:white;color:#000;border:0}header p,header .eyebrow{color:#333}body{background:white}.tools,.notice,.instructions,.safeguard,.filters{display:none}.metric,.panel{box-shadow:none}}
+@media(max-width:650px){.kpi{padding:8px 10px}.kpi strong{font-size:24px}.kpi span{font-size:12.5px}header{padding:10px 12px}main{padding:8px 8px 28px}.metric{padding:4px 9px}.metric strong{font-size:17px}.metric span{font-size:11px}.top{padding:9px 10px}.tools,input{width:100%}.tools button{flex:1 1 30%;padding:6px 6px;font-size:12.5px}h1{font-size:18px}#maxTable td{padding:8px 6px;font-size:12.5px}}
+@page{size:A4 landscape;margin:12mm}@media print{header{background:white;color:#000;border:0}header p,header .eyebrow{color:#333}body{background:white}.tools,.notice,.instructions,.safeguard,.filters{display:none}.metric,.panel,.card{box-shadow:none}.dacts,.allx,.card .acts,button.xls{display:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
 <div class="eyebrow">Εθνική Μεγάλη Στοά της Ελλάδος · Μεγάλη Γραμματεία</div>
-<h1>Κέρκυρα 2026 · Μετακίνηση &amp; Διαμονή ΜΑΞ</h1>
-<p>Τακτική Μεγάλη Συνέλευση · Σάββατο 19/12/2026 · Μετακίνηση 18–20/12/2026</p>
+<h1>Κέρκυρα 2026 · Τακτική Μεγάλη Συνέλευση — Διαμονή, Μετακίνηση &amp; Δείπνο</h1>
+<p>Σάββατο 19/12/2026 · Μετακίνηση 18–20/12/2026 · Club ROKA</p>
 </div></header>
 <main>
-<section id="synopsi" aria-labelledby="summaryHeading">
-<h2 id="summaryHeading">ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ 19 ΔΕΚΕΜΒΡΙΟΥ ΜΣΥΝ 2026</h2>
-<div class="stats">
-<div class="metric bus" title="Όσοι δήλωσαν μετακίνηση με το λεωφορείο (χωρίς ιδιωτικά μέσα, κατοίκους Κέρκυρας και όσους δεν δήλωσαν τρόπο)"><strong id="nBus">—</strong><span>🚌 Θέσεις λεωφορείου</span></div>
-<div class="metric"><strong id="nTotal">—</strong><span>Δηλώσεις</span></div>
-<div class="metric"><strong id="nCar">—</strong><span>🚗 Ιδιωτικά μέσα</span></div>
-<div class="metric" id="mUnknown" hidden><strong id="nUnknown">—</strong><span>❓ Χωρίς δήλωση μέσου</span></div>
-<div class="metric"><strong id="nShared">—</strong><span>Δωρεάν δίκλινα ΕΜΣΤΕ · 2 αδελφοί ανά δωμάτιο</span></div>
-<div class="metric"><strong id="nPaid">—</strong><span>Δίκλινα 45€ · συνοδός ή ιδιωτικότητα</span></div>
-<div class="metric" id="mSpecial" hidden><strong id="nSpecial">—</strong><span>Δηλώσεις δίκλινου με ειδική ρύθμιση ή προς επιβεβαίωση</span></div>
+<section id="synopsi" aria-label="Γενικά στατιστικά">
+<div class="kpis">
+<div class="kpi"><strong id="nRooms">—</strong><span>🛏 Δωμάτια συνολικά</span><small id="roomsSub"></small></div>
+<div class="kpi bus" title="Όσοι δήλωσαν μετακίνηση με το λεωφορείο (χωρίς ιδιωτικά μέσα, κατοίκους Κέρκυρας και όσους δεν δήλωσαν τρόπο)"><strong id="nBus">—</strong><span>🚌 Επιβάτες λεωφορείου</span><small>18–20/12/2026</small></div>
+<div class="kpi dinner"><strong id="nDinner">—</strong><span>🍽 Δείπνο 19/12 μέχρι τώρα</span><small id="dinnerSrc">Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου</small>
+<div class="dacts"><button id="galaBtn" type="button" title="Το αρχείο NGLG-GALA-REGISTRATIONS.xlsx από την «Εξαγωγή δηλώσεων» — διαβάζεται μόνο σε αυτή τη συσκευή">📥 Excel δείπνου</button><a href="https://nglg-gala-registrations.dskiad.workers.dev/export" target="_blank" rel="noopener" title="Λήψη του Excel με τον κωδικό εξαγωγής">Εξαγωγή ↗</a><input type="file" id="galaFile" accept=".xlsx,.xls" hidden></div></div>
+<div class="kpi"><strong id="nTotal">—</strong><span>📋 Δηλώσεις μετακίνησης &amp; διαμονής</span><small id="lastSyncShort"></small></div>
 </div>
-<p class="sub" id="roomNote"></p>
+<div class="allx"><button id="xlsAllBtn" type="button" class="xls">⬇ Excel — όλοι οι πίνακες σε ένα αρχείο</button></div>
 </section>
+<div id="galaStatus" class="notice" role="status" hidden></div>
+
+<nav class="cards" aria-label="Κατηγορίες πληροφοριών">
+<article class="card c-room"><h2>🛏 Πίνακας Διαμονής</h2>
+<div class="kv"><span><b id="nShared">—</b> Δωρεάν δίκλινα ΕΜΣτΕ · 2 αδελφοί ανά δωμάτιο</span><span><b id="nPaid">—</b> Δίκλινα 45€ · συνοδός ή ιδιωτικότητα</span><span id="mSpecial" hidden><b id="nSpecial">—</b> Ειδική ρύθμιση ή προς επιβεβαίωση</span></div>
+<p class="sub" id="roomNote"></p>
+<div class="acts"><a class="go" href="#diamoni">Πίνακας ↓</a><button type="button" class="xls" data-xls="room">⬇ Excel</button></div></article>
+<article class="card c-tel"><h2>🎖 ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ</h2>
+<div class="kv"><span><b id="telN">—</b> <span id="telNLabel">Εν ενεργεία Μεγάλοι Επιμελητές</span></span><span><b id="telAny">—</b> Δήλωσαν ξενοδοχείο ή δείπνο</span><span><b id="telHotel">—</b> 🛏 Ξενοδοχείο · <b id="telDinner">—</b> 🍽 Δείπνο</span><span class="bad"><b id="telNone">—</b> Χωρίς καμία δήλωση</span></div>
+<div class="acts"><a class="go" href="#teletarchis">Πίνακας ↓</a><button type="button" class="xls" data-xls="tel">⬇ Excel</button></div></article>
+<article class="card c-bus"><h2>🚌 Πίνακας Λεωφορείων</h2>
+<div class="kv"><span><b id="nBus2">—</b> Επιβάτες λεωφορείου</span><span><b id="nCar">—</b> 🚗 Ιδιωτικά μέσα</span><span id="mUnknown" hidden><b id="nUnknown">—</b> ❓ Χωρίς δήλωση μέσου</span></div>
+<div class="acts"><a class="go" href="#leoforeio">Πίνακας ↓</a><button type="button" class="xls" data-xls="bus">⬇ Excel</button></div></article>
+<article class="card c-list"><h2>📋 Αναλυτικός Πίνακας Δηλωσάντων</h2>
+<div class="kv"><span><b id="nTotal2">—</b> Δηλώσεις</span><span><b id="nMaxOk">—</b> Εν ενεργεία ΜΑΞ που δήλωσαν</span><span><b id="nDinnerDecl">—</b> Δηλώσαντες με δήλωση δείπνου</span></div>
+<div class="acts"><a class="go" href="#diloseis">Πίνακας ↓</a><button type="button" class="xls" data-xls="list">⬇ Excel</button></div></article>
+</nav>
+
 <section class="panel" id="diamoni" aria-labelledby="roomHeading">
-<div class="top"><div><h2 id="roomHeading">Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · 45€ όπου διαμένει ένας αδελφός (ανά βραδιά)</p></div></div>
+<div class="top"><div><h2 id="roomHeading">🛏 Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · 45€ όπου διαμένει ένας αδελφός (ανά βραδιά)</p></div><div class="tools"><button type="button" class="xls" data-xls="room">⬇ Excel</button></div></div>
 <div class="tablebox"><table id="roomTable"><thead><tr><th>Δωμάτιο</th><th>Διαμένοντες</th><th style="text-align:right">Χρέωση</th></tr></thead><tbody id="roomRows"><tr><td colspan="3" class="empty">Φόρτωση…</td></tr></tbody></table></div>
 <div class="roomtot" id="roomTotals"></div>
 </section>
+<section class="panel" id="teletarchis" aria-labelledby="telHeading">
+<div class="top"><div><h2 id="telHeading">🎖 ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ</h2><p class="sub" id="telSource">Εν ενεργεία Μεγάλοι Επιμελητές · δήλωση ξενοδοχείου/μετακίνησης και δείπνου 19/12</p></div><div class="tools"><button type="button" class="xls" data-xls="tel">⬇ Excel</button></div></div>
+<div class="chips" id="telChips"></div>
+<div class="tablebox"><table id="telTable"><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Στοά</th><th>Ξενοδοχείο · Μετακίνηση</th><th>Δείπνο 19/12</th></tr></thead><tbody id="telRows"><tr><td colspan="5" class="empty">Φόρτωση…</td></tr></tbody></table></div>
+<p class="extra" id="telNote" hidden></p>
+</section>
 <section class="panel" id="leoforeio" aria-labelledby="busHeading">
-<div class="top"><div><h2 id="busHeading">🚌 Πίνακας Λεωφορείου</h2><p class="sub">Όσοι δήλωσαν μετακίνηση με το πούλμαν της ΕΜΣτΕ · 18–20/12/2026 · τα κινητά (από το Μητρώο Μελών) εμφανίζονται μόνο σε συσκευή συνδεδεμένη στην εφαρμογή</p></div></div>
+<div class="top"><div><h2 id="busHeading">🚌 Πίνακας Λεωφορείων</h2><p class="sub">Όσοι δήλωσαν μετακίνηση με το πούλμαν της ΕΜΣτΕ · 18–20/12/2026 · τα κινητά (από το Μητρώο Μελών) εμφανίζονται μόνο σε συσκευή συνδεδεμένη στην εφαρμογή</p></div><div class="tools"><button type="button" class="xls" data-xls="bus">⬇ Excel</button></div></div>
 <div class="tablebox"><table id="busTable"><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Αξίωμα</th><th>Κινητό</th><th>Email</th></tr></thead><tbody id="busRows"><tr><td colspan="5" class="empty">Φόρτωση…</td></tr></tbody></table></div>
 </section>
 <div id="syncBanner" class="notice" role="status">Φόρτωση στοιχείων…</div>
@@ -123,16 +159,16 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 <div class="extra" id="maxExtra" hidden></div>
 </section>
 
-<section class="panel" aria-labelledby="listHeading">
+<section class="panel" id="diloseis" aria-labelledby="listHeading">
 <div class="top">
-<div><h2 id="listHeading">Πινάκιο δηλωσάντων</h2><p class="sub" id="lastUpdate">Αναμένεται ενημέρωση</p></div>
+<div><h2 id="listHeading">📋 Αναλυτικός Πίνακας Δηλωσάντων</h2><p class="sub" id="lastUpdate">Αναμένεται ενημέρωση</p></div>
 <div class="tools">
 <input type="search" id="searchBox" placeholder="Αναζήτηση ονοματεπώνυμου…" aria-label="Αναζήτηση ονοματεπώνυμου">
 <button id="maxBtn" type="button" class="maxbtn" aria-expanded="false" aria-controls="maxPanel" title="Όλοι οι Μεγάλοι Αξιωματικοί εν ενεργεία: πράσινοι όσοι δήλωσαν, κόκκινοι όσοι όχι">🏛 Πινάκιο ΜΑΞ</button>
 <button id="mateBtn" type="button" aria-pressed="false" title="Μεγάλη Γραμματεία: ορισμός συγκατοίκων στα δίκλινα φιλοξενίας ΕΜΣτΕ">👥 Συγκάτοικοι</button>
 <button id="syncBtn" type="button" class="primary">↻ Ενημέρωση Gmail</button>
 <button id="refreshBtn" type="button" title="Επαναφόρτωση λίστας">⟳ Επαναφόρτωση</button>
-<button id="csvBtn" type="button" title="Εξαγωγή CSV">CSV</button>
+<button id="xlsBtn" type="button" class="xls" data-xls="list" title="Λήψη Excel με όλα τα στοιχεία">⬇ Excel</button>
 <button id="pdfBtn" type="button" class="pdfbtn" title="Λήψη PDF A4 με όλες τις στήλες">📄 PDF A4</button>
 <button id="printBtn" type="button">🖨 Εκτύπωση</button>
 </div></div>
@@ -143,7 +179,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 </table></div>
 <div class="footer"><span id="countShown"></span><span>Πηγή: δηλώσεις προς τη Μεγάλη Γραμματεία · χωρίς δημοσίευση τηλεφώνων ή κειμένων αλληλογραφίας</span></div>
 </section>
-<div class="instructions"><strong>Σημαντική διευκρίνιση · δημόσια σελίδα</strong><p>Η δήλωση μετακίνησης <strong>δεν ισοδυναμεί</strong> με επιβεβαιωμένη κράτηση ξενοδοχείου. Στη στήλη «Ξενοδοχείο» φαίνεται ο συγκάτοικος σε δίκλινο φιλοξενίας ΕΜΣτΕ· όταν ορίζεται συγκάτοικος σε έναν αδελφό, εμφανίζεται αυτόματα και στον άλλον.</p><p>Η «Άμεση ενημέρωση από Gmail» εκκινεί εξουσιοδοτημένο συγχρονισμό μέσω Apps Script. Η αυτοματοποιημένη ανανέωση ανά δύο ώρες λειτουργεί μετά την αρχική ενεργοποίησή του.</p><p>Το «Πινάκιο ΜΑΞ» συγκρίνει τις δηλώσεις με τον κατάλογο εν ενεργεία Μεγάλων Αξιωματικών της Επετηρίδας (αντιστοίχιση κατά ονοματεπώνυμο).</p></div>
+<div class="instructions"><strong>Σημαντική διευκρίνιση · δημόσια σελίδα</strong><p>Η δήλωση μετακίνησης <strong>δεν ισοδυναμεί</strong> με επιβεβαιωμένη κράτηση ξενοδοχείου. Στη στήλη «Ξενοδοχείο» φαίνεται ο συγκάτοικος σε δίκλινο φιλοξενίας ΕΜΣτΕ· όταν ορίζεται συγκάτοικος σε έναν αδελφό, εμφανίζεται αυτόματα και στον άλλον.</p><p>Η «Άμεση ενημέρωση από Gmail» εκκινεί εξουσιοδοτημένο συγχρονισμό μέσω Apps Script. Η αυτοματοποιημένη ανανέωση ανά δύο ώρες λειτουργεί μετά την αρχική ενεργοποίησή του.</p><p>«ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ»: ο πλήρης κατάλογος των εν ενεργεία Μεγάλων Επιμελητών (Επετηρίδα) εμφανίζεται μόνο σε συσκευή που έχει ανοίξει την εφαρμογή με σύνδεση· το «Δείπνο 19/12» μετρά από το Excel της Εξαγωγής δηλώσεων δείπνου (📥), που διαβάζεται μόνο σε αυτή τη συσκευή και δεν δημοσιεύεται.</p><p>Το «Πινάκιο ΜΑΞ» συγκρίνει τις δηλώσεις με τον κατάλογο εν ενεργεία Μεγάλων Αξιωματικών της Επετηρίδας (αντιστοίχιση κατά ονοματεπώνυμο).</p></div>
 <div class="signature">Με Αφοσίωση και Αδελφική Αγάπη,<br><b>Μέγας Γραμματέας</b><br>Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος<br>6951097562 · <a href="mailto:grand.secretary@nglgreece.gr">grand.secretary@nglgreece.gr</a></div>
 <p class="safeguard">Η σελίδα περιέχει μόνο ονόματα συμμετεχόντων και πληροφορίες οργάνωσης διαμονής. Εμφανίζει τις διευθύνσεις email των δηλωσάντων (από τη δήλωση ή το Μητρώο Μελών), όχι το περιεχόμενο της αλληλογραφίας.</p>
 </main>
@@ -263,9 +299,10 @@ function view(r){
 function render(){
  const q=plain(el("searchBox").value),list=records.filter(x=>plain(x.name).includes(q)),table=el("mainTable");
  table.querySelectorAll("tbody").forEach(t=>t.remove());
- el("nTotal").textContent=records.length;renderRooms();renderBus();
+ el("nTotal").textContent=records.length;el("nTotal2").textContent=records.length;renderRooms();renderBus();
  const summary=logisticsSummary();
- el("nBus").textContent=summary.bus;
+ el("nBus").textContent=summary.bus;el("nBus2").textContent=summary.bus;
+ renderStats();renderTel();
  el("nShared").textContent=summary.shared;
  el("nPaid").textContent=summary.paid;
  el("nSpecial").textContent=summary.special;el("mSpecial").hidden=!summary.special;
@@ -341,6 +378,7 @@ async function load(){
   const data=await resp.json();if(!Array.isArray(data.attendees))throw Error("Μη έγκυρο αρχείο");
   let ov=[];try{const o=await fetch("./overrides.json?fresh="+Date.now(),{cache:"no-store"});if(o.ok)ov=(await o.json()).overrides||[]}catch(e){}
   lastPayload=data;rawAttendees=data.attendees;if(!mateSaving&&Date.now()>mateHold)overrideRows=ov;applyRecords();
+  el("lastSyncShort").textContent="Ενημέρωση: "+dateFmt(data.last_sync);
   el("lastUpdate").textContent="Τελευταίος συγχρονισμός: "+dateFmt(data.last_sync)+" · Πηγή: "+(data.mode==="automatic"?"Gmail (αυτόματα)":"ελεγμένες καταχωρίσεις");
   const banner=el("syncBanner");const active=data.mode==="automatic";
   banner.className="notice"+(active?" live":"");
@@ -379,11 +417,6 @@ function requestGmailSync(){
    syncStatus("Δεν δημοσιεύθηκε ακόμη νέα λίστα. Ελέγξτε το αποτέλεσμα στη νέα καρτέλα και δοκιμάστε επαναφόρτωση.");
   }
  },10000);
-}
-function exportCSV(){
- const lines=[["Ονοματεπώνυμο","Email","Αξίωμα","Έλεγχος επετηρίδας","Μετακίνηση","Δωμάτιο","Ξενοδοχείο / Συγκάτοικος","Σχόλια"]].concat(records.map(r=>{const v=view(r);return [r.name,emailOf(r),v.title+(v.lodge?" — Στ. "+v.lodge:""),v.check,r.travel||"",r.room||"",hotelText(r),r.comments||""]}));
- const csv="﻿"+lines.map(c=>c.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
- const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Kerkyra-2026-Diloseis.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 // ── PDF A4 (οριζόντιο): στήλες που χωρούν, σελιδοποίηση, υποσέλιδο, υπογραφή στο τέλος ──
@@ -471,10 +504,160 @@ function exportMaxPDF(){
   items:rows.map((x,i)=>({cls:x.status,cells:[i+1,esc(x.officer.name),esc(x.officer.title),x.attendee?"✔ "+(isResident(x.attendee)?"Κάτοικος Κέρκυρας":"Δήλωσε")+(x.attendee.declaration_date?" "+shortDate(x.attendee.declaration_date):""):x.excused?"⚠ Δεν θα έρθει — "+esc(x.excused.reason||""):"✖ ΔΕΝ ΕΧΕΙ ΔΗΛΩΣΕΙ"]}))});
 }
 
+
+// ── Δείπνο 19/12: Excel της «Εξαγωγής δηλώσεων» (NGLG-GALA-REGISTRATIONS.xlsx, φύλλο «DEC 2026») ──
+// Διαβάζεται ΜΟΝΟ σε αυτή τη συσκευή (localStorage)· κρατιούνται μόνο όνομα, επώνυμο, αξίωμα, Στοά και συνοδοί — όχι κινητά/email.
+const GALA_KEY="corfu2026-gala",STEWARDS_KEY="corfu2026-stewards";
+let gala=null,stewardsCache=null;
+const readLS=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const loadLocal=()=>{gala=readLS(GALA_KEY);if(!gala||!Array.isArray(gala.rows))gala=null;stewardsCache=readLS(STEWARDS_KEY);if(!stewardsCache||!Array.isArray(stewardsCache.list)||!stewardsCache.list.length)stewardsCache=null};
+loadLocal();
+window.addEventListener("storage",e=>{if(e.key===GALA_KEY||e.key===STEWARDS_KEY){loadLocal();render()}});
+const galaRows=()=>gala?gala.rows:[];
+const dinnerTotal=()=>galaRows().reduce((n,g)=>n+1+(Number(g.partners)||0),0);
+// Ταύτιση ονομάτων ανεξάρτητα από τη σειρά (Επώνυμο Όνομα / Όνομα Επώνυμο): ≥2 κοινά στοιχεία, με υποκοριστικά
+function sameName(a,b){
+ const ta=toks(a),tb=toks(b);if(ta.length<2||tb.length<2)return false;
+ const eq=(x,y)=>x===y||canon(x)===canon(y)||(x.length>3&&y.length>3&&canon(x).slice(0,4)===canon(y).slice(0,4));
+ return ta.filter(x=>tb.some(y=>eq(x,y))).length>=2;
+}
+const galaName=g=>(g.surname+" "+g.name).trim();
+const galaFor=name=>galaRows().find(g=>sameName(galaName(g),name))||null;
+const col=(row,re)=>{const k=Object.keys(row).find(k=>re.test(k));return k?String(row[k]==null?"":row[k]).trim():""};
+async function importGala(buf,fileName){
+ await loadLib("../vendor/xlsx.full.min.js");
+ const wb=window.XLSX.read(buf,{type:"array"});
+ const sheetName=wb.SheetNames.find(n=>/DEC\s*2026|ΔΕΚ/i.test(n))||wb.SheetNames[0];
+ const raw=window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{defval:""});
+ const rows=raw.map(r=>({name:col(r,/^Όνομα$/i),surname:col(r,/^Επώνυμο$/i),office:col(r,/Αξίωμα|Κατάσταση/i),lodge:col(r,/^Στοά/i),partners:Number(col(r,/Συνοδ/i))||0})).filter(r=>r.name||r.surname);
+ if(!rows.length)throw Error("Δεν βρέθηκαν δηλώσεις στο φύλλο «"+sheetName+"» (στήλες Όνομα/Επώνυμο)");
+ gala={ts:new Date().toISOString(),file:fileName||"",sheet:sheetName,rows};
+ try{localStorage.setItem(GALA_KEY,JSON.stringify(gala))}catch(e){}
+ render();
+ return rows.length;
+}
+function galaStatus(msg,err){const n=el("galaStatus");n.hidden=false;n.className="notice"+(err?"":" live");n.textContent=msg}
+el("galaBtn").addEventListener("click",()=>el("galaFile").click());
+el("galaFile").addEventListener("change",async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const n=await importGala(await f.arrayBuffer(),f.name);galaStatus("✅ Δείπνο 19/12: "+n+" δηλώσεις ("+dinnerTotal()+" άτομα με συνοδούς) από το «"+f.name+"» — μόνο σε αυτή τη συσκευή.")}
+ catch(err){galaStatus("⚠ Δεν διαβάστηκε το Excel δείπνου: "+(err.message||err),true)}
+ finally{e.target.value=""}
+});
+
+// ── ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ: εν ενεργεία Μεγάλοι Επιμελητές × ξενοδοχείο/μετακίνηση × δείπνο ──
+const isStewardTitle=t=>/Μέγας\s+Επιμελητής/i.test(t||"")&&!/Πρώην/i.test(t||"");
+const lodgeOfTitle=t=>{const m=String(t||"").match(/Στ\.\s*(.+)$/);return m?m[1].trim():""};
+function stewardList(){
+ if(stewardsCache)return {full:true,list:stewardsCache.list.map(x=>({name:x.name,lodge:x.lodge||""}))};
+ // Χωρίς σύνδεση: όσοι δήλωσαν ως Μεγάλοι Επιμελητές (δηλώσεις + Excel δείπνου) — μερικός κατάλογος
+ const list=[];const add=(name,lodge)=>{if(!list.some(x=>sameName(x.name,name)))list.push({name,lodge})};
+ records.filter(r=>isStewardTitle(r.title)).forEach(r=>add(r.name,r.lodge||lodgeOfTitle(r.title)));
+ galaRows().filter(g=>isStewardTitle(g.office)).forEach(g=>add(galaName(g),g.lodge));
+ return {full:false,list};
+}
+const hasHotel=a=>!!a&&!!String(a.room||"").trim()&&!/Δεν δηλώθηκε|χωρίς|όχι/i.test(a.room);
+function stewardRows(){
+ const {full,list}=stewardList();
+ const rows=list.map(s=>{const a=records.find(r=>sameName(r.name,s.name))||null,g=galaFor(s.name);
+  return {s,a,g,hotel:hasHotel(a),travel:a?travelShort(a):"",dinner:!!g,any:!!a||!!g}})
+  .sort((x,y)=>toks(x.s.name).join(" ").localeCompare(toks(y.s.name).join(" "),"el"));
+ return {full,rows};
+}
+function renderTel(){
+ const {full,rows}=stewardRows(),n=rows.length,hotel=rows.filter(x=>x.hotel).length,dinner=rows.filter(x=>x.dinner).length,any=rows.filter(x=>x.any).length,bus=rows.filter(x=>x.a&&x.travel==="🚌 Λεωφορείο").length;
+ const dn=gala?String(dinner):"—";
+ el("telN").textContent=n;el("telAny").textContent=any;el("telHotel").textContent=hotel;el("telDinner").textContent=dn;el("telNone").textContent=full?n-any:"—";
+ el("telNLabel").textContent=full?"Εν ενεργεία Μεγάλοι Επιμελητές":"Μεγάλοι Επιμελητές που δήλωσαν (μερικός κατάλογος — πλήρης με σύνδεση στην εφαρμογή)";
+ el("telSource").textContent=(full?"Πηγή: Επετηρίδα (εν ενεργεία Μεγάλοι Επιμελητές) από την εφαρμογή, "+dateFmt(stewardsCache.ts):"Μερικός κατάλογος: μόνο όσοι δήλωσαν ως Μεγάλοι Επιμελητές — ο πλήρης κατάλογος εμφανίζεται σε συσκευή που έχει ανοίξει την εφαρμογή (σύνδεση)")
+  +" · Δείπνο: "+(gala?"Excel «"+(gala.file||"δηλώσεις")+"» "+dateFmt(gala.ts):"δεν έχει φορτωθεί Excel δείπνου");
+ el("telChips").innerHTML=`<span class="chip">Εν ενεργεία Μεγάλοι Επιμελητές: <b>${n}</b></span><span class="chip ok">✔ Ξενοδοχείο ή δείπνο: <b>${any}</b></span><span class="chip">🛏 Ξενοδοχείο: <b>${hotel}</b></span><span class="chip">🚌 Λεωφορείο: <b>${bus}</b></span><span class="chip">🍽 Δείπνο 19/12: <b>${dn}</b></span><span class="chip bad">✖ Καμία δήλωση: <b>${n-any}</b></span>`;
+ el("telRows").innerHTML=n?rows.map((x,i)=>{
+  const h=x.a?(x.hotel?"🛏 "+esc(x.a.room):"Χωρίς ξενοδοχείο")+" · "+esc(x.travel):"✖ Δεν δήλωσε";
+  const d=x.g?"✔ Ναι"+(x.g.partners?` (+${x.g.partners} συνοδ.)`:""):gala?"✖ Όχι":"—";
+  return `<tr class="${x.any?"ok":"bad"}"><td class="aa">${i+1}</td><td class="who">${esc(x.s.name)}</td><td>${esc(x.s.lodge||"—")}</td><td>${h}</td><td class="nw">${d}</td></tr>`;
+ }).join(""):'<tr><td colspan="5" class="empty">Δεν υπάρχει ακόμη κατάλογος Μεγάλων Επιμελητών σε αυτή τη συσκευή.</td></tr>';
+ const note=el("telNote");note.hidden=full;note.textContent=full?"":"Για τον πλήρη κατάλογο: ανοίξτε μία φορά την εφαρμογή (Αρχική ή #/corfu) με σύνδεση σε αυτή τη συσκευή και επαναφορτώστε τη σελίδα.";
+}
+function renderStats(){
+ if(buildRoomPlan){const t=buildRoomPlan(records).totals;el("nRooms").textContent=t.rooms;el("roomsSub").textContent=t.people+" αδελφοί · "+t.shared+" δωρεάν ΕΜΣτΕ · "+t.paid+" με 45€"+(t.special?" · "+t.special+" ειδικά":"")}
+ el("nDinner").textContent=gala?dinnerTotal():"—";
+ el("dinnerSrc").textContent=gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · Excel "+dateFmt(gala.ts):"Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου";
+ el("nDinnerDecl").textContent=gala?records.filter(r=>galaFor(r.name)).length:"—";
+ el("nMaxOk").textContent=officers?(()=>{const p=pinakio().rows;return p.filter(x=>x.status==="ok").length+" / "+p.length})():"—";
+}
+
+// ── Excel (SheetJS): τίτλος, ημερομηνία, κεφαλίδες με φίλτρο, γραμμές, σύνολα ──
+const today=()=>new Intl.DateTimeFormat("el-GR",{dateStyle:"long",timeStyle:"short",timeZone:"Europe/Athens"}).format(new Date());
+const SUBT="Τακτική Μεγάλη Συνέλευση · Κέρκυρα, Σάββατο 19/12/2026 · Μετακίνηση 18–20/12/2026";
+const plainTravel=r=>travelShort(r).replace(/^\S+\s/,"");
+const catLabel={shared:"Δωρεάν δίκλινο ΕΜΣτΕ (συγκατοίκηση)",paid:"Δίκλινο 45€ (1 αδελφός)",special:"Ειδική ρύθμιση"};
+function sheetRoom(){
+ const {rooms,totals:t}=buildRoomPlan(records),N=NIGHTS;
+ return {name:"Πίνακας Διαμονής",title:"ΠΙΝΑΚΑΣ ΔΙΑΜΟΝΗΣ — Club ROKA, 18/12 (in) – 20/12 (out)",
+  headers:["Δωμάτιο","Διαμένων 1","Διαμένων 2","Κατηγορία","Σημείωση","Χρέωση διαμένοντα / βραδιά (€)","Χρέωση ΕΜΣτΕ / βραδιά (€)",`Σύνολο ${N} βραδιών (€)`],widths:[12,30,30,32,26,16,16,16],
+  rows:rooms.map((x,i)=>["Δωμάτιο "+(i+1),x.names[0]||"",x.names[1]||"",catLabel[x.kind]||x.kind,x.note||"",x.occupant||0,x.hosted||0,((x.occupant||0)+(x.hosted||0))*N]),
+  totals:[["ΣΥΝΟΛΑ","Δωμάτια: "+t.rooms,"Διαμένοντες: "+t.people],["Δωρεάν δίκλινα ΕΜΣτΕ",t.shared,"","× "+HOSTED_ROOM_RATE+" €","",0,t.shared*HOSTED_ROOM_RATE,t.shared*HOSTED_ROOM_RATE*N],
+   ["Δίκλινα με 1 αδελφό",t.paid,"","× "+ROOM_RATE+" € + "+ROOM_RATE+" €","",t.occupants,t.paid*ROOM_RATE,(t.occupants+t.paid*ROOM_RATE)*N],
+   ["Ειδική ρύθμιση",t.special],["ΧΡΕΩΣΗ ΕΜΣτΕ","","","","","",t.hosted,t.hosted*N],["ΧΡΕΩΣΗ ΔΙΑΜΕΝΟΝΤΩΝ","","","","",t.occupants,"",t.occupants*N],["ΣΥΝΟΛΟ ΞΕΝΟΔΟΧΕΙΟΥ","","","","",t.occupants,t.hosted,t.total*N]]};
+}
+function sheetTel(){
+ const {full,rows}=stewardRows(),any=rows.filter(x=>x.any).length;
+ return {name:"Μεγάλοι Επιμελητές",title:"ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ — Εν ενεργεία Μεγάλοι Επιμελητές",
+  headers:["Α/Α","Ονοματεπώνυμο","Στοά","Δήλωσε ξενοδοχείο / μετακίνηση","Δωμάτιο","Μετακίνηση","Δείπνο 19/12","Συνοδοί δείπνου","Σύνοψη"],widths:[6,32,28,16,32,18,14,10,24],
+  rows:rows.map((x,i)=>[i+1,x.s.name,x.s.lodge||"",x.a?"ΝΑΙ":"ΟΧΙ",x.a?x.a.room||"":"",x.a?plainTravel(x.a):"",gala?(x.g?"ΝΑΙ":"ΟΧΙ"):"(χωρίς Excel)",x.g?x.g.partners||0:"",x.any?"✔ Δήλωσε":"✖ Καμία δήλωση"]),
+  totals:[["Σύνολο Μεγάλων Επιμελητών",rows.length,full?"Πλήρης κατάλογος (Επετηρίδα)":"Μερικός κατάλογος"],["Δήλωσαν ξενοδοχείο ή δείπνο",any],["Ξενοδοχείο",rows.filter(x=>x.hotel).length],["Δείπνο 19/12",gala?rows.filter(x=>x.dinner).length:"—"],["Χωρίς καμία δήλωση",rows.length-any]]};
+}
+function sheetBus(){
+ const bus=records.filter(r=>!isResident(r)&&!isPrivate(r)&&!isUnknownTravel(r)).sort((a,b)=>a.name.localeCompare(b.name,"el"));
+ return {name:"Πίνακας Λεωφορείων",title:"ΠΙΝΑΚΑΣ ΛΕΩΦΟΡΕΙΩΝ — Πούλμαν ΕΜΣτΕ 18–20/12/2026",
+  headers:["Α/Α","Ονοματεπώνυμο","Αξίωμα","Στοά","Κινητό","Email","Μετακίνηση (δήλωση)"],widths:[6,32,36,22,16,32,30],
+  rows:bus.map((r,i)=>{const v=view(r);return [i+1,r.name,v.title,v.lodge,regMobiles[r.name]||"",emailOf(r),r.travel||""]}),
+  totals:[["Σύνολο επιβατών",bus.length],["Ιδιωτικά μέσα",records.filter(isPrivate).length],["Χωρίς δήλωση μέσου",records.filter(isUnknownTravel).length]]};
+}
+function sheetList(){
+ return {name:"Αναλυτικός Πίνακας",title:"ΑΝΑΛΥΤΙΚΟΣ ΠΙΝΑΚΑΣ ΔΗΛΩΣΑΝΤΩΝ",
+  headers:["Α/Α","Ονοματεπώνυμο","Αξίωμα","Στοά","Έλεγχος Επετηρίδας","Μετακίνηση","Μετακίνηση (δήλωση)","Δωμάτιο","Κατηγορία δωματίου","Συγκάτοικος","Ξενοδοχείο","Δείπνο 19/12","Email","Ημ. δήλωσης","Σχόλια"],
+  widths:[6,30,34,22,30,16,30,30,30,26,16,14,30,12,60],
+  rows:records.map((r,i)=>{const v=view(r),g=gala?galaFor(r.name):null;return [i+1,r.name,v.title,v.lodge,v.check,plainTravel(r),r.travel||"",r.room||"",catLabel[roomCategory(r)]||r.price_label||"",r.roommate||"",r.hotel_status||"",gala?(g?"ΝΑΙ"+(g.partners?" (+"+g.partners+")":""):"ΟΧΙ"):"",emailOf(r),r.declaration_date||"",r.comments||""]}),
+  totals:[["Σύνολο δηλώσεων",records.length]]};
+}
+function sheetSummary(){
+ const t=buildRoomPlan(records).totals,s=logisticsSummary(),tel=stewardRows().rows;
+ return {name:"Σύνοψη",title:"ΣΥΝΟΨΗ — ΚΕΡΚΥΡΑ 2026",headers:["Μέγεθος","Τιμή"],widths:[48,18],
+  rows:[["Δωμάτια συνολικά",t.rooms],["Διαμένοντες αδελφοί",t.people],["Δωρεάν δίκλινα ΕΜΣτΕ",t.shared],["Δίκλινα 45€",t.paid],["Ειδική ρύθμιση",t.special],["Χρέωση ΕΜΣτΕ ανά βραδιά (€)",t.hosted],["Χρέωση διαμενόντων ανά βραδιά (€)",t.occupants],
+   ["Επιβάτες λεωφορείου",s.bus],["Ιδιωτικά μέσα",records.filter(isPrivate).length],["Δηλώσεις μετακίνησης & διαμονής",records.length],
+   ["Δείπνο 19/12 — δηλώσεις",gala?galaRows().length:"—"],["Δείπνο 19/12 — άτομα με συνοδούς",gala?dinnerTotal():"—"],
+   ["Εν ενεργεία Μεγάλοι Επιμελητές",tel.length],["Μεγάλοι Επιμελητές με δήλωση ξενοδοχείου ή δείπνου",tel.filter(x=>x.any).length]]};
+}
+async function downloadXlsx(filename,sheets,btn){
+ const label=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent="Δημιουργία Excel…"}
+ try{
+  await loadLib("../vendor/xlsx.full.min.js");const X=window.XLSX,wb=X.utils.book_new(),stamp="Έκδοση: "+today();
+  for(const sh of sheets){
+   const w=sh.headers.length,aoa=[[sh.title],[SUBT+" · "+stamp],[],sh.headers,...sh.rows];
+   if(sh.totals&&sh.totals.length)aoa.push([],...sh.totals);
+   const ws=X.utils.aoa_to_sheet(aoa);
+   ws["!cols"]=sh.widths.map(wch=>({wch}));
+   ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:w-1}},{s:{r:1,c:0},e:{r:1,c:w-1}}];
+   ws["!autofilter"]={ref:X.utils.encode_range({s:{r:3,c:0},e:{r:3+Math.max(sh.rows.length,1),c:w-1}})};
+   X.utils.book_append_sheet(wb,ws,sh.name.slice(0,31));
+  }
+  wb.Props={Title:sheets[0].title,Author:"Μεγάλη Γραμματεία ΕΜΣτΕ"};
+  X.writeFile(wb,filename);
+ }catch(err){syncStatus("⚠ Δεν δημιουργήθηκε το Excel: "+(err.message||err))}
+ finally{if(btn){btn.disabled=false;btn.textContent=label}}
+}
+const XLS={room:["Kerkyra-2026-Pinakas-Diamonis.xlsx",()=>[sheetRoom()]],tel:["Kerkyra-2026-Enimerosi-Megalou-Teletarchi.xlsx",()=>[sheetTel()]],
+ bus:["Kerkyra-2026-Pinakas-Leoforeion.xlsx",()=>[sheetBus()]],list:["Kerkyra-2026-Analytikos-Pinakas-Dilosanton.xlsx",()=>[sheetList()]],
+ all:["Kerkyra-2026-Oloi-oi-Pinakes.xlsx",()=>[sheetSummary(),sheetRoom(),sheetTel(),sheetBus(),sheetList()]]};
+document.querySelectorAll("button[data-xls]").forEach(b=>b.addEventListener("click",()=>{const [f,mk]=XLS[b.dataset.xls];downloadXlsx(f,mk(),b)}));
+el("xlsAllBtn").addEventListener("click",e=>{const [f,mk]=XLS.all;downloadXlsx(f,mk(),e.currentTarget)});
+
 el("maxBtn").addEventListener("click",()=>toggleMax());el("maxCloseBtn").addEventListener("click",()=>toggleMax(false));
 document.querySelectorAll(".filters button").forEach(b=>b.addEventListener("click",()=>{maxFilter=b.dataset.f;document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderMax()}));
 el("maxPdfBtn").addEventListener("click",exportMaxPDF);el("pdfBtn").addEventListener("click",exportPDF);
-el("searchBox").addEventListener("input",render);el("refreshBtn").addEventListener("click",load);el("syncBtn").addEventListener("click",requestGmailSync);el("csvBtn").addEventListener("click",exportCSV);el("printBtn").addEventListener("click",()=>window.print());
+el("searchBox").addEventListener("input",render);el("refreshBtn").addEventListener("click",load);el("syncBtn").addEventListener("click",requestGmailSync);el("printBtn").addEventListener("click",()=>window.print());
 // ── Ορισμός συγκατοίκων (Μεγάλη Γραμματεία): γράφει το corfu-2026/overrides.json στο GitHub ──
 // Κλειδί GitHub (fine-grained, Contents: Read and write ΜΟΝΟ στο webappngdsib/NGLG-Grand-Secretary) μένει μόνο σε αυτή τη συσκευή.
 const GH_REPO="webappngdsib/NGLG-Grand-Secretary",GH_PATH="corfu-2026/overrides.json",TOKEN_KEY="corfu2026-gh-token";

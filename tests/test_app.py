@@ -6759,3 +6759,35 @@ def test_lodge_portal_apps_script_info_links(app):
     hrefs = app.page.eval_on_selector_all('.info-box a', 'xs => xs.map((x) => x.href)')
     assert 'https://script.google.com/home?authuser=info@nglgreece.gr' in hrefs and any(h.endswith('/lodge/apps-script/Code.gs') for h in hrefs), hrefs
     assert app.page.locator('a[href="https://script.google.com/home?authuser=info@nglgreece.gr"]').count() >= 2
+
+
+def test_lodge_portal_tester_mode(browser, base_url):
+    """Δοκιμαστής (TEST_EMAILS, Code.gs έκδοση 9): 🧪 ΔΟΚΙΜΗ στον τίτλο· η «Αποθήκευση» δεν καταχωρίζεται — μήνυμα δοκιμής."""
+    import json as _j
+    API = 'https://script.google.com/macros/s/TESTTESTER/exec'
+    members = [{'id': 1, 'surname': 'Αλφαίος', 'first_name': 'Γεώργιος', 'email': 'a@example.com', 'mobile': '690', 'degree': 'Διδάσκαλος', 'date_ea': '2000-01-01', 'date_fc': '2000-02-01', 'date_mm': '2000-03-01',
+                'lodge': {'member_status': '1. ΤΑΚΤΙΚΟ', 'capacity': 'Τακτικό'}, 'ro': {}}]
+
+    def api(route):
+        b = _j.loads(route.request.post_data or '{}')
+        a = b.get('action')
+        if a == 'login':
+            return route.fulfill(json={'ok': True, 'tester': True, 'lodge': {'number': '118', 'name': 'ΑΤΛΑΣ'}, 'members': members, 'version': 3, 'note_types': []})
+        if a == 'save':
+            return route.fulfill(json={'ok': True, 'test': True, 'version': 3, 'version_name': 'x', 'changes': 1, 'mailed': 'tester@example.com'})
+        return route.fulfill(json={'ok': True})
+    page = browser.new_page()
+    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': [{'number': '118', 'name': 'ΑΤΛΑΣ'}]}))
+    page.route(API, api)
+    page.add_init_script("sessionStorage.setItem('nglg-lodge-session', JSON.stringify({ lodge: '118', session: 't'.repeat(40) }))")
+    page.goto(base_url + 'lodge/')
+    page.wait_for_selector('#ltitle:has-text("🧪 ΔΟΚΙΜΗ · Στοά ΑΤΛΑΣ Αρ. 118")')
+    page.click('[data-edit="0"]')
+    page.fill('#f_mobile', '6900000009')
+    page.click('#ef button[value=ok]')
+    page.click('#saveBtn')
+    page.wait_for_selector('#confirm[open]')
+    page.click('#confirm button[value=ok]')
+    page.wait_for_selector('text=ΔΟΚΙΜΗ: ελέγχθηκαν 1 μέλος')
+    assert 'ΔΕΝ καταχωρίστηκαν' in page.inner_text('#amsg') and 'tester@example.com' in page.inner_text('#amsg')
+    page.close()

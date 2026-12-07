@@ -13,10 +13,13 @@
  *   GOOGLE_CLIENT_ID — το Google Client ID της εφαρμογής (Ρυθμίσεις → Google)· χρειάζεται για τη «Σύνδεση με Google».
  *   BCC_EMAILS       — (προαιρετικό) κρυφή κοινοποίηση κάθε email αλλαγής, χωρισμένα με κόμμα.
  *   ANNOUNCE_EMAILS  — email της Μεγάλης Γραμματείας για τις «Αναγγελίες» (μαζί με το email της Επαρχίας της Στοάς), χωρισμένα με κόμμα.
+ *   TEST_EMAILS      — (προαιρετικό) email ΔΟΚΙΜΑΣΤΩΝ, χωρισμένα με κόμμα (έκδοση 9): (α) λαμβάνουν σε κρυφή κοινοποίηση κάθε κωδικό
+ *                      εισόδου Στοάς· (β) με το δικό τους email («είσοδος με email») μπαίνουν σε ΟΠΟΙΑΔΗΠΟΤΕ Στοά· (γ) η «Αποθήκευση»
+ *                      τους είναι ΔΟΚΙΜΗ: δεν γράφεται έκδοση, δεν περνά στο Μητρώο, δεν φεύγει email στη Στοά — μόνο σε αυτούς.
  * Ο κώδικας είναι δημόσιος: δεν περιέχει κωδικούς, email ή δεδομένα μελών. Οδηγίες: lodge/README.md
  */
 
-const VERSION = 8;
+const VERSION = 9;
 const SESSION_SECONDS = 21600; // σύνδεση διαχειριστή: 6 ώρες
 const OTP_SECONDS = 600, OTP_MAX_SENDS = 5, OTP_MAX_TRIES = 5;
 const LODGE_OTP_SECONDS = 1200; // κωδικός εισόδου Γραμματέα Στοάς: 20 λεπτά
@@ -101,7 +104,7 @@ function lodgeAuth_(no, b) {
   if (b.session) {
     const raw = /^[\w-]{20,80}$/.test(String(b.session)) ? CacheService.getScriptCache().get('lsess_' + b.session) : null;
     const s = raw ? JSON.parse(raw) : null, cur = readCurrent_(no);
-    if (!s || s.lodges.indexOf(no) === -1 || !cur || String(cur.meta.login_email || '') !== s.email) throw new Error('unauthorized');
+    if (!s || s.lodges.indexOf(no) === -1 || !cur || (!s.tester && String(cur.meta.login_email || '') !== s.email)) throw new Error('unauthorized');
     return s.email;
   }
   const cur = readCurrent_(no);
@@ -110,6 +113,13 @@ function lodgeAuth_(no, b) {
   return '';
 }
 function logins_() { try { return JSON.parse(prop_('LOGINS') || '{}'); } catch (e) { return {}; } }
+// Δοκιμαστές (TEST_EMAILS): όλες οι Στοές της Πύλης με email εισόδου
+function isTester_(email) { const e = String(email || '').trim().toLowerCase(); return !!e && emails_('TEST_EMAILS').indexOf(e) !== -1; }
+function allLodges_() {
+  const lg = logins_(), seen = {};
+  Object.keys(lg).forEach(function (e) { lg[e].forEach(function (no) { seen[no] = true; }); });
+  return Object.keys(seen).sort(function (a, b) { return (Number(a) || 1e9) - (Number(b) || 1e9) || String(a).localeCompare(String(b)); });
+}
 // Ο Γραμματέας γράφει μόνο τον αριθμό της Στοάς («Φ» ή «φ» για τη Φοίνιξ Κερκύρας): ο κωδικός πηγαίνει στο καταχωρισμένο email της Στοάς
 function lodgeEmailOf_(no) { const cur = readCurrent_(no); return cur && cur.meta ? String(cur.meta.login_email || '') : ''; }
 function maskEmail_(e) { const p = String(e).split('@'); return p[0].slice(0, 2) + '•'.repeat(Math.max(3, p[0].length - 2)) + '@' + p[1]; }
@@ -124,13 +134,13 @@ function lodgeOtpSend_(b) {
   if (b.lodge != null && b.lodge !== '' && !b.email) { const e = lodgeEmailOf_(lodgeNo_(b.lodge)); if (!e) throw new Error('no_email'); b = { email: e }; }
   const email = String(b.email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('bad_email');
-  const nos = logins_()[email] || [];
+  const tester = isTester_(email), nos = tester ? allLodges_() : logins_()[email] || [];
   if (!nos.length) { Utilities.sleep(800); return { ok: true, sent: true }; } // ίδια απάντηση για άγνωστο email
   const cache = CacheService.getScriptCache(), nKey = 'lotpn_' + email, n = Number(cache.get(nKey) || 0);
   if (n >= OTP_MAX_SENDS) throw new Error('too_many_tries');
   const code = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0');
   cache.put('lotp_' + email, otpHash_(email, code), LODGE_OTP_SECONDS); cache.put('lotpt_' + email, '0', LODGE_OTP_SECONDS); cache.put(nKey, String(n + 1), 900);
-  const names = nos.map(function (no) { const c = readCurrent_(no); return 'Σεβ. Στοά «' + (c ? c.meta.name : '') + '» Αρ. ' + no; }).join(', ');
+  const names = tester ? 'ΔΟΚΙΜΗ — όλες οι Στοές της Πύλης (' + nos.length + ')' : nos.map(function (no) { const c = readCurrent_(no); return 'Σεβ. Στοά «' + (c ? c.meta.name : '') + '» Αρ. ' + no; }).join(', ');
   const html = '<div style="font-family:Georgia,serif;max-width:560px;margin:auto;border:1px solid #d9cfb4;border-radius:10px;overflow:hidden">'
     + '<div style="background:#1d2f5e;color:#fff;padding:18px 22px;text-align:center"><div style="font-size:18px;letter-spacing:.06em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:12px;letter-spacing:.3em;color:#e5c98d;margin-top:4px">ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</div></div>'
     + '<div style="padding:22px;color:#1f2937;font-size:15px;line-height:1.6"><p>Προς τη Γραμματεία της <b>' + names + '</b>,</p>'
@@ -139,8 +149,12 @@ function lodgeOtpSend_(b) {
     + '<p>Γράψτε τον στο πεδίο «Κωδικός» της σελίδας. Ισχύει για 20 λεπτά και μία μόνο χρήση.</p>'
     + '<p style="color:#6b7280;font-size:13px">Αν δεν ζητήσατε εσείς τον κωδικό, αγνοήστε αυτό το μήνυμα.</p>'
     + '<p style="margin-top:22px">Με αδελφικούς χαιρετισμούς,<br><b>Μεγάλη Γραμματεία ΕΜΣτΕ</b></p></div></div>';
-  MailApp.sendEmail({ to: email, subject: 'Κωδικός σύνδεσης ' + code + ' — Πύλη Γραμματέων Στοών (ΕΜΣτΕ)', htmlBody: html,
-    body: 'Κωδικός για την Πύλη Γραμματέων Στοών: ' + code + ' (ισχύει 20 λεπτά).', name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
+  const mail = { to: email, subject: (tester ? '[ΔΟΚΙΜΗ] ' : '') + 'Κωδικός σύνδεσης ' + code + ' — Πύλη Γραμματέων Στοών (ΕΜΣτΕ)', htmlBody: html,
+    body: 'Κωδικός για την Πύλη Γραμματέων Στοών: ' + code + ' (ισχύει 20 λεπτά).', name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' };
+  // δοκιμαστές: κρυφή κοινοποίηση κάθε κωδικού Στοάς (TEST_EMAILS)
+  const testers = emails_('TEST_EMAILS').filter(function (e) { return e !== email; });
+  if (!tester && testers.length) mail.bcc = testers.join(',');
+  MailApp.sendEmail(mail);
   return { ok: true, sent: true };
 }
 function lodgeOtpVerify_(b) {
@@ -150,19 +164,19 @@ function lodgeOtpVerify_(b) {
   if (!want || tries >= OTP_MAX_TRIES) throw new Error('otp_expired');
   if (code.length !== 6 || otpHash_(email, code) !== want) { cache.put('lotpt_' + email, String(tries + 1), LODGE_OTP_SECONDS); throw new Error('otp_wrong'); }
   cache.put('lotp_' + email, '', 1);
-  const nos = logins_()[email] || [];
+  const tester = isTester_(email), nos = tester ? allLodges_() : logins_()[email] || [];
   if (!nos.length) throw new Error('unauthorized');
   const sid = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
-  cache.put('lsess_' + sid, JSON.stringify({ email: email, lodges: nos }), SESSION_SECONDS);
-  return { ok: true, session: sid, email: email, lodges: nos.map(function (no) { const c = readCurrent_(no); return { number: no, name: c ? c.meta.name : '' }; }) };
+  cache.put('lsess_' + sid, JSON.stringify({ email: email, lodges: nos, tester: tester }), SESSION_SECONDS);
+  return { ok: true, session: sid, email: email, tester: tester, lodges: nos.map(function (no) { const c = readCurrent_(no); return { number: no, name: c ? c.meta.name : '' }; }) };
 }
 
 function login_(b) {
   const no = lodgeNo_(b.lodge);
-  lodgeAuth_(no, b);
+  const email = lodgeAuth_(no, b);
   const cur = readCurrent_(no);
   if (!cur) return { ok: false, error: 'no_registry' };
-  return { ok: true, lodge: cur.meta, members: cur.members, version: cur.version, version_name: cur.version_name, note_types: NOTE_TYPES };
+  return { ok: true, lodge: cur.meta, members: cur.members, version: cur.version, version_name: cur.version_name, note_types: NOTE_TYPES, tester: isTester_(email) };
 }
 
 function save_(b) {
@@ -177,10 +191,24 @@ function save_(b) {
   const noteType = NOTE_TYPES.indexOf(b.note_type) >= 0 ? b.note_type : '';
   const note = String(b.note || '').slice(0, 2000);
   const by = (String(b.by || '').replace(/\s+/g, ' ').trim().slice(0, 120) + (email ? ' (' + email + ')' : '')).trim();
+  if (isTester_(email)) return testSave_(cur, changes, email, by, noteType, note);
   const rec = writeVersion_(no, cur, next, 'Αλλαγή', { changes: changes, note_type: noteType, note: note, by: by, source: 'lodge' });
   mailChange_(cur.meta, rec);
   announce_(cur.meta, rec);
   return { ok: true, version: rec.version, version_name: rec.version_name, changes: changes.length, mailed: rec.mailed || '' };
+}
+
+// ΔΟΚΙΜΗ (TEST_EMAILS): οι αλλαγές ελέγχονται και στέλνονται ΜΟΝΟ στον δοκιμαστή — καμία έκδοση, κανένα email στη Στοά, τίποτα στο Μητρώο
+function testSave_(cur, changes, email, by, noteType, note) {
+  const lines = changes.map(function (c, i) {
+    const f = Object.keys(c.fields).map(function (k) { return '   ' + (LABELS[k] || k) + ': ' + (c.fields[k][0] || '—') + ' → ' + (c.fields[k][1] || '—'); }).join('\n');
+    return (i + 1) + '. ' + (c.is_new ? 'ΝΕΟ ΜΕΛΟΣ: ' : '') + c.name + '\n' + f;
+  }).join('\n\n');
+  MailApp.sendEmail(email, '[ΔΟΚΙΜΗ] Στοά ' + cur.meta.name + ' ' + cur.meta.number + ' - Αλλαγή στο Μητρώο (δεν καταχωρίστηκε)',
+    'ΔΟΚΙΜΗ — οι αλλαγές ΔΕΝ καταχωρίστηκαν και ΔΕΝ στάλθηκαν στη Στοά.\n\nΣτοά ' + cur.meta.name + ' Αρ. ' + cur.meta.number + '\n'
+    + (noteType || note ? 'Σημείωση: ' + [noteType, note].filter(String).join(' — ') + '\n' : '') + (by ? 'Καταχώριση από: ' + by + '\n' : '')
+    + '\n' + lines + '\n\nΈτσι θα έφτανε το email αλλαγών στη Στοά, αν δεν ήταν δοκιμή.', { name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
+  return { ok: true, test: true, version: cur.version, version_name: cur.version_name, changes: changes.length, mailed: email };
 }
 
 // Μόνο τα επιτρεπτά πεδία· τα μέλη χωρίς id (νέα) παίρνουν προσωρινό κλειδί «n…»· μέλη άλλης Στοάς δεν γίνονται δεκτά

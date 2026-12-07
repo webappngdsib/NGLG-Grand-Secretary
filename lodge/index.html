@@ -189,7 +189,7 @@
   const str = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const fmt = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || ''); };
   const isDereg = (m) => /ΔΙΑΓΡΑΦ/i.test(String((m.lodge || {}).member_status || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase());
-  let API = '', S = null, base = [], cur = [], meta = {}, version = 0, editing = null;
+  let API = '', S = null, TEST = false, base = [], cur = [], meta = {}, version = 0, editing = null;
   // ---- Ελλείψεις: τα στοιχεία που πρέπει να έχει κάθε ενεργό μέλος
   const foldx = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').trim();
   const degLevel = (d) => { const f = foldx(d); return /διδασκαλ|γ΄|γ'/.test(f) ? 3 : /εταιρ|β΄|β'/.test(f) ? 2 : /μαθητ|α΄|α'/.test(f) ? 1 : 0; };
@@ -250,7 +250,8 @@
     $('#ntype').innerHTML = '<option value="">— Είδος —</option>' + (r.note_types || []).map((t) => `<option>${esc(t)}</option>`).join('');
     const sts = [...new Set([...STATUSES, ...base.map((m) => str((m.lodge || {}).member_status)).filter(Boolean)])];
     $('#statuses').innerHTML = sts.map((s) => `<option value="${esc(s)}">`).join('');
-    $('#ltitle').textContent = `Στοά ${meta.name} Αρ. ${meta.number}`;
+    $('#ltitle').textContent = `${r.tester ? '🧪 ΔΟΚΙΜΗ · ' : ''}Στοά ${meta.name} Αρ. ${meta.number}`;
+    TEST = !!r.tester;
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     show($('#amsg'), ''); render();
     return true;
@@ -351,6 +352,7 @@
         note_type: $('#ntype').value, note: str($('#note').value), by: str($('#nby').value) });
       if (!r.ok) { show($('#amsg'), errText(r.error)); if (r.error === 'conflict') await login(S.lodge, S.session, true); render(); return; }
       try { localStorage.setItem('nglg-lodge-by', str($('#nby').value)); } catch (e) { /* */ }
+      if (r.test) { show($('#amsg'), `🧪 ΔΟΚΙΜΗ: ελέγχθηκαν ${r.changes} ${r.changes === 1 ? 'μέλος' : 'μέλη'} — οι αλλαγές ΔΕΝ καταχωρίστηκαν και ΔΕΝ στάλθηκαν στη Στοά· το email αλλαγών στάλθηκε μόνο σε εσάς (${r.mailed}).`, 'ok'); return; }
       await login(S.lodge, S.session, true);
       $('#note').value = ''; $('#ntype').value = '';
       show($('#amsg'), `✓ Αποθηκεύτηκε ως «${r.version_name}» (${r.changes} ${r.changes === 1 ? 'μέλος' : 'μέλη'})${r.mailed ? ' · email στη Στοά: ' + r.mailed : ''}.`, 'ok');

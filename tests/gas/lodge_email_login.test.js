@@ -49,3 +49,24 @@ console.log('lodge email login: OK');
   assert.ok(x.ok && x.lodges[0].number === 'Φ' && E2.call({ action: 'login', lodge: 'Φ', session: x.session }).ok, JSON.stringify(x));
   console.log('lodge number login: OK');
 }
+
+// Δοκιμαστής (TEST_EMAILS, έκδοση 9): Bcc κάθε κωδικού Στοάς · είσοδος με το δικό του email σε όλες τις Στοές · αποθήκευση = ΔΟΚΙΜΗ
+{
+  const E3 = makeEnv(); E3.props.ADMIN_KEY = 'k'; E3.props.TEST_EMAILS = 'Tester@Example.com';
+  E3.call({ action: 'admin_push', key: 'k', lodges: [L('96', 'ΘΕΜΙΣΤΟΚΛΗΣ', 'themis96@example.com'), L('118', 'ΑΤΛΑΣ', 'atlas@example.com')] });
+  assert.ok(E3.call({ action: 'lodge_otp_send', lodge: '96' }).ok && E3.mails[0].to === 'themis96@example.com' && E3.mails[0].bcc === 'tester@example.com', JSON.stringify(E3.mails[0]).slice(0, 300));
+  E3.call({ action: 'lodge_otp_send', email: 'tester@example.com' });
+  const tm = E3.mails[1];
+  assert.ok(tm.to === 'tester@example.com' && /^\[ΔΟΚΙΜΗ\]/.test(tm.subject) && !tm.bcc, JSON.stringify(tm).slice(0, 300));
+  let t = E3.call({ action: 'lodge_otp_verify', email: 'tester@example.com', code: /(\d{6})/.exec(tm.subject)[1] });
+  assert.ok(t.ok && t.tester && t.lodges.map((l) => l.number).join() === '96,118', JSON.stringify(t));
+  const lg = E3.call({ action: 'login', lodge: '118', session: t.session });
+  assert.ok(lg.ok && lg.tester && lg.lodge.name === 'ΑΤΛΑΣ', JSON.stringify(lg));
+  const n0 = E3.mails.length;
+  const sv = E3.call({ action: 'save', lodge: '118', session: t.session, base_version: lg.version, members: lg.members.map((m) => ({ ...m, mobile: '6911111111' })), by: 'Δοκιμή' });
+  assert.ok(sv.ok && sv.test && sv.changes === 1 && sv.version === lg.version, JSON.stringify(sv));
+  assert.ok(E3.mails.length === n0 + 1 && E3.mails[n0].to === 'tester@example.com' && /\[ΔΟΚΙΜΗ\]/.test(E3.mails[n0].subject) && /6911111111/.test(E3.mails[n0].body), 'email μόνο στον δοκιμαστή');
+  assert.equal(E3.call({ action: 'login', lodge: '118', session: t.session }).members[0].mobile, '', 'τίποτα δεν καταχωρίστηκε');
+  assert.equal(E3.call({ action: 'admin_pull', key: 'k' }).changes.length, 0, 'τίποτα στο Μητρώο');
+  console.log('lodge tester mode: OK');
+}

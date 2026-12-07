@@ -6750,3 +6750,12 @@ def test_member_form_special_lodge_adopted_only(app):
     ls = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = db.all('member_registry').find((x) => x.email === 'u@example.com');
       return db.all('member_lodges').filter((l) => l.member_id === m.id).map((l) => [l.lodge_number, l.capacity, l.member_status]); }""")
     assert ls == [['916', 'Υιοθετημένο', '4. ΥΙΟΘΕΤΗΜΕΝΟ']], ls
+
+
+def test_lodge_portal_apps_script_info_links(app):
+    """Πύλη Γραμματέων: πλαίσιο «ℹ Πληροφορίες» με το Apps Script (info@) και τον κώδικα Code.gs· και στο μενού Στοές."""
+    app.connect_local().go('/lodge-portal')
+    app.page.wait_for_selector('.info-box')
+    hrefs = app.page.eval_on_selector_all('.info-box a', 'xs => xs.map((x) => x.href)')
+    assert 'https://script.google.com/home?authuser=info@nglgreece.gr' in hrefs and any(h.endswith('/lodge/apps-script/Code.gs') for h in hrefs), hrefs
+    assert app.page.locator('a[href="https://script.google.com/home?authuser=info@nglgreece.gr"]').count() >= 2

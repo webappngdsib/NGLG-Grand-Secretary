@@ -231,6 +231,10 @@ function portalPage({ query = {} }) {
     html: `<div class="hero"><h1>🔐 Πύλη Γραμματέων Στοών</h1></div>
 <p class="muted">Οι Γραμματείς βλέπουν και ενημερώνουν μόνο το Μητρώο της Στοάς τους στη σελίδα <a href="${PORTAL_PAGE}" target="_blank" rel="noopener">${PORTAL_PAGE} ↗</a>, με τον κωδικό της Στοάς.
 Κάθε αποθήκευση γίνεται έκδοση «ΑλλαγήΣτοά<αρ>έκδοση<Ν>-<ημ/νία>», στέλνεται email στη Στοά (από τον λογαριασμό του Apps Script — info@) και περνά εδώ στο Μητρώο αυτόματα με το άνοιγμα της εφαρμογής ή με «⬇ Λήψη αλλαγών».</p>
+<div class="card info-box"><b>ℹ Πληροφορίες — Apps Script της Πύλης (λογαριασμός info@nglgreece.gr)</b>
+<p style="margin:6px 0">Ο «διακομιστής» της Πύλης: στέλνει τους κωδικούς 20΄ στις Στοές, κρατά τις εκδόσεις των μητρώων και τα email αλλαγών. Εκεί μπαίνει ο <b>νέος κώδικας Code.gs</b> και ορίζονται οι <b>Script Properties</b> (ADMIN_KEY, SUPER_ADMINS, ADMIN_EMAILS).</p>
+<div class="toolbar"><a class="btn primary" href="https://script.google.com/home?authuser=info@nglgreece.gr" target="_blank" rel="noopener">⚙ Άνοιγμα Apps Script (info@) ↗</a><a class="btn" href="https://raw.githubusercontent.com/webappngdsib/NGLG-Grand-Secretary/main/lodge/apps-script/Code.gs" target="_blank" rel="noopener">📄 Νέος κώδικας Code.gs (για αντιγραφή) ↗</a></div>
+<small class="muted">Αλλαγή κώδικα: έργο «Πύλη Γραμματέων Στοών» → Code.gs → σβήσιμο όλων → επικόλληση → 💾 → <b>Deploy → Manage deployments → ✏️ → New version → Deploy</b> (το URL μένει ίδιο). Μετά: «⬆ Δημοσίευση μητρώων» εδώ.</small></div>
 <details class="card fold"${url ? '' : ' open'}><summary><b>⚙ Ρύθμιση</b> — ${url ? '<span class="vok">ρυθμισμένη</span>' : '<span class="vwarn">χρειάζεται ρύθμιση</span>'}</summary>
 <form id="pcfg" class="grid" style="margin-top:10px"><div class="full"><label>Διεύθυνση Apps Script της Πύλης (URL /exec)</label><input name="url" value="${esc(url)}" placeholder="https://script.google.com/macros/s/…/exec">
 <small class="muted">Όχι το όνομα του αποθετηρίου: script.google.com → έργο «Πύλη Γραμματέων Στοών» → <b>Deploy → Manage deployments</b> → αντιγραφή του <b>Web app URL</b> (τελειώνει σε <code>/exec</code>).</small></div>

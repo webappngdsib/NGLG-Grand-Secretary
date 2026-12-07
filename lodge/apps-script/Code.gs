@@ -1,3 +1,4 @@
+// ═══ ΠΥΛΗ ΓΡΑΜΜΑΤΕΩΝ ΣΤΟΩΝ (lodge/apps-script/Code.gs) · ΕΚΔΟΣΗ 9 · γράφτηκε 7 Δεκεμβρίου 2026 ═══
 /**
  * Πύλη Γραμματέων Στοών — server (Google Apps Script)
  *
@@ -22,6 +23,7 @@
  */
 
 const VERSION = 9;
+const VERSION_DATE = '2026-12-07'; // ενημερώνεται μαζί με την ΕΚΔΟΣΗ της πρώτης γραμμής
 const SESSION_SECONDS = 21600; // σύνδεση διαχειριστή: 6 ώρες
 const OTP_SECONDS = 600, OTP_MAX_SENDS = 5, OTP_MAX_TRIES = 5;
 const LODGE_OTP_SECONDS = 1200; // κωδικός εισόδου Γραμματέα Στοάς: 20 λεπτά
@@ -42,7 +44,7 @@ const NOTE_TYPES = ['Αναγγελία Διδασκάλου Τέκτονος', 
   'Αναγγελία Διαγραφής', 'Αναγγελία Υιοθεσίας / Επανόδου', 'Διόρθωση στοιχείων', 'Άλλο'];
 
 function doGet() {
-  return json_({ ok: true, service: 'lodge-portal', version: VERSION, adminKey: prop_('ADMIN_KEY') ? 'ρυθμίστηκε' : '—',
+  return json_({ ok: true, service: 'lodge-portal', version: VERSION, version_date: VERSION_DATE, adminKey: prop_('ADMIN_KEY') ? 'ρυθμίστηκε' : '—',
     superAdmins: emails_('SUPER_ADMINS').length, adminEmails: emails_('ADMIN_EMAILS').length, googleClientId: prop_('GOOGLE_CLIENT_ID') ? 'ρυθμίστηκε' : '—',
     lodges: Object.keys(codes_()).length });
 }

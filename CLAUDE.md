@@ -5,6 +5,8 @@
 - Το αποθετήριο είναι **δημόσιο**: ποτέ προσωπικά δεδομένα (ονόματα/email/κινητά μελών), κωδικοί ή tokens στον κώδικα.
   Δεδομένα μόνο στο ιδιωτικό `webappngdsib/nglg-grammateia-data` (μέσω migrations της εφαρμογής) ή στις Script Properties.
 - Χωρίς rebase / force-push / αλλαγή ιστορικού· merge του `main`.
+- Κάθε κώδικας Apps Script (`*.gs`) ξεκινά με γραμμή τίτλου `// ═══ <ΤΙΤΛΟΣ> (<διαδρομή>) · ΕΚΔΟΣΗ N · γράφτηκε <ημέρα μήνας έτος> ═══`·
+  σε κάθε αλλαγή του ανεβαίνει η ΕΚΔΟΣΗ και η ημερομηνία (και τα `VERSION` / `VERSION_DATE`, όπου υπάρχουν). Το ελέγχει το `test_apps_script_files_have_version_header`.
 - Μετά από κάθε αλλαγή: τεστ (`python3 -m pytest tests/test_app.py -q`), ενημέρωση README (και `declarations/README.md` όπου αφορά),
   push στο `main`, και απάντηση στα ελληνικά με τα live links (https://webappngdsib.github.io/NGLG-Grand-Secretary/…).
 - Στο τέλος κάθε απάντησης δείχνετε **πάντα** και την αρχική live σελίδα της εφαρμογής: https://webappngdsib.github.io/NGLG-Grand-Secretary/

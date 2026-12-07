@@ -1,3 +1,4 @@
+// ═══ ΔΗΛΩΣΕΙΣ ΔΙΑΘΕΣΗΣ Μ.Α. (declarations/apps-script/Code.gs) · ΕΚΔΟΣΗ 5 · γράφτηκε 2 Δεκεμβρίου 2026 ═══
 /**
  * Backend για τη Δήλωση Διάθεσης Εκπροσώπησης Μ.Δ.
  * Αποθηκεύει τις δηλώσεις σε Google Sheet και επιστρέφει την αναφορά μόνο
@@ -25,13 +26,14 @@ const MAX_RANK = 10000;
 
 // Έκδοση του κώδικα: φαίνεται ανοίγοντας το URL /exec στον browser
 const VERSION = 5;
+const VERSION_DATE = '2026-12-02'; // ενημερώνεται μαζί με την ΕΚΔΟΣΗ της πρώτης γραμμής
 
 // Έλεγχος εγκατάστασης: ανοίξτε το URL /exec στον browser.
 // Δείχνει μόνο αν υπάρχουν οι ρυθμίσεις, όχι τις τιμές τους.
 function doGet() {
   return json_({
     ok: true,
-    version: VERSION,
+    version: VERSION, version_date: VERSION_DATE,
     googleClientId: prop_('GOOGLE_CLIENT_ID') ? 'ρυθμίστηκε' : 'ΛΕΙΠΕΙ',
     adminKey: prop_('ADMIN_KEY') ? 'ρυθμίστηκε' : 'ΛΕΙΠΕΙ',
     adminEmails: adminEmails_().length,

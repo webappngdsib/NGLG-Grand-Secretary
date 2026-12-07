@@ -6841,3 +6841,23 @@ def test_lodge_info_sync_into_lodges(app):
       const P = await import('./modules/lodge-portal.js'); const n = await P.syncLodgeInfo();
       const l = db.all('lodges').find((x) => x.number === '96'); return [n, l.secretary, l.secretary_mobile, l.next_installation, l.doc_kanonismos, l.doc_charter]; }""")
     assert r[0] >= 1 and r[1:] == ['Δοκιμής Γεώργιος', '6900000111', '2027-01-20', 'https://drive.google.com/k', 'https://drive.google.com/c'], r
+
+
+def test_apps_script_files_have_version_header():
+    """Κάθε κώδικας Apps Script (.gs) έχει στην 1η γραμμή τίτλο «ΕΚΔΟΣΗ N · γράφτηκε <ημερομηνία>», ίδιο με VERSION / VERSION_DATE."""
+    import re, pathlib, datetime
+    MONTHS = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου']
+    root = pathlib.Path(__file__).resolve().parent.parent
+    files = [p for p in root.rglob('*.gs') if 'node_modules' not in p.parts]
+    assert files
+    for p in files:
+        first = p.read_text(encoding='utf-8').split('\n', 1)[0]
+        m = re.match(r'^// ═══ .+ · ΕΚΔΟΣΗ (\d+) · γράφτηκε (\d{1,2}) (\S+) (\d{4}) ═══$', first)
+        assert m, f'{p}: λείπει ο τίτλος έκδοσης στην 1η γραμμή'
+        src = p.read_text(encoding='utf-8')
+        v = re.search(r'^const VERSION = (\d+);', src, re.M)
+        if v:
+            assert v.group(1) == m.group(1), f'{p}: ΕΚΔΟΣΗ {m.group(1)} ≠ VERSION {v.group(1)}'
+            d = re.search(r"^const VERSION_DATE = '(\d{4})-(\d{2})-(\d{2})';", src, re.M)
+            assert d, f'{p}: λείπει VERSION_DATE'
+            assert (int(d.group(3)), MONTHS[int(d.group(2)) - 1], d.group(1)) == (int(m.group(2)), m.group(3), m.group(4)), f'{p}: η ημερομηνία του τίτλου ≠ VERSION_DATE'

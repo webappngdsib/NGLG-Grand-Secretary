@@ -1,3 +1,4 @@
+// ═══ ΚΕΡΚΥΡΑ 2026 — ΣΥΓΧΡΟΝΙΣΜΟΣ (corfu-2026/Code.gs) · ΕΚΔΟΣΗ 1 · γράφτηκε 2 Δεκεμβρίου 2026 ═══
 /**
  * Corfu 2026 · Google Apps Script / standalone project.
  * Run setupCorfuSync() while signed in as grand.secretary@nglgreece.gr.

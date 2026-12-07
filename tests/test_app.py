@@ -6531,6 +6531,7 @@ def test_corfu_dashboard_tiles_teletarchis_dinner_and_excel(browser, base_url, w
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route('https://nglg-gala-registrations.dskiad.workers.dev/**', lambda r: r.abort())
     page.goto(base_url + 'corfu-2026/')
     page.wait_for_selector('#mainTable td.name')
     assert page.locator('h1').count() == 1
@@ -6602,3 +6603,24 @@ def test_corfu_app_caches_active_stewards_only_on_device(app):
       return { n, list: c.list, raw: JSON.stringify(c) }; }""")
     assert r['n'] == 1 and r['list'] == [{'name': 'Δοκίμιος Επιμελητάκης', 'surname': 'Επιμελητάκης', 'lodge': 'Δοκιμή 7'}], r
     assert 'e@example.com' not in r['raw'] and '6900000009' not in r['raw'], r
+
+
+def test_corfu_dinner_total_is_automatic_from_worker_stats(browser, base_url):
+    """Κέρκυρα: το «Δείπνο 19/12 μέχρι τώρα» έρχεται αυτόματα από το /api/stats του Worker (μόνο αριθμοί),
+    υπερισχύει του Excel και μπαίνει και στη Σύνοψη του Excel· χωρίς Worker μένει «—»."""
+    page = browser.new_page()
+    calls = []
+    def stats(route):
+        calls.append(route.request.url)
+        route.fulfill(status=200, content_type='application/json',
+                      headers={'Access-Control-Allow-Origin': '*'},
+                      body='{"ok":true,"updated":"2026-12-07T12:00:00Z","dec2026":{"registrations":120,"partners":45,"total":165},"may2027":{"registrations":0,"partners":0,"total":0}}')
+    page.route('https://nglg-gala-registrations.dskiad.workers.dev/api/stats', stats)
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_function("document.getElementById('nDinner').textContent==='165'")
+    assert calls
+    src = page.locator('#dinnerSrc').inner_text()
+    assert '120 δηλώσεις' in src and '45 συνοδοί' in src and 'αυτόματα' in src, src
+    rows = page.evaluate("sheetSummary().rows")
+    assert ['Δείπνο 19/12 — δηλώσεις', 120] in rows and ['Δείπνο 19/12 — άτομα με συνοδούς', 165] in rows, rows
+    page.close()

@@ -515,6 +515,16 @@ loadLocal();
 window.addEventListener("storage",e=>{if(e.key===GALA_KEY||e.key===STEWARDS_KEY){loadLocal();render()}});
 const galaRows=()=>gala?gala.rows:[];
 const dinnerTotal=()=>galaRows().reduce((n,g)=>n+1+(Number(g.partners)||0),0);
+// Αυτόματο σύνολο δείπνου: ο Worker των εγγραφών δίνει ΜΟΝΟ αριθμούς (εγγραφές · συνοδοί · σύνολο), χωρίς ονόματα/κινητά/email.
+// Το Excel χρειάζεται μόνο για την ταύτιση ονομάτων (Μεγάλοι Επιμελητές / δηλώσαντες)· αν ο Worker δεν απαντά, μετρά το Excel.
+const GALA_STATS_URL="https://nglg-gala-registrations.dskiad.workers.dev/api/stats";
+let galaLive=null;
+async function loadGalaStats(){
+ try{const r=await fetch(GALA_STATS_URL,{cache:"no-store"});if(!r.ok)return;const j=await r.json();const d=j&&j.ok&&j.dec2026;
+  if(d&&Number.isFinite(+d.total)){galaLive={registrations:+d.registrations||0,partners:+d.partners||0,total:+d.total,ts:j.updated||new Date().toISOString()};render()}}catch(e){}
+}
+const dinnerCount=()=>galaLive?galaLive.total:gala?dinnerTotal():null;
+const dinnerRegs=()=>galaLive?galaLive.registrations:gala?galaRows().length:null;
 // Ταύτιση ονομάτων ανεξάρτητα από τη σειρά (Επώνυμο Όνομα / Όνομα Επώνυμο): ≥2 κοινά στοιχεία, με υποκοριστικά
 function sameName(a,b){
  const ta=toks(a),tb=toks(b);if(ta.length<2||tb.length<2)return false;
@@ -581,8 +591,9 @@ function renderTel(){
 }
 function renderStats(){
  if(buildRoomPlan){const t=buildRoomPlan(records).totals;el("nRooms").textContent=t.rooms;el("roomsSub").textContent=t.people+" αδελφοί · "+t.shared+" δωρεάν ΕΜΣτΕ · "+t.paid+" με 45€"+(t.special?" · "+t.special+" ειδικά":"")}
- el("nDinner").textContent=gala?dinnerTotal():"—";
- el("dinnerSrc").textContent=gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · Excel "+dateFmt(gala.ts):"Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου";
+ el("nDinner").textContent=dinnerCount()??"—";
+ el("dinnerSrc").textContent=galaLive?galaLive.registrations+" δηλώσεις + "+galaLive.partners+" συνοδοί · αυτόματα "+dateFmt(galaLive.ts)
+  :gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · Excel "+dateFmt(gala.ts):"Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου";
  el("nDinnerDecl").textContent=gala?records.filter(r=>galaFor(r.name)).length:"—";
  el("nMaxOk").textContent=officers?(()=>{const p=pinakio().rows;return p.filter(x=>x.status==="ok").length+" / "+p.length})():"—";
 }
@@ -627,7 +638,7 @@ function sheetSummary(){
  return {name:"Σύνοψη",title:"ΣΥΝΟΨΗ — ΚΕΡΚΥΡΑ 2026",headers:["Μέγεθος","Τιμή"],widths:[48,18],
   rows:[["Δωμάτια συνολικά",t.rooms],["Διαμένοντες αδελφοί",t.people],["Δωρεάν δίκλινα ΕΜΣτΕ",t.shared],["Δίκλινα 45€",t.paid],["Ειδική ρύθμιση",t.special],["Χρέωση ΕΜΣτΕ ανά βραδιά (€)",t.hosted],["Χρέωση διαμενόντων ανά βραδιά (€)",t.occupants],
    ["Επιβάτες λεωφορείου",s.bus],["Ιδιωτικά μέσα",records.filter(isPrivate).length],["Δηλώσεις μετακίνησης & διαμονής",records.length],
-   ["Δείπνο 19/12 — δηλώσεις",gala?galaRows().length:"—"],["Δείπνο 19/12 — άτομα με συνοδούς",gala?dinnerTotal():"—"],
+   ["Δείπνο 19/12 — δηλώσεις",dinnerRegs()??"—"],["Δείπνο 19/12 — άτομα με συνοδούς",dinnerCount()??"—"],
    ["Εν ενεργεία Μεγάλοι Επιμελητές",tel.length],["Μεγάλοι Επιμελητές με δήλωση ξενοδοχείου ή δείπνου",tel.filter(x=>x.any).length]]};
 }
 async function downloadXlsx(filename,sheets,btn){
@@ -709,7 +720,7 @@ el("mateBtn").addEventListener("click",toggleMateEdit);
 el("mainTable").addEventListener("change",e=>{const s=e.target.closest("select.matesel");if(s)saveMate(s.dataset.name,s.value)});
 import("../core/corfu-logistics.js").then(logistics=>{
  ({isResident,isUnknownTravel,isPrivate,roomCategory,roommateCandidate,applyLogisticsOverrides,summarizeLogistics,buildRoomPlan,ROOM_RATE,HOSTED_ROOM_RATE,NIGHTS}=logistics);
- load();loadSyncConfig();loadOfficers();setInterval(load,5*60*1000);
+ load();loadSyncConfig();loadOfficers();loadGalaStats();setInterval(load,5*60*1000);setInterval(loadGalaStats,5*60*1000);
  if(location.hash==="#max")toggleMax(true);
 }).catch(()=>{el("syncBanner").textContent="Δεν φορτώθηκαν οι υπολογισμοί μετακίνησης και διαμονής."});
 </script></body></html>

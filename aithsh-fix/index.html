@@ -108,6 +108,17 @@
   input:focus,select:focus,textarea:focus{
     outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(180,145,60,.15);
   }
+  /* Πεδίο που συμπληρώθηκε και επιβεβαιώθηκε με Enter: μπλε ρουαλ φόντο, άσπρα γράμματα (μόνο στην οθόνη) */
+  input.field-confirmed,select.field-confirmed,textarea.field-confirmed,
+  input.field-confirmed:focus,select.field-confirmed:focus,textarea.field-confirmed:focus{
+    background-color:#4169E1;color:#FFFFFF;border-color:#2A4FC4;-webkit-text-fill-color:#FFFFFF;
+  }
+  input.field-confirmed::placeholder{color:rgba(255,255,255,.75);}
+  select.field-confirmed{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.5'><path d='M6 9l6 6 6-6'/></svg>");
+  }
+  select.field-confirmed option{background:#FFFFFF;color:var(--ink);}
+  input.field-confirmed::-webkit-calendar-picker-indicator{filter:invert(1);}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .row3{display:grid;grid-template-columns:2fr 1fr;gap:10px;}
   .dob-grid{display:grid;grid-template-columns:0.8fr 1.4fr 1fr;gap:8px;}
@@ -2921,6 +2932,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       }catch(e){ /* best-effort — never interrupt the user for a failed autosave */ }
     }, 700);
   }
+
+  // Enter σε συμπληρωμένο πεδίο: γίνεται μπλε ρουαλ με άσπρα γράμματα και πάμε στο επόμενο πεδίο.
+  (function(){
+    const form = document.getElementById('petitionForm');
+    const FIELD_SEL = 'input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],select,textarea';
+    const visibleFields = ()=>Array.from(form.querySelectorAll(FIELD_SEL))
+      .filter(el=>!el.disabled && !el.readOnly && el.offsetParent !== null);
+    form.querySelectorAll('input[type=text],input[type=tel],input[type=email],input[type=number]')
+      .forEach(el=>el.setAttribute('enterkeyhint','next'));
+    form.addEventListener('keydown', (e)=>{
+      const el = e.target;
+      if(e.key !== 'Enter' || e.isComposing || !el.matches || !el.matches(FIELD_SEL)) return;
+      if(el.tagName === 'TEXTAREA' && !e.ctrlKey && !e.metaKey) return; // στο textarea το Enter αλλάζει γραμμή
+      e.preventDefault();
+      if(!String(el.value || '').trim()) return;
+      el.classList.add('field-confirmed');
+      const list = visibleFields();
+      const next = list[list.indexOf(el) + 1];
+      if(next) next.focus();
+      else el.blur();
+    });
+    const clearIfEmpty = (e)=>{
+      const el = e.target;
+      if(el.classList && el.classList.contains('field-confirmed') && !String(el.value || '').trim()){
+        el.classList.remove('field-confirmed');
+      }
+    };
+    form.addEventListener('input', clearIfEmpty);
+    form.addEventListener('change', clearIfEmpty);
+  })();
 
   document.getElementById('petitionForm').addEventListener('input', scheduleDraftSave);
   document.getElementById('petitionForm').addEventListener('change', scheduleDraftSave);

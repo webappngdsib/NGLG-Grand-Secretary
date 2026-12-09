@@ -2,9 +2,29 @@
   "event": "Τακτική Μεγάλη Συνέλευση Κέρκυρα — 19 Δεκεμβρίου 2026",
   "source_mailbox": "grand.secretary@nglgreece.gr",
   "mode": "automatic",
-  "last_sync": "2026-12-07T18:19:40.603Z",
+  "last_sync": "2026-12-09T06:19:51.494Z",
   "refresh_hours": 3,
   "attendees": [
+    {
+      "name": "ΑΛΚΗΣ ΜΩΡΑΙΤΗΣ",
+      "email": "alk.moraitis@gmail.com",
+      "title": "Μέγας Επιμελητής",
+      "officer_status": "Εν ενεργεία — Επετηρίδα 2026–2027 (Μητρώο)",
+      "travel": "Πούλμαν ΕΜΣτΕ — 18–20/12/2026",
+      "room": "Δίκλινο — μόνος (45 €/βράδυ)",
+      "hotel_status": "Εκκρεμεί",
+      "declaration_date": "2026-12-09",
+      "comments": "Δήλωση 9/12: μετακίνηση με το λεωφορείο της ΕΜΣτΕ και φιλοξενία σε δικό του δίκλινο με επιβάρυνση 45€.",
+      "lodge": "ΕΛΛΗΝΟΓΛΩΣΣΟΝ ΞΕΝΟΔΟΧΕΙΟΝ 67",
+      "locked": [
+        "comments",
+        "lodge",
+        "officer_status",
+        "room",
+        "title",
+        "travel"
+      ]
+    },
     {
       "name": "ΑΝΔΡΕΑΣ ΤΣΑΓΚΡΙΝΟΣ",
       "email": "andreas.tsagrinos@gmail.com",

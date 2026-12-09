@@ -5718,6 +5718,10 @@ def test_corfu_page_fits_comments_rows_and_pinakio(browser, base_url, width):
     lbl = page.evaluate("""() => { records = [{ name: 'ΔΟΚΙΜΑΣΤΗΣ ΤΡΙΑ', room: 'Δίκλινο', price_label: 'Ιδιοκτήτης Ξενοδοχείου' }]; render();
       return [...document.querySelectorAll('#mainTable b.price')].map(b => b.textContent) }""")
     assert lbl == ['Ιδιοκτήτης Ξενοδοχείου'], lbl
+    # Μακριά επωνυμία Στοάς δίπλα στο αξίωμα: αναδιπλώνεται, δεν ανοίγει τον πίνακα σε κύλιση
+    long_lodge = page.evaluate("""() => { records = [{ name: 'ΔΟΚΙΜΑΣΤΗΣ ΤΕΣΣΕΡΑ', title: 'Μέγας Επιμελητής', lodge: 'ΕΛΛΗΝΟΓΛΩΣΣΟΝ ΞΕΝΟΔΟΧΕΙΟΝ 67', room: 'Δίκλινο' }]; render();
+      const tb = document.querySelector('#mainTable').closest('.tablebox'); return tb.scrollWidth - tb.clientWidth }""")
+    assert long_lodge <= 1, long_lodge
     page.evaluate('load()')
     page.wait_for_function("() => document.querySelectorAll('#mainTable td.name').length > 2")
     # Πινάκιο ΜΑΞ: συνθετικές δηλώσεις → ο πρώτος εν ενεργεία πράσινος (και με υποκοριστικό), οι υπόλοιποι κόκκινοι έντονοι

@@ -26,7 +26,7 @@ import { activeOfficers } from './grand-stewards.js';
 import { lodgeOfficer, provinceOfLodge, provinceOfficer } from '../core/officers.js';
 import { person } from '../core/people.js';
 import { primaryEmailOf } from '../core/pickers.js';
-import { PLACEHOLDERS, hasPlaceholders, fillPlaceholders, fillContext, lodgeRecipients, missingPlaceholders, GM_VISIT, REP_VISIT, repRecipients, dayWithArticle, dateWords } from './letter-fill.js';
+import { PLACEHOLDERS, hasPlaceholders, fillPlaceholders, fillContext, lodgeRecipients, missingPlaceholders, GM_VISIT, REP_VISIT, visitRecipients, dayWithArticle, dateWords } from './letter-fill.js';
 
 const TEMPLATE_SEED = [['Ελεύθερη επιστολή', ''], ['Επίσκεψη ΜΔ', 'Αγαπητοί Αδελφοί,\n\n[Κορμός επιστολής επίσκεψης Μεγάλου Διδασκάλου]'], ['Επίσκεψη ΜΔ με εκπρόσωπο', 'Αγαπητοί Αδελφοί,\n\n[Κορμός επιστολής επίσκεψης με εκπρόσωπο]'],
   ['Συλλυπητήρια', 'Αγαπητοί Αδελφοί,\n\n[Εγκεκριμένο πρότυπο συλλυπητηρίων]'], ['Συγχαρητήρια', 'Αγαπητοί Αδελφοί,\n\n[Εγκεκριμένο πρότυπο συγχαρητηρίων]'], ['Ευχαριστήρια', 'Αγαπητοί Αδελφοί,\n\n[Εγκεκριμένο πρότυπο ευχαριστηρίων]'],
@@ -407,10 +407,10 @@ function mountLetterForm(el, x, isNew) {
     if (tpl.closing) f.closing.value = tpl.closing;
     if (LETTER_CATEGORIES[tpl.category]) f.category.value = tpl.category;
     if (tpl.category === 'ΣΓΥ' && !f.recipient_name.value.trim()) f.recipient_name.value = SGY_TO_NAME; // παραλήπτες: όλα τα μέλη σε Bcc
-    if (tpl.key === REP_VISIT.key && c.rep) {
-      const r = repRecipients(c);
-      f.recipient_name.value = r.toName; f.recipient_email.value = withDef([r.to, r.cc].filter(Boolean).join(', ')); f.cc_name.value = r.ccName; f.recipient_member_id.value = ''; autoRcpt = f.recipient_email.value;
-    } else if (c.lodge && (tpl.key === GM_VISIT.key || onlyDef() || f.recipient_email.value === autoRcpt)) {
+    if (c.lodge && (tpl.key === REP_VISIT.key || tpl.key === GM_VISIT.key)) { // Επίσκεψη: Προς η Στοά · Κοιν. η Επαρχιακή Μεγάλη Γραμματεία
+      const r = visitRecipients(c);
+      f.recipient_name.value = r.toName; f.recipient_email.value = r.to; f.cc_email.value = r.cc; f.cc_name.value = r.ccName; f.recipient_member_id.value = ''; autoRcpt = f.recipient_email.value;
+    } else if (c.lodge && (onlyDef() || f.recipient_email.value === autoRcpt)) {
       const r = lodgeRecipients(c);
       const repMail = c.repEmail && /\{\s*Εκπρόσωπος\s*\}/.test(tpl.body + (tpl.subject || '')) ? c.repEmail : '';
       f.recipient_name.value = r.toName; f.recipient_email.value = withDef([...new Set([r.to, r.cc, repMail].join(', ').split(/\s*,\s*/).filter(Boolean))].join(', ')); f.recipient_member_id.value = ''; autoRcpt = f.recipient_email.value;
@@ -518,9 +518,11 @@ function mountLetterForm(el, x, isNew) {
 
 // Αποστολή: λογαριασμός και Bcc — οι Επιστολές Επισκέψεων από τα γενικά εξερχόμενα (info@) με το Bcc των Επισκέψεων
 // Κείμενο του email: το κείμενο της επιστολής, ο χαιρετισμός (αποφώνηση) και η υπογραφή, όπως στο έντυπο
+// Επιστολή Επίσκεψης: στο κείμενο του email φαίνεται και η κοινοποίηση (π.χ. «Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Ιονίων Νήσων»)
+const mailCcLine = (x) => (category(x) === 'ΕΠΙΣΚΕΨΗ' && String(x.cc_name || '').trim() ? `Κοιν.: ${String(x.cc_name).trim().split(/\n+/).join(', ')}` : '');
 const mailBody = (x) => { const p = signerProfile(x.signer);
   const body = letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
-  return [m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
+  return [m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n'), mailCcLine(x)].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
 const MAIL_KINDS = { official: 1, general: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;
@@ -564,7 +566,7 @@ export async function ensureVisitLetter(v) {
   if (manual === null) throw new Error('Ακυρώθηκε.');
   const q = provinceLetter(v);
   const id = await db.save(`Νέα Επιστολή: ${q.subject}`, (tx) => {
-    const r = tx.insert('letters', { subject: q.subject, body: q.body, template_id: q.template_id ? Number(q.template_id) : null, recipient_name: q.to_name, recipient_email: q.to_email,
+    const r = tx.insert('letters', { subject: q.subject, body: q.body, template_id: q.template_id ? Number(q.template_id) : null, recipient_name: q.to_name, recipient_email: q.to_email, cc_email: q.cc_email || '',
       recipient_member_id: null, cc_name: q.cc_name || '', closing: q.closing || '', category: q.category || 'ΕΠΙΣΚΕΨΗ', status: 'ready', signer: actor(), letter_date: today(), visit_id: v.id });
     assignProtocol(tx, r.id, manual);
     return r.id;
@@ -777,9 +779,11 @@ module({
       if (query.subject || query.body) Object.assign(x, { subject: query.subject || '', body: query.body || '' });
       if (query.closing) x.closing = query.closing;
       if (query.cc_name) x.cc_name = query.cc_name;
+      if (query.cc_email) x.cc_email = query.cc_email;
       if (query.visit_id) x.visit_id = Number(query.visit_id);
       if (LETTER_CATEGORIES[query.category]) x.category = query.category;
-      if (!query.copy_from) x.recipient_email = mergeEmails(x.recipient_email, db.setting('letter_default_to') || ''); // σταθεροί παραλήπτες κάθε νέας επιστολής
+      // σταθεροί παραλήπτες κάθε νέας επιστολής — όχι στην επιστολή Επίσκεψης (Προς μόνο η Στοά · Κοιν. η Επαρχιακή Μ. Γραμματεία της)
+      if (!query.copy_from && !vis) x.recipient_email = mergeEmails(x.recipient_email, db.setting('letter_default_to') || '');
       return { title: 'Νέα Επιστολή', html: `${lodgeNosTitle('<h1>Νέα Επιστολή</h1>')}<div class="card signer-card noprint"><b>Υπογράφων:</b> ${esc(ACTORS[actor()])} <a class="btn small" href="#/identity">Αλλαγή</a></div>${outgoingBar()}${letterForm(x, query)}`,
         mount: (el) => { bindLodgeNos(el); return mountLetterForm(el, x, true); } };
     },

@@ -10,8 +10,14 @@ export const MAIL_SENDERS = {
   general: { key: 'mail_from_general', def: 'info@nglgreece.gr', label: 'Γενικά εξερχόμενα' },
 };
 // Κανόνες κοινοποίησης επιστολών: όταν ένα email είναι στους παραλήπτες (Προς/Κοιν.), μπαίνει πάντα και το άλλο στην Κοιν.
-export const LETTER_CC_RULES_DEFAULT = 'ionian.secretary@nglgreece.gr => cc: spiros@rokashotels.gr';
+// (χωρίς προεπιλεγμένο κανόνα — ορίζονται, αν χρειαστεί, στις Ρυθμίσεις)
+export const LETTER_CC_RULES_DEFAULT = '';
 db.defaultSettings({ mail_from_official: MAIL_SENDERS.official.def, mail_from_general: MAIL_SENDERS.general.def, letter_cc_rules: LETTER_CC_RULES_DEFAULT });
+// Εφάπαξ: καταργείται η μόνιμη κοινοποίηση των επιστολών της Επαρχίας Ιονίων Νήσων σε προσωπικό email (ο κανόνας του 2026)
+db.migrate('letter-cc-no-ionian-personal-2026-12', (tx) => {
+  const v = String(tx.setting('letter_cc_rules') || ''), keep = v.split(/\n/).filter((l) => !/^\s*ionian\.secretary@nglgreece\.gr\s*(=>|→|->)\s*(cc\s*:)?\s*spiros@/i.test(l)).join('\n');
+  if (keep !== v) tx.setting('letter_cc_rules', keep.trim());
+});
 // Όλα τα email από το info@nglgreece.gr (και όσα είχαν αποθηκευτεί με grand.secretary@ για τα Διατάγματα)
 db.migrate('mail-all-from-info-2026-11', (tx) => { for (const k of ['mail_from_official', 'mail_from_general']) tx.setting(k, 'info@nglgreece.gr'); });
 

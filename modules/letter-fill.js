@@ -32,7 +32,13 @@ export const hasPlaceholders = (s) => [...String(s || '').matchAll(RE)].some((m)
 // Ό,τι δεν είναι γνωστό μένει ως {πεδίο}, ώστε να φαίνεται τι λείπει
 // Το {ημέρα} φέρει ήδη άρθρο: «την {ημέρα}» / «το {ημέρα}» δεν γίνεται «την την Τρίτη»
 const DAY_ART = /(?<!\p{L})(?:[Ττ]ην|[Ττ]η|[Ττ]ο)\s+(\{\s*ημέρα\s*\})/gu;
-export const fillPlaceholders = (s, ctx = {}) => String(s || '').replace(DAY_ART, '$1').replace(RE, (all, k) => { const f = FN.get(k.trim().toLowerCase()); const v = f ? f(ctx) : ''; return v ? String(v) : all; });
+// Επίσημη επίσκεψη από τον Αναπληρωτή ή τον Βοηθό Μέγα Διδάσκαλο: το κείμενο του ΜΔ, με τον ίδιο στη θέση του ΜΔ
+// («… θα παραστεί επισήμως ο Αναπληρωτής Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Πανσεβάσμιος Αδ. …»)
+const GM_PHRASE = /ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος,\s*Σεβασμιώτατος Αδ\.\s*\{\s*Μέγας Διδάσκαλος\s*\}/g;
+const OFFICIAL_SUBJ = { 'Αναπληρωτής Μέγας Διδάσκαλος': 'Αναπληρωτή ΜΔ', 'Βοηθός Μέγας Διδάσκαλος': 'Βοηθού ΜΔ' };
+export const asOfficialVisitor = (s, ctx = {}) => (!OFFICIAL_SUBJ[ctx.official] || !ctx.officialWho ? String(s || '')
+  : String(s || '').replace(GM_PHRASE, `ο ${ctx.official} της Εθνικής Μεγάλης Στοάς της Ελλάδος, ${ctx.officialWho}`).replace(/Επίσημη Επίσκεψη ΜΔ/g, `Επίσημη Επίσκεψη ${OFFICIAL_SUBJ[ctx.official]}`));
+export const fillPlaceholders = (s, ctx = {}) => asOfficialVisitor(s, ctx).replace(DAY_ART, '$1').replace(RE, (all, k) => { const f = FN.get(k.trim().toLowerCase()); const v = f ? f(ctx) : ''; return v ? String(v) : all; });
 export const missingPlaceholders = (s) => [...new Set([...String(s || '').matchAll(RE)].map((m) => m[1].trim()).filter((k) => FN.has(k.toLowerCase())))];
 
 // Στοιχεία από Επίσκεψη ή από Στοά + ημερομηνία
@@ -41,16 +47,25 @@ export function fillContext({ visit, lodge_number, date } = {}) {
   if (!visit && lodge_number && date) visit = db.all('visits').find((v) => String(v.lodge_number) === String(lodge_number) && v.visit_date === date) || null;
   const no = visit ? visit.lodge_number : lodge_number, l = no ? lodgeByNumber(no) : null, r = visit && visit.rep_id ? repInfo(visit.rep_id) : null;
   return { lodge: (visit && visit.lodge) || (l && l.name) || '', lodge_number: no ? String(no) : '', date: (visit && visit.visit_date) || date || '',
-    province: (visit && visit.province) || (l && l.provincial) || '', lodgeRec: l, rep: r ? r.text : '', repEmail: r ? r.email : '', visit_id: visit ? visit.id : null };
+    province: (visit && visit.province) || (l && l.provincial) || '', lodgeRec: l, rep: r ? r.text : '', repEmail: r ? r.email : '', visit_id: visit ? visit.id : null,
+    official: r ? r.official || '' : '', officialWho: r ? r.who || '' : '' };
 }
 // Γραμματέας με τον τίτλο του, όταν ταυτοποιείται στο Μητρώο (π.χ. «Αδ. Νικόλαος Παπαδόπουλος»)
 const secretaryName = (s) => { if (/Αδ\./.test(s)) return s; const id = identify({ full_name: s }), m = id && db.get('member_registry', id); return m ? titledName(m) : s; };
-// Εκπροσώπηση: Προς τον ΕπΜΓρ. της Επαρχίας· Κοιν. ο Εκπρόσωπος (όνομα, αξίωμα και email του στο έντυπο)· email και στον ΜΔ
-export function repRecipients(c) {
-  const p = provinceByShort(c.province || ''), gs = p ? provinceRoles(p)[1] : null, to = gs ? gs.email : '';
-  const gm = String(db.setting('gm_email') || '').trim();
-  return { to, toName: gs ? gs.addressee : (p || {}).full_title || c.province || '', ccName: [c.rep, c.repEmail].filter(Boolean).join('\n'),
-    cc: [...new Set([c.repEmail, gm].filter((e) => e && e !== to))].join(', ') };
+// Η Επαρχιακή (ή Περιφερειακή) Μεγάλη Γραμματεία της Στοάς: όνομα για το «Κοιν.» (π.χ. «Επαρχιακή Μεγάλη Γραμματεία Ιονίων Νήσων») και email
+export function provSecretariat(c) {
+  const p = provinceByShort(c.province || ''); if (!p) return null;
+  const gs = provinceRoles(p)[1], kind = /^Περιφερειακ/.test(p.kind || p.full_title || '') ? 'Περιφερειακή' : 'Επαρχιακή';
+  const region = String(p.full_title || '').replace(/^\S+\s+Μεγάλη\s+Στοά\s*/, '').trim() || p.short;
+  return { name: `${kind} Μεγάλη Γραμματεία ${region}`, email: (gs && gs.email) || p.email || '' };
+}
+// Επιστολή Επίσκεψης (ΜΔ, ΑνΜΔ, ΒθΜΔ ή Εκπρόσωπος): Προς η Στοά (ο Γραμματέας της)· Κοιν. η Επαρχιακή Μεγάλη Γραμματεία της Στοάς·
+// στο email ενημερώνονται επίσης ο Εκπρόσωπος και ο ΜΔ. Στοά χωρίς email: Προς την Επαρχιακή Μ. Γραμματεία (να τη διαβιβάσει).
+export function visitRecipients(c) {
+  const l = lodgeRecipients(c), ps = provSecretariat(c), gm = String(db.setting('gm_email') || '').trim();
+  const cc = [...new Set([ps && ps.email, c.repEmail, gm].map((e) => String(e || '').trim()).filter((e) => e && e !== l.lodgeMail))];
+  const to = l.lodgeMail || cc.shift() || '';
+  return { lodgeMail: l.lodgeMail, to, toName: l.toName, cc: cc.filter((e) => e !== to).join(', '), ccName: ps ? ps.name : '', provMail: ps ? ps.email : '' };
 }
 // Γραμματέας της Στοάς (Προς)· Επαρχιακός Μέγας Γραμματέας και ΜΔ (Κοιν.)
 export function lodgeRecipients(c) {

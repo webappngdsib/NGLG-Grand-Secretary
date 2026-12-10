@@ -13,7 +13,7 @@ import { provincialChoices, provinceByShort, provinceRoles } from './provinces.j
 import { lodgesAll, lodgeNoKey, lodgeByNumber, cleanLodgeName } from './lodges.js';
 import { DEC_MAP, precedenceOf } from './decree-catalog.js';
 import { contactOf, person, canonicalId, identify } from '../core/people.js';
-import { fillContext, fillPlaceholders, lodgeRecipients, repRecipients, gmVisitTemplate, repVisitTemplate, gmName, GM_VISIT, REP_VISIT, setRepInfo } from './letter-fill.js';
+import { fillContext, fillPlaceholders, lodgeRecipients, visitRecipients as visitRcpt, gmVisitTemplate, repVisitTemplate, gmName, GM_VISIT, REP_VISIT, setRepInfo } from './letter-fill.js';
 import { epeteiridaOf, honorificLevel, epeteiridaAll } from './epeteirida-table.js';
 import { insertMember } from './members.js';
 import { parseRank, matchName, isCurrentRecord, hasActiveList, importEpeteiridaAny, hasEpeteirida } from './epeteirida-import.js';
@@ -206,7 +206,11 @@ const firstOffice = (r) => String((r || {}).office || '').split(' · ')[0].repla
 const isPast = (r) => String(r.office || '').startsWith('Πρώην');
 export const repLabel = (r, rm) => (r ? [repRank(r, rm), r.surname, r.name].filter(Boolean).join(' ') : '');
 const repFull = (r) => { const o = firstOffice(r); return `${repRank(r) || 'Αδ.'} ${r.name || ''} ${r.surname || ''}${o ? ', ' + o : ''}`; };
-setRepInfo((id) => { const r = db.get('reps', id); return r ? { text: repFull(r), email: repContact(r)[0] || '' } : null; });
+// Επίσημη επίσκεψη (το κείμενο του ΜΔ): ο ίδιος ο ΜΔ, ο Αναπληρωτής ή ο Βοηθός Μέγας Διδάσκαλος εν ενεργεία
+const OFFICIAL_VISITORS = ['Αναπληρωτής Μέγας Διδάσκαλος', 'Βοηθός Μέγας Διδάσκαλος'];
+const activeOffices = (r) => String((r || {}).office || '').split(' · ').map((o) => o.replace(/\s*\(\d{4}\)\s*$/, '').trim()).filter((o) => o && !o.startsWith('Πρώην'));
+export const officialOffice = (r) => (!r ? '' : isGM(r) ? 'Μέγας Διδάσκαλος' : OFFICIAL_VISITORS.find((o) => activeOffices(r).includes(o)) || '');
+setRepInfo((id) => { const r = db.get('reps', id); return r ? { text: repFull(r), email: repContact(r)[0] || '', official: officialOffice(r), who: `${repRank(r) || 'Πανσεβάσμιος Αδ.'} ${r.name || ''} ${r.surname || ''}`.replace(/\s+/g, ' ').trim() } : null; });
 const repVocative = (r) => (repRank(r) || 'Αγαπητός Αδ.').replace(/ος Αδ\.$/, 'ε Αδελφέ');
 // Επικοινωνία εκπροσώπου: ό,τι έχει δοθεί ειδικά στον εκπρόσωπο, αλλιώς από το Μητρώο Μελών (όλες οι εγγραφές του προσώπου)
 function repContact(r) {
@@ -307,7 +311,7 @@ function visitCard(v, reps, opts = '', letters) {
   const lt = visitLetter(v, letters), d = parseIso(v.visit_date), r = reps[v.rep_id], p = provinceByShort(v.province || '');
   const oks = (repNotified(v) ? `<span class="vok">✓ Εκπρόσωπος ενημερώθηκε ${esc(fmtDate(v.rep_notified_at))}</span>` : '') + (provNotified(v) ? `<span class="vok">✓ ${r && !isGM(r) ? 'ΕπΜΓρ.' : 'Στοά'} ενημερώθηκε ${esc(fmtDate(v.prov_notified_at))}</span>` : '');
   const brief = r && isGM(r) ? `<span class="pill ok">Επίσημη επίσκεψη ΜΔ</span> <a class="btn small${provNotified(v) ? '' : ' primary'}" href="#/visits/notify?ids=${v.id}&back=list">✉ Email προς Στοά (Επίσημη Επίσκεψη)</a>
-<a class="btn small" href="#/letters/new?${new URLSearchParams(provinceLetter(v))}">📄 Επιστολή</a>` : r ? `<a class="btn small${repNotified(v) && provNotified(v) ? '' : ' primary'}" href="#/visits/notify?ids=${v.id}&back=list">✉ Email προς Στοά (Εκπροσώπηση)</a>
+<a class="btn small" href="#/letters/new?${new URLSearchParams(provinceLetter(v))}">📄 Επιστολή</a>` : r ? `<a class="btn small${repNotified(v) && provNotified(v) ? '' : ' primary'}" href="#/visits/notify?ids=${v.id}&back=list">✉ Email προς Στοά (${officialOffice(r) ? 'Επίσημη Επίσκεψη' : 'Εκπροσώπηση'})</a>
 <a class="btn small" href="#/letters/new?${new URLSearchParams(provinceLetter(v))}">📄 Επιστολή</a>
 <a class="btn small" href="#/visits/brief?ids=${v.id}" title="Μόνο στον εκπρόσωπο, με πρόσκληση ημερολογίου">✉ Μόνο εκπρόσωπος</a>` : '';
   return `<div class="vcard${v.visit_date < today() ? ' past' : ''}${r || isNobody(v) ? '' : ' vopen'}"><div class="vdate"><b>${d ? d.getDate() : ''}</b><small>${d ? DAYS[d.getDay()].slice(0, 3) : ''}</small></div>
@@ -525,34 +529,32 @@ function briefPage({ query }) {
 // ο ίδιος ο ΜΔ → «Επίσημη επίσκεψη του Μεγάλου Διδασκάλου»· άλλος Εκπρόσωπος → «Εκπροσώπηση του Μεγάλου Διδασκάλου»
 const repOf = (v) => (v && v.rep_id ? db.get('reps', v.rep_id) : null);
 export const isGM = (r) => !!r && !isPast(r) && baseOffices(r).includes('Μέγας Διδάσκαλος');
-const visitTpl = (v) => (isGM(repOf(v)) ? gmVisitTemplate() : repVisitTemplate());
+const visitTpl = (v) => (officialOffice(repOf(v)) ? gmVisitTemplate() : repVisitTemplate());
 const visitCtx = (v) => fillContext({ visit: v });
-const visitSubject = (v) => fillPlaceholders(visitTpl(v).subject || (isGM(repOf(v)) ? GM_VISIT : REP_VISIT).subject, visitCtx(v));
+const visitSubject = (v) => fillPlaceholders(visitTpl(v).subject || (officialOffice(repOf(v)) ? GM_VISIT : REP_VISIT).subject, visitCtx(v));
 const visitClosing = (v) => visitTpl(v).closing || GM_VISIT.closing;
 function visitBody(v, withSignature = true) {
   let b = fillPlaceholders(visitTpl(v).body, visitCtx(v));
   if (withSignature) b += `${/,\s*$/.test(b) ? '\n' : '\n\n'}${visitClosing(v)}\n\n${db.setting('grand_secretary_name') || GS_NAME}\n${db.setting('grand_secretary_title') || GS_TITLE}`;
   return b;
 }
-// Προς: Γραμματέας της Στοάς· Κοιν.: ΕπΜΓρ., ο Εκπρόσωπος (αν δεν είναι ο ΜΔ) και ο ΜΔ
+// Προς: η Στοά (ο Γραμματέας της)· Κοιν.: η Επαρχιακή Μεγάλη Γραμματεία της Στοάς (στο email και ο Εκπρόσωπος και ο ΜΔ)
 function visitRecipients(v) {
-  const c = visitCtx(v), r = repOf(v), gm = isGM(r);
-  if (r && !gm) { const g = repRecipients(c); return { ...g, r, gm, repEmail: c.repEmail || '' }; }
-  const g = lodgeRecipients(c), repEmail = '';
-  const all = [...new Set([g.cc, repEmail].join(', ').split(/\s*,\s*/).filter(Boolean))];
-  // Στοά χωρίς email: Προς τον ΕπΜΓρ. (να τη διαβιβάσει), οι υπόλοιποι σε κοινοποίηση
-  const to = g.to || all.shift() || '';
-  return { ...g, to, cc: all.filter((e) => e !== to).join(', '), r, gm, repEmail: repEmail || '' };
+  const r = repOf(v);
+  return { ...visitRcpt(visitCtx(v)), r, gm: isGM(r), repEmail: visitCtx(v).repEmail || '' };
 }
+// Στο κείμενο του email φαίνεται και η κοινοποίηση στην Επαρχιακή Μεγάλη Γραμματεία
+export const ccLine = (name) => (String(name || '').trim() ? `\n\nΚοιν.: ${String(name).trim().split('\n').join(', ')}` : '');
 // Θέμα με τον Αρ. Πρωτ. μπροστά (π.χ. «20551 - Επίσημη Επίσκεψη ΜΔ …»), όταν η επιστολή της Επίσκεψης έχει αριθμό
 const withProt = (subject, seq) => { const t = String(subject || '').trim(); return !seq || t.startsWith(String(seq)) ? t : `${seq} - ${t}`; };
 function notifyPage({ query }) {
   const v = db.get('visits', ids(query.ids)[0]);
   if (!v) return '<h1>Δεν βρέθηκε η επίσκεψη</h1>';
   const g = visitRecipients(v), back = query.back === 'list' ? '#/visits' : `#/visits/edit/${v.id}`;
-  return composePage(g.gm ? 'Επίσημη Επίσκεψη του Μεγάλου Διδασκάλου' : 'Εκπροσώπηση του Μεγάλου Διδασκάλου', { to: g.to, cc: g.cc, bcc: bccWithout(db.setting('visit_bcc') || '', g.to, g.cc), subject: withProt(visitSubject(v), visitProtocol(v)), body: visitBody(v) }, {
+  const off = officialOffice(g.r);
+  return composePage(g.gm ? 'Επίσημη Επίσκεψη του Μεγάλου Διδασκάλου' : off ? `Επίσημη Επίσκεψη του ${off === OFFICIAL_VISITORS[0] ? 'Αναπληρωτή' : 'Βοηθού'} Μεγάλου Διδασκάλου` : 'Εκπροσώπηση του Μεγάλου Διδασκάλου', { to: g.to, cc: g.cc, bcc: bccWithout(db.setting('visit_bcc') || '', g.to, g.cc), subject: withProt(visitSubject(v), visitProtocol(v)), body: visitBody(v) + ccLine(g.ccName) }, {
     visit: v, kind: 'general',
-    hint: [!g.to && g.r && !g.gm && 'Η Επαρχία δεν έχει email ΕπΜΓρ. (Μητρώα → Επαρχιακές Μεγάλες Στοές) — συμπληρώστε το εδώ.', (!g.r || g.gm) && !g.lodgeMail && 'Η Στοά δεν έχει email (Συμβολικές Στοές → email Στοάς ή Γραμματέα): το email πηγαίνει στον ΕπΜΓρ. — ή συμπληρώστε εδώ το email της Στοάς.',
+    hint: [!g.provMail && 'Η Επαρχία δεν έχει email Επαρχιακής Μ. Γραμματείας (Μητρώα → Επαρχιακές Μεγάλες Στοές) — συμπληρώστε το εδώ.', !g.lodgeMail && 'Η Στοά δεν έχει email (Συμβολικές Στοές → email Στοάς ή Γραμματέα): το email πηγαίνει στην Επαρχιακή Μ. Γραμματεία — ή συμπληρώστε εδώ το email της Στοάς.',
       g.r && !g.gm && !g.repEmail && `Ο εκπρόσωπος ${g.r.surname} ${g.r.name} δεν έχει email — συμπληρώστε το εδώ.`, !g.r && 'Δεν έχει οριστεί εκπρόσωπος.'].filter(Boolean).join(' '),
     back, attach: { name: `episkepsi-${v.lodge_number || 'stoa'}.ics`, data: icsFor([v]) },
     onSent: async () => { await markVisits([v.id], 'prov'); if (g.r && !g.gm) await markVisits([v.id], 'rep', g.r.id); flash((g.r && !g.gm ? 'Σημειώθηκε η ενημέρωση ΕπΜΓρ. και εκπροσώπου' : 'Σημειώθηκε η ενημέρωση της Στοάς') + (g.r && !g.gm ? '.' : '.')); go(back.slice(1)); },
@@ -561,7 +563,7 @@ function notifyPage({ query }) {
 // Επιστολή (αρ. πρωτοκόλλου μόλις οριστεί «Έτοιμη») — παράμετροι για τη «Νέα Επιστολή»
 export function provinceLetter(v) {
   const g = visitRecipients(v), t = visitTpl(v);
-  return { to_name: g.toName, to_email: [g.to, g.cc].filter(Boolean).join(', '), subject: visitSubject(v), body: visitBody(v, false), closing: visitClosing(v), category: 'ΕΠΙΣΚΕΨΗ', template_id: t.id || '', visit_id: v.id, cc_name: g.ccName || '' };
+  return { to_name: g.toName, to_email: g.to, cc_email: g.cc, subject: visitSubject(v), body: visitBody(v, false), closing: visitClosing(v), category: 'ΕΠΙΣΚΕΨΗ', template_id: t.id || '', visit_id: v.id, cc_name: g.ccName || '' };
 }
 
 // ---- Αναφορά εκπροσώπησης ΜΔ: επίσημη επιστολή της Μεγάλης Γραμματείας προς τους Μεγάλους Αξιωματικούς με το πρόγραμμα

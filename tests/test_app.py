@@ -982,10 +982,10 @@ def test_visit_letter_and_email_to_province_and_grand_master(app):
     app.page.select_option('[name=rep_id]', rid)
     app.click('✉ Email προς Στοά')
     app.page.wait_for_selector('#cf')
-    # Εκπροσώπηση: προς τον Γραμματέα της Στοάς· κοιν. ΕπΜΓρ., εκπρόσωπος, ΜΔ — από το πρότυπο «Εκπροσώπηση του Μεγάλου Διδασκάλου»
-    # Εκπροσώπηση: Προς τον ΕπΜΓρ.· κοιν. Εκπρόσωπος και ΜΔ
+    # Εκπροσώπηση: Προς η Στοά (χωρίς email εδώ: η Επαρχιακή Μ. Γραμματεία να τη διαβιβάσει)· Κοιν. Εκπρόσωπος και ΜΔ
     assert app.page.input_value('[name=to]') == 'secretary.pr.pwg.nglgreece@gmail.com'
     assert app.page.input_value('[name=cc]') == 'rep@example.com, gm@example.com'
+    assert app.page.input_value('[name=body]').rstrip().endswith('Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας')
     body = app.page.input_value('[name=body]')
     assert body.startswith('Αγαπητέ Αδ. Γραμματεύ,') and 'Στοάς ΔΙΩΝΗ υπ’ αρ. 32,' in body and 'ο εκπρόσωπος του Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, Λίαν Σεβάσμιος Αδ. Ιωάννης Εκπρόσωπος, Μέγας Καγκελάριος.' in body, body
     assert 'Κανόνα 123' in body and 'Κανόνα 144' in body and '{' not in body and 'την την' not in body
@@ -996,12 +996,12 @@ def test_visit_letter_and_email_to_province_and_grand_master(app):
     app.go(f"/visits/edit/{vs[0]['id']}")
     app.click('📄 Επιστολή (αρ. πρωτοκόλλου)')
     app.page.wait_for_selector('#lf')
-    em = app.page.input_value('[name=recipient_email]')
-    assert 'gm@example.com' in em and 'rep@example.com' in em
-    assert app.page.input_value('[name=recipient_name]').startswith('ΕπΜΓρ.')
-    assert app.page.input_value('[name=cc_name]') == 'Λίαν Σεβάσμιος Αδ. Ιωάννης Εκπρόσωπος, Μέγας Καγκελάριος\nrep@example.com'
+    em = app.page.input_value('[name=recipient_email]') + ', ' + app.page.input_value('[name=cc_email]')
+    assert 'gm@example.com' in em and 'rep@example.com' in em and 'athens.secretary' not in em
+    assert app.page.input_value('[name=recipient_name]').startswith('τον Γραμματέα της Στοάς «ΔΙΩΝΗ»')
+    assert app.page.input_value('[name=cc_name]') == 'Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας'
     app.click('👁 Προεπισκόπηση')
-    assert 'Κοιν.: Λίαν Σεβάσμιος Αδ. Ιωάννης Εκπρόσωπος, Μέγας Καγκελάριος\nrep@example.com' in app.text('#pv .paper')
+    assert 'Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας' in app.text('#pv .paper')
     assert 'Εκπροσώπηση του Μεγάλου Διδασκάλου' in app.page.locator('#tplSel option:checked').inner_text()
     assert 'Λίαν Σεβάσμιος Αδ. Ιωάννης Εκπρόσωπος' in app.page.input_value('[name=body]')
     assert app.page.input_value('[name=closing]') == 'Με αφοσίωση και εκτίμηση,'
@@ -1258,7 +1258,8 @@ def test_visit_card_email_and_letter_buttons(app):
     app.go('/visits')
     app.page.locator('.vcard a:has-text("📄 Επιστολή")').first.click()
     app.page.wait_for_selector('#lf')
-    assert 'secretary.pr.pwg.nglgreece@gmail.com' in app.page.input_value('[name=recipient_email]') and 'rep2@example.com' in app.page.input_value('[name=recipient_email]')
+    em = app.page.input_value('[name=recipient_email]') + ', ' + app.page.input_value('[name=cc_email]')
+    assert 'secretary.pr.pwg.nglgreece@gmail.com' in em and 'rep2@example.com' in em and 'athens.secretary' not in em
     app.click('Αποθήκευση & απόδοση')
     app.page.wait_for_url('**/#/letters/1')
     assert 'Αντιπρόσωπος' in app.text() and '20545' in app.text()
@@ -1365,7 +1366,9 @@ def test_smart_template_gm_visit_filled_from_database(app):
     body = app.page.input_value('[name=body]')
     assert 'της Στοάς «ΔΙΩΝΗ» υπ’ αρ. 32, την Τρίτη, 17 Μαρτίου 2099, και ώρα' in body and '{' not in body, body
     assert app.page.input_value('[name=subject]') == 'Επίσημη Επίσκεψη ΜΔ εις την Στοάν «ΔΙΩΝΗ» υπ’ αριθμ. 32 την Τρίτη, 17 Μαρτίου 2099'
-    assert rcpt_main(app) == 'dioni.secretary@example.com, gm@example.com'
+    assert app.page.input_value('[name=recipient_email]') == 'dioni.secretary@example.com'
+    assert app.page.input_value('[name=cc_email]') == 'secretary.pr.pwg.nglgreece@gmail.com, gm@example.com'
+    assert app.page.input_value('[name=cc_name]') == 'Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας'
     assert app.page.input_value('[name=recipient_name]') == 'τον Γραμματέα της Στοάς «ΔΙΩΝΗ» υπ’ αριθ. 32'
     assert app.page.input_value('[name=closing]') == 'Με αφοσίωση και εκτίμηση,' and app.page.input_value('[name=category]') == 'ΕΠΙΣΚΕΨΗ'
     # από Στοά + ημερομηνία (Σάββατο → «το Σάββατο»)
@@ -1590,21 +1593,15 @@ def test_protocol_number_inside_letter_text(app):
     assert 'Πρωτοκόλλου 20545 και η ημερομηνία ' + today + ' θα' in body, body
 
 
-def test_ionian_letter_cc_rule(app):
-    """Επιστολή προς ionian.secretary@nglgreece.gr: στην κοινοποίηση (Cc) μπαίνει πάντα και το spiros@rokashotels.gr."""
+def test_ionian_letter_no_permanent_personal_cc(app):
+    """Επιστολή προς ionian.secretary@nglgreece.gr: ΧΩΡΙΣ μόνιμη κοινοποίηση σε προσωπικό email (καταργήθηκε ο κανόνας)."""
     app.connect_local()
     app.go('/letters/new').fill(recipient_name='ΕπΜΓρ. Ιονίων Νήσων', recipient_email='ionian.secretary@nglgreece.gr', subject='Ιόνια', body='Κείμενο.')
     app.click('💾 Αποθήκευση')
     app.page.wait_for_url('**/#/letters/1')
     href = app.page.get_attribute('a.btn[href*="mail.google.com"]', 'href')
-    assert 'cc=spiros%40rokashotels.gr' in href and 'to=ionian.secretary%40nglgreece.gr' in href, href
-    # άλλη Επαρχία: χωρίς την κοινοποίηση
-    app.go('/letters/new').fill(recipient_name='Αθηνών', recipient_email='athens.secretary@nglgreece.gr', subject='Αθήνα', body='Κείμενο.')
-    app.click('💾 Αποθήκευση')
-    app.page.wait_for_url('**/#/letters/2')
-    assert 'rokashotels' not in app.page.get_attribute('a.btn[href*="mail.google.com"]', 'href')
-    # ο κανόνας αλλάζει από τις Ρυθμίσεις
-    assert 'ionian.secretary@nglgreece.gr => cc: spiros@rokashotels.gr' in app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.setting('letter_cc_rules'); }")
+    assert 'rokashotels' not in href and 'to=ionian.secretary%40nglgreece.gr' in href, href
+    assert 'rokashotels' not in app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return String(db.setting('letter_cc_rules') || ''); }")
 
 
 def test_letter_sender_choice_and_preview_before_send(app):
@@ -1937,8 +1934,15 @@ def test_old_visit_letter_link_uses_representation_template(app):
                    'body': 'Αγαπητέ Αδελφέ ΕπΜΓρ.,\n\nΣας γνωρίζουμε ότι … θα εκπροσωπήσουν οι κάτωθι Αδελφοί:\n\nΚοινοποιείται στον …', 'category': 'ΕΠΙΣΚΕΨΗ'})
     app.go('/letters/new?' + q)
     body = app.page.input_value('[name=body]')
-    assert body.startswith('Αγαπητέ Αδ. Γραμματεύ,') and 'ΕπΜΓρ' not in body and 'Πανσεβάσμιος Αδ. Αθανάσιος Νικολαΐδης, Βοηθός Μέγας Διδάσκαλος.' in body, body
-    assert 'Εκπροσώπηση του Μεγάλου Διδασκάλου' in app.page.locator('#tplSel option:checked').inner_text()
+    # ο Βοηθός ΜΔ: το κείμενο της Επίσημης Επίσκεψης του ΜΔ, με τον ίδιο στη θέση του ΜΔ
+    assert body.startswith('Αγαπητέ Αδ. Γραμματεύ,') and 'ΕπΜΓρ' not in body and 'συμφώνως με την πρόσκλησή σας, θα παραστεί επισήμως ο Βοηθός Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Πανσεβάσμιος Αδ. Αθανάσιος Νικολαΐδης.' in body, body
+    assert 'Κανόνα 122' in body and 'εκπρόσωπος' not in body and 'Μπενετάτος' not in body
+    assert app.page.input_value('[name=subject]').startswith('Επίσημη Επίσκεψη Βοηθού ΜΔ εις την Στοάν «ΔΙΩΝΗ»')
+    assert 'Επίσημη επίσκεψη του Μεγάλου Διδασκάλου' in app.page.locator('#tplSel option:checked').inner_text()
+    # Προς: η Στοά · Κοιν.: η Επαρχιακή Μεγάλη Γραμματεία της (χωρίς τους σταθερούς παραλήπτες όλων των Επαρχιών)
+    assert app.page.input_value('[name=cc_name]') == 'Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας'
+    assert app.page.input_value('[name=recipient_name]').startswith('τον Γραμματέα της Στοάς «ΔΙΩΝΗ»')
+    assert 'athens.secretary@nglgreece.gr' not in app.page.input_value('[name=recipient_email]') + app.page.input_value('[name=cc_email]')
 
 
 def test_visit_email_gmail_draft_with_pdf_and_bcc(app):
@@ -1955,7 +1959,7 @@ def test_visit_email_gmail_draft_with_pdf_and_bcc(app):
     app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
       await db.save('x', (tx) => { tx.replace('visits', []); tx.setting('gm_email', 'gm@example.com'); tx.setting('google_client_id', 'test.apps.googleusercontent.com');
         tx.setting('visit_bcc', 'Α Β <b1@example.com>, rep@example.com, b2@example.com');
-        const r = tx.insert('reps', { surname: 'Νικολαΐδης', name: 'Αθανάσιος', office: 'Βοηθός Μέγας Διδάσκαλος', rep_rank: 'Πανσεβάσμιος Αδ.', email: 'rep@example.com' });
+        const r = tx.insert('reps', { surname: 'Νικολαΐδης', name: 'Αθανάσιος', office: 'Μέγας Καγκελάριος', rep_rank: 'Πανσεβάσμιος Αδ.', email: 'rep@example.com' });
         tx.insert('visits', { visit_date: '2099-10-09', lodge: 'ΔΙΩΝΗ', lodge_number: '32', location: '', province: 'ΕπΜΣτ. Πελοποννήσου & Δυτικής Ελλάδας', rep_id: r.id, notes: '' }); }); }""")
     app.go('/visits')
     app.page.locator('.vcard a:has-text("✉ Email προς Στοά (Εκπροσώπηση)")').first.click()
@@ -1973,6 +1977,7 @@ def test_visit_email_gmail_draft_with_pdf_and_bcc(app):
     assert subj.startswith('=?UTF-8?B?') and base64.b64decode(subj[10:-2]).decode().startswith('20545 - Εκπροσώπηση'), subj  # Αρ. Πρωτ. μπροστά στο θέμα
     assert 'Cc: rep@example.com, gm@example.com' in mime and 'Bcc: b1@example.com, b2@example.com' in mime
     txt = base64.b64decode(mime.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
+    assert 'Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας' in txt, txt[-300:]  # η κοινοποίηση φαίνεται στο κείμενο
     assert txt.startswith('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ\nΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ\n\n') and txt.count('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ') == 1, txt[:80]
     html = base64.b64decode(mime.split('Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
     assert 'src="cid:nglg-emblem"' in html and 'height:96px' in html and 'font-weight:bold;font-size:16px' in html and '>ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ<' in html and '>Μεγάλη Γραμματεία<' in html
@@ -2090,7 +2095,7 @@ def test_rep_title_from_epeteirida_and_rep_label(app):
     app.page.locator('.vcard a:has-text("📄 Επιστολή")').first.click()
     app.page.wait_for_selector('#lf')
     assert 'Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδοκιμίου, Αναπληρωτής Μέγας Γραμματεύς' in app.page.input_value('[name=body]')
-    assert app.page.input_value('[name=cc_name]').startswith('Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδοκιμίου')
+    assert app.page.input_value('[name=cc_name]') == 'Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας'  # Κοιν.: η Επαρχιακή Μ. Γραμματεία
     assert 'Σεβάσμιος Αδ. Νικόλαος' not in app.page.input_value('[name=body]').replace('Λίαν Σεβάσμιος Αδ. Νικόλαος', '')
 
 

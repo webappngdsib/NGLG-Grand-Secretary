@@ -6899,3 +6899,18 @@ def test_visit_letter_20618_migrated_to_new_recipients(app):
       return db.all('letters').find((l) => l.protocol_seq === 20618); }""")
     assert r['recipient_email'] == 'dioni.secretary@example.com' and r['cc_email'] == 'secretary.pr.pwg.nglgreece@gmail.com, gm@example.com', r
     assert r['cc_name'] == 'Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας' and r['body'] == 'Διορθωμένο κείμενο.'
+
+
+def test_visit_templates_bullet_period_and_deputy_with_written_gm_name(app):
+    """Πρότυπα Επίσκεψης: τελεία στο τέλος των γραμμών με παύλα· ο ΑνΜΔ/ΒθΜΔ αντικαθιστά και όνομα ΜΔ γραμμένο στο πρότυπο."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'), F = await import('./modules/letter-fill.js');
+      await db.save('x', (tx) => { const t = tx.find('letter_templates', (x) => x.key === 'gm-visit');
+        tx.update('letter_templates', t.id, { body: 'Α\\n\\nθα παραστεί επισήμως ο Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Σεβασμιώτατος Αδ. Ιωάννης Μπενετάτος.\\n\\nΠαρακαλείσθε \\n-όπως ενημερώσετε της Στοάς \\n-όπως καταχωρισθεί.' });
+        tx.setting('_migrations', String(tx.setting('_migrations') || '').split(',').filter((m) => m !== 'visit-templates-bullet-period-2026-12').join(','));
+      });
+      await db.runSeeds();
+      const body = db.all('letter_templates').find((x) => x.key === 'gm-visit').body;
+      return { body, dep: F.fillPlaceholders(body, { official: 'Αναπληρωτής Μέγας Διδάσκαλος', officialWho: 'Πανσεβάσμιος Αδ. Τ Ε' }) }; }""")
+    assert '-όπως ενημερώσετε της Στοάς.\n-όπως καταχωρισθεί.' in r['body'], r['body']
+    assert 'θα παραστεί επισήμως ο Αναπληρωτής Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Πανσεβάσμιος Αδ. Τ Ε.' in r['dep'] and 'Μπενετάτος' not in r['dep'], r['dep']

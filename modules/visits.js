@@ -13,7 +13,7 @@ import { provincialChoices, provinceByShort, provinceRoles } from './provinces.j
 import { lodgesAll, lodgeNoKey, lodgeByNumber, cleanLodgeName } from './lodges.js';
 import { DEC_MAP, precedenceOf } from './decree-catalog.js';
 import { contactOf, person, canonicalId, identify } from '../core/people.js';
-import { fillContext, fillPlaceholders, lodgeRecipients, visitRecipients as visitRcpt, gmVisitTemplate, repVisitTemplate, gmName, GM_VISIT, REP_VISIT, setRepInfo } from './letter-fill.js';
+import { fillContext, fillPlaceholders, lodgeRecipients, visitRecipients as visitRcpt, gmVisitTemplate, repVisitTemplate, gmName, GM_VISIT, REP_VISIT, setRepInfo, withCcUnderGreeting } from './letter-fill.js';
 import { epeteiridaOf, honorificLevel, epeteiridaAll } from './epeteirida-table.js';
 import { insertMember } from './members.js';
 import { parseRank, matchName, isCurrentRecord, hasActiveList, importEpeteiridaAny, hasEpeteirida } from './epeteirida-import.js';
@@ -543,8 +543,6 @@ function visitRecipients(v) {
   const r = repOf(v);
   return { ...visitRcpt(visitCtx(v)), r, gm: isGM(r), repEmail: visitCtx(v).repEmail || '' };
 }
-// Στο κείμενο του email φαίνεται και η κοινοποίηση στην Επαρχιακή Μεγάλη Γραμματεία
-export const ccLine = (name) => (String(name || '').trim() ? `\n\nΚοιν.: ${String(name).trim().split('\n').join(', ')}` : '');
 // Θέμα με τον Αρ. Πρωτ. μπροστά (π.χ. «20551 - Επίσημη Επίσκεψη ΜΔ …»), όταν η επιστολή της Επίσκεψης έχει αριθμό
 const withProt = (subject, seq) => { const t = String(subject || '').trim(); return !seq || t.startsWith(String(seq)) ? t : `${seq} - ${t}`; };
 function notifyPage({ query }) {
@@ -552,7 +550,7 @@ function notifyPage({ query }) {
   if (!v) return '<h1>Δεν βρέθηκε η επίσκεψη</h1>';
   const g = visitRecipients(v), back = query.back === 'list' ? '#/visits' : `#/visits/edit/${v.id}`;
   const off = officialOffice(g.r);
-  return composePage(g.gm ? 'Επίσημη Επίσκεψη του Μεγάλου Διδασκάλου' : off ? `Επίσημη Επίσκεψη του ${off === OFFICIAL_VISITORS[0] ? 'Αναπληρωτή' : 'Βοηθού'} Μεγάλου Διδασκάλου` : 'Εκπροσώπηση του Μεγάλου Διδασκάλου', { to: g.to, cc: g.cc, bcc: bccWithout(db.setting('visit_bcc') || '', g.to, g.cc), subject: withProt(visitSubject(v), visitProtocol(v)), body: visitBody(v) + ccLine(g.ccName) }, {
+  return composePage(g.gm ? 'Επίσημη Επίσκεψη του Μεγάλου Διδασκάλου' : off ? `Επίσημη Επίσκεψη του ${off === OFFICIAL_VISITORS[0] ? 'Αναπληρωτή' : 'Βοηθού'} Μεγάλου Διδασκάλου` : 'Εκπροσώπηση του Μεγάλου Διδασκάλου', { to: g.to, cc: g.cc, bcc: bccWithout(db.setting('visit_bcc') || '', g.to, g.cc), subject: withProt(visitSubject(v), visitProtocol(v)), body: withCcUnderGreeting(visitBody(v), g.ccName) }, {
     visit: v, kind: 'general',
     hint: [!g.provMail && 'Η Επαρχία δεν έχει email Επαρχιακής Μ. Γραμματείας (Μητρώα → Επαρχιακές Μεγάλες Στοές) — συμπληρώστε το εδώ.', !g.lodgeMail && 'Η Στοά δεν έχει email (Συμβολικές Στοές → email Στοάς ή Γραμματέα): το email πηγαίνει στην Επαρχιακή Μ. Γραμματεία — ή συμπληρώστε εδώ το email της Στοάς.',
       g.r && !g.gm && !g.repEmail && `Ο εκπρόσωπος ${g.r.surname} ${g.r.name} δεν έχει email — συμπληρώστε το εδώ.`, !g.r && 'Δεν έχει οριστεί εκπρόσωπος.'].filter(Boolean).join(' '),

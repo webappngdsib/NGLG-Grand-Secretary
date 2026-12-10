@@ -985,7 +985,7 @@ def test_visit_letter_and_email_to_province_and_grand_master(app):
     # Εκπροσώπηση: Προς η Στοά (χωρίς email εδώ: η Επαρχιακή Μ. Γραμματεία να τη διαβιβάσει)· Κοιν. Εκπρόσωπος και ΜΔ
     assert app.page.input_value('[name=to]') == 'secretary.pr.pwg.nglgreece@gmail.com'
     assert app.page.input_value('[name=cc]') == 'rep@example.com, gm@example.com'
-    assert app.page.input_value('[name=body]').rstrip().endswith('Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας')
+    assert app.page.input_value('[name=body]').startswith('Αγαπητέ Αδ. Γραμματεύ,\nΚοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας\n\nΚατ’ εντολήν')  # Κοιν. κάτω από την προσφώνηση
     body = app.page.input_value('[name=body]')
     assert body.startswith('Αγαπητέ Αδ. Γραμματεύ,') and 'Στοάς ΔΙΩΝΗ υπ’ αρ. 32,' in body and 'ο εκπρόσωπος του Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, Λίαν Σεβάσμιος Αδ. Ιωάννης Εκπρόσωπος, Μέγας Καγκελάριος.' in body, body
     assert 'Κανόνα 123' in body and 'Κανόνα 144' in body and '{' not in body and 'την την' not in body
@@ -1977,7 +1977,7 @@ def test_visit_email_gmail_draft_with_pdf_and_bcc(app):
     assert subj.startswith('=?UTF-8?B?') and base64.b64decode(subj[10:-2]).decode().startswith('20545 - Εκπροσώπηση'), subj  # Αρ. Πρωτ. μπροστά στο θέμα
     assert 'Cc: rep@example.com, gm@example.com' in mime and 'Bcc: b1@example.com, b2@example.com' in mime
     txt = base64.b64decode(mime.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
-    assert 'Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας' in txt, txt[-300:]  # η κοινοποίηση φαίνεται στο κείμενο
+    assert 'Αγαπητέ Αδ. Γραμματεύ,\nΚοιν.: Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας\n' in txt, txt[:300]  # η κοινοποίηση φαίνεται στο κείμενο
     assert txt.startswith('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ\nΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ\n\n') and txt.count('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ') == 1, txt[:80]
     html = base64.b64decode(mime.split('Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
     assert 'src="cid:nglg-emblem"' in html and 'height:96px' in html and 'font-weight:bold;font-size:16px' in html and '>ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ<' in html and '>Μεγάλη Γραμματεία<' in html

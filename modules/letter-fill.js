@@ -53,6 +53,13 @@ export function fillContext({ visit, lodge_number, date } = {}) {
 }
 // Γραμματέας με τον τίτλο του, όταν ταυτοποιείται στο Μητρώο (π.χ. «Αδ. Νικόλαος Παπαδόπουλος»)
 const secretaryName = (s) => { if (/Αδ\./.test(s)) return s; const id = identify({ full_name: s }), m = id && db.get('member_registry', id); return m ? titledName(m) : s; };
+// Κείμενο email Επίσκεψης: «Κοιν.: …» ακριβώς κάτω από την προσφώνηση («Αγαπητέ Αδ. Γραμματεύ,»)· χωρίς προσφώνηση, στην αρχή
+export function withCcUnderGreeting(body, ccName) {
+  const cc = String(ccName || '').trim().split(/\n+/).filter(Boolean).join(', '), b = String(body || '');
+  if (!cc || b.includes(`Κοιν.: ${cc}`)) return b;
+  const m = /^([ \t]*[^\n]{1,80},)[ \t]*\n/.exec(b);
+  return m ? `${m[1]}\nΚοιν.: ${cc}\n${b.slice(m[0].length)}` : `Κοιν.: ${cc}\n\n${b}`;
+}
 // Η Επαρχιακή (ή Περιφερειακή) Μεγάλη Γραμματεία της Στοάς: όνομα για το «Κοιν.» (π.χ. «Επαρχιακή Μεγάλη Γραμματεία Ιονίων Νήσων») και email
 export function provSecretariat(c) {
   const p = provinceByShort(c.province || ''); if (!p) return null;

@@ -26,7 +26,7 @@ import { activeOfficers } from './grand-stewards.js';
 import { lodgeOfficer, provinceOfLodge, provinceOfficer } from '../core/officers.js';
 import { person } from '../core/people.js';
 import { primaryEmailOf } from '../core/pickers.js';
-import { PLACEHOLDERS, hasPlaceholders, fillPlaceholders, fillContext, lodgeRecipients, missingPlaceholders, GM_VISIT, REP_VISIT, visitRecipients, dayWithArticle, dateWords } from './letter-fill.js';
+import { PLACEHOLDERS, hasPlaceholders, fillPlaceholders, fillContext, lodgeRecipients, missingPlaceholders, GM_VISIT, REP_VISIT, visitRecipients, withCcUnderGreeting, dayWithArticle, dateWords } from './letter-fill.js';
 
 const TEMPLATE_SEED = [['Ελεύθερη επιστολή', ''], ['Επίσκεψη ΜΔ', 'Αγαπητοί Αδελφοί,\n\n[Κορμός επιστολής επίσκεψης Μεγάλου Διδασκάλου]'], ['Επίσκεψη ΜΔ με εκπρόσωπο', 'Αγαπητοί Αδελφοί,\n\n[Κορμός επιστολής επίσκεψης με εκπρόσωπο]'],
   ['Συλλυπητήρια', 'Αγαπητοί Αδελφοί,\n\n[Εγκεκριμένο πρότυπο συλλυπητηρίων]'], ['Συγχαρητήρια', 'Αγαπητοί Αδελφοί,\n\n[Εγκεκριμένο πρότυπο συγχαρητηρίων]'], ['Ευχαριστήρια', 'Αγαπητοί Αδελφοί,\n\n[Εγκεκριμένο πρότυπο ευχαριστηρίων]'],
@@ -526,11 +526,10 @@ function mountLetterForm(el, x, isNew) {
 
 // Αποστολή: λογαριασμός και Bcc — οι Επιστολές Επισκέψεων από τα γενικά εξερχόμενα (info@) με το Bcc των Επισκέψεων
 // Κείμενο του email: το κείμενο της επιστολής, ο χαιρετισμός (αποφώνηση) και η υπογραφή, όπως στο έντυπο
-// Επιστολή Επίσκεψης: στο κείμενο του email φαίνεται και η κοινοποίηση (π.χ. «Κοιν.: Επαρχιακή Μεγάλη Γραμματεία Ιονίων Νήσων»)
-const mailCcLine = (x) => (category(x) === 'ΕΠΙΣΚΕΨΗ' && String(x.cc_name || '').trim() ? `Κοιν.: ${String(x.cc_name).trim().split(/\n+/).join(', ')}` : '');
 const mailBody = (x) => { const p = signerProfile(x.signer);
-  const body = letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
-  return [m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n'), mailCcLine(x)].filter((t) => String(t || '').trim()).join('\n\n'); };
+  // Επιστολή Επίσκεψης: «Κοιν.: Επαρχιακή Μεγάλη Γραμματεία …» κάτω από την προσφώνηση
+  const body = category(x) === 'ΕΠΙΣΚΕΨΗ' ? withCcUnderGreeting(letterFields(x.body, x), x.cc_name) : letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
+  return [m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
 const MAIL_KINDS = { official: 1, general: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;

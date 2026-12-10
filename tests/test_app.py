@@ -6881,3 +6881,21 @@ def test_lodge_portal_shows_google_client_id_copy(app):
     app.page.wait_for_selector('#gcidv')
     assert app.page.inner_text('#gcidv') == '123-abc.apps.googleusercontent.com'
     assert app.page.locator('[data-act=copyGcid]').count() == 1
+
+
+def test_visit_letter_20618_migrated_to_new_recipients(app):
+    """Εφάπαξ: η ήδη σταλμένη επιστολή Επίσκεψης 20618 παίρνει Προς τη Στοά και Κοιν. την Επαρχιακή Μ. Γραμματεία· το κείμενο μένει."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.setting('gm_email', 'gm@example.com');
+        const l = tx.find('lodges', (x) => x.number === '32'); tx.update('lodges', l.id, { secretary_email: 'dioni.secretary@example.com' });
+        const gm = tx.find('reps', (r) => r.office === 'Μέγας Διδάσκαλος');
+        const v = tx.insert('visits', { visit_date: '2099-12-17', lodge: 'ΔΙΩΝΗ', lodge_number: '32', location: '', province: 'ΕπΜΣτ. Πελοποννήσου & Δυτικής Ελλάδας', rep_id: gm.id, notes: '' });
+        tx.insert('letters', { protocol_seq: 20618, protocol_no: '20618', status: 'ready', category: 'ΕΠΙΣΚΕΨΗ', visit_id: v.id, subject: 'Θ', body: 'Διορθωμένο κείμενο.',
+          recipient_name: 'τον Γραμματέα', recipient_email: 'dioni.secretary@example.com, athens.secretary@nglgreece.gr', cc_name: 'Επαρχιακή Μεγάλη Γραμματεία Δικαιοδοσίας', cc_email: '' });
+        tx.setting('_migrations', String(tx.setting('_migrations') || '').split(',').filter((m) => m !== 'visit-letter-20618-recipients-2026-12').join(','));
+      });
+      await db.runSeeds();
+      return db.all('letters').find((l) => l.protocol_seq === 20618); }""")
+    assert r['recipient_email'] == 'dioni.secretary@example.com' and r['cc_email'] == 'secretary.pr.pwg.nglgreece@gmail.com, gm@example.com', r
+    assert r['cc_name'] == 'Επαρχιακή Μεγάλη Γραμματεία Πελοποννήσου και Δυτικής Ελλάδας' and r['body'] == 'Διορθωμένο κείμενο.'

@@ -283,6 +283,14 @@ export async function finalizeKanonismos(id, { lodgeNo = '', onStep = null } = {
   }
 }
 // Οι επιστολές έγκρισης που έχουν ήδη PDF Κανονισμού: η Στοά του σήματος από το όνομα του αρχείου («… αρ. 107.pdf»)
+// Εφάπαξ: η επιστολή Επίσκεψης με Αρ. Πρωτ. 20618 στη νέα μορφή παραληπτών (Προς η Στοά · Κοιν. η Επαρχιακή Μεγάλη Γραμματεία της)·
+// το κείμενό της μένει όπως διορθώθηκε
+db.migrate('visit-letter-20618-recipients-2026-12', (tx) => {
+  const x = tx.all('letters').find((l) => Number(l.protocol_seq) === 20618 && l.category === 'ΕΠΙΣΚΕΨΗ' && l.visit_id);
+  const v = x && tx.get('visits', x.visit_id); if (!v) return;
+  const r = visitRecipients(fillContext({ visit: v }));
+  tx.update('letters', x.id, { recipient_name: r.toName, recipient_email: r.to, cc_email: r.cc, cc_name: r.ccName });
+});
 db.migrate('kanonismos-approval-lodge-2026-12', (tx) => {
   for (const l of tx.all('letters')) {
     if (!l.reg_file || l.approval_lodge) continue;

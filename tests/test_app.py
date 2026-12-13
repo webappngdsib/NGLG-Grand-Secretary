@@ -6954,3 +6954,16 @@ def test_claude_check_settings_page_saves_and_tool_reads(app, tmp_path):
                                     capture_output=True, text=True, check=True).stdout)
     assert out['enabled'] is False and out['source'] == 'settings.json', out
     assert out['query'].startswith('after:2026/12/01 subject:(') and 'Μετακίνηση' in out['query'] and 'ΚΕΡΚΥΡΑ' not in out['query'], out['query']
+
+
+def test_corfu_rokas_not_in_hotel_room_plan():
+    """Σπ. Ρόκας: αφαιρέθηκε από τη λίστα διαμονής (overrides) — δεν μπαίνει στο πλάνο δωματίων ξενοδοχείου."""
+    r = subprocess.run(['node', '-e', """
+import(process.argv[1]).then(L => { const fs = require('fs');
+  const a = JSON.parse(fs.readFileSync(process.argv[2])).attendees, o = JSON.parse(fs.readFileSync(process.argv[3])).overrides;
+  const rows = L.applyLogisticsOverrides(a, o), plan = L.buildRoomPlan(rows), x = rows.find(r => r.name === 'ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ');
+  console.log(JSON.stringify({ inPlan: plan.rooms.some(room => room.names.includes('ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ')), cat: L.roomCategory(x), room: x.room })); })""",
+        (ROOT / 'core/corfu-logistics.js').as_uri(), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')],
+        capture_output=True, text=True, check=True)
+    v = json.loads(r.stdout)
+    assert v['inPlan'] is False and v['cat'] == '' and v['room'].startswith('Χωρίς ξενοδοχείο'), v

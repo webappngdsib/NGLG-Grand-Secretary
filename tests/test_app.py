@@ -5,6 +5,7 @@ import gzip
 import io
 import json
 import re
+import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -6914,3 +6915,26 @@ def test_visit_templates_bullet_period_and_deputy_with_written_gm_name(app):
       return { body, dep: F.fillPlaceholders(body, { official: 'Αναπληρωτής Μέγας Διδάσκαλος', officialWho: 'Πανσεβάσμιος Αδ. Τ Ε' }) }; }""")
     assert '-όπως ενημερώσετε της Στοάς.\n-όπως καταχωρισθεί.' in r['body'], r['body']
     assert 'θα παραστεί επισήμως ο Αναπληρωτής Μέγας Διδάσκαλος της Εθνικής Μεγάλης Στοάς της Ελλάδος, Πανσεβάσμιος Αδ. Τ Ε.' in r['dep'] and 'Μπενετάτος' not in r['dep'], r['dep']
+
+
+def test_claude_check_settings_page_saves_and_tool_reads(app, tmp_path):
+    """🤖 #/claude-check: οι ρυθμίσεις του ελέγχου email αποθηκεύονται στο settings (κλειδί claude_mail_check)
+    και το corfu-2026/tools/check-settings.mjs τις διαβάζει και φτιάχνει το Gmail query."""
+    app.connect_local().go('/claude-check')
+    app.page.wait_for_selector('#ccSubj')
+    assert app.page.input_value('#ccAcc') == 'grand.secretary@nglgreece.gr'
+    app.page.uncheck('#ccOn')
+    app.page.fill('#ccAfter', '2026-12-01')
+    app.page.fill('#ccSubj', 'ΜΕΤΑΚΙΝΗΣΗ\nΔΙΑΜΟΝΗ')
+    app.page.fill('#ccNotes', 'δοκιμή')
+    app.page.click('[data-act="save"]')
+    raw = app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      for (let i = 0; i < 100 && !db.setting('claude_mail_check'); i++) await new Promise((r) => setTimeout(r, 100));
+      await db.idle(); return db.setting('claude_mail_check'); }""")
+    v = json.loads(raw)
+    assert v['enabled'] is False and v['after'] == '2026-12-01' and v['subjects'] == ['ΜΕΤΑΚΙΝΗΣΗ', 'ΔΙΑΜΟΝΗ'] and v['notes'] == 'δοκιμή', v
+    (tmp_path / 'settings.json').write_text(json.dumps({'claude_mail_check': raw}), encoding='utf-8')
+    out = json.loads(subprocess.run(['node', str(ROOT / 'corfu-2026/tools/check-settings.mjs'), '--data', str(tmp_path)],
+                                    capture_output=True, text=True, check=True).stdout)
+    assert out['enabled'] is False and out['source'] == 'settings.json', out
+    assert out['query'].startswith('after:2026/12/01 subject:(') and 'Μετακίνηση' in out['query'] and 'ΚΕΡΚΥΡΑ' not in out['query'], out['query']

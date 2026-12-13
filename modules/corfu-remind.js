@@ -215,7 +215,7 @@ ${relatedLetters()}
 <b>Ξενοδοχείο και λεωφορείο</b>
 <div class="gl-live"><div class="big">…</div><small class="muted">Κέρκυρα · Μετακίνηση & Διαμονή ΜΑΞ</small></div>
 <details class="gl-quick"><summary class="btn">Γρήγορη σύνοψη</summary><div role="status"></div></details>
-<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="#/corfu-hosted">🏨 Φιλοξενία ΕΜΣτΕ — email</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a></div></section>
+<div class="acts"><a class="btn primary" href="corfu-2026/#synopsi" target="_blank" rel="noopener">Σύνοψη μετακίνησης και διαμονής</a><a class="btn" href="corfu-2026/" target="_blank" rel="noopener">📋 Πινάκιο δηλωσάντων</a><a class="btn" href="#/corfu-hosted">🏨 Φιλοξενία ΕΜΣτΕ — email</a><a class="btn" href="corfu-2026/#max" target="_blank" rel="noopener">🏛 Πινάκιο ΜΑΞ</a><a class="btn" href="#/corfu">📧 Υπενθύμιση σε όσους δεν δήλωσαν</a><a class="btn" href="#/claude-check">🤖 Έλεγχος email (Claude)</a></div></section>
 ${galaCategoryHtml()}</div>`; };
 
 // ── Φιλοξενία ΕΜΣτΕ: email σε κάθε αδελφό με δωρεάν δίκλινο — Παρασκευή & Σάββατο, με τον συγκάτοικό του ──

@@ -12,7 +12,7 @@ import { attachPicker, contactItems, memberItems, noContact, memberTitle } from 
 import { provincialChoices, provinceByShort, provinceRoles } from './provinces.js';
 import { lodgesAll, lodgeNoKey, lodgeByNumber, cleanLodgeName } from './lodges.js';
 import { DEC_MAP, precedenceOf } from './decree-catalog.js';
-import { contactOf, person, canonicalId, identify } from '../core/people.js';
+import { contactOf, person, canonicalId, identify, isDeceased } from '../core/people.js';
 import { fillContext, fillPlaceholders, lodgeRecipients, visitRecipients as visitRcpt, gmVisitTemplate, repVisitTemplate, gmName, GM_VISIT, REP_VISIT, setRepInfo, withCcUnderGreeting } from './letter-fill.js';
 import { epeteiridaOf, honorificLevel, epeteiridaAll } from './epeteirida-table.js';
 import { insertMember } from './members.js';
@@ -686,7 +686,7 @@ function highestOf(x, titlePrec) {
 }
 export function publicOfficers() {
   const fix = (t) => String(t || '').replace(/Αντικαταστάτης Μέγας Διδάσκαλος/g, 'Αναπληρωτής Μέγας Διδάσκαλος').replace(/\s+/g, ' ').trim();
-  const rows = epeteiridaAll().filter((r) => String(r.full_name || '').trim() && String(r.title || '').trim() && !/Μετέστη/i.test(r.current || '')).map((r) => {
+  const rows = epeteiridaAll().filter((r) => String(r.full_name || '').trim() && String(r.title || '').trim() && !/Μετέστη/i.test(r.current || '') && !isDeceased(r.member_id ? db.get('member_registry', r.member_id) : null)).map((r) => {
     const title = fix(r.title), y = (String(r.current || '').match(/\/\s*((?:19|20)\d{2})/) || [])[1];
     return { r, aa: Number(r.aa) || 0, title, name: String(r.full_name).replace(/\s+/g, ' ').trim(), year: (Number(r.active) && fix(r.rank) !== title && y ? Number(y) : Number(r.decree_year)) || null, province: r.province || '' };
   });

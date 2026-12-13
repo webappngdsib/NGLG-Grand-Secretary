@@ -78,7 +78,7 @@ def main():
     for n in names:
         print(f'\n━━ {n}')
         off = [o for o in officers if any(match(n, *split_full(x)) == 'full' for x in [o['name'], *o.get('aliases', [])])]
-        print('  Κατάλογος 31 ΜΑΞ :', '; '.join(f"{o['title']} (Δ. {o['decree']})" for o in off) or '—')
+        print('  Κατάλογος ΜΑΞ    :', '; '.join(f"{o['title']} (Δ. {o['decree']})" for o in off) or '—')
         alt = [n] + [x for o in off for x in [o['name'], *o.get('aliases', [])]]  # και με το επίσημο όνομα/παραλλαγές
         regs = []
         for m in reg:

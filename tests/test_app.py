@@ -4417,6 +4417,20 @@ def test_precedence_by_highest_office(app):
     assert r['a']['title'] == 'Μέγας Γραμματεύς'
 
 
+def test_public_officers_skip_deceased_members(app):
+    # Αδελφός που απεβίωσε (Μητρώο: death_date) δεν εμφανίζεται στον δημόσιο κατάλογο αξιωματικών (officers.json / Πινάκιο Κέρκυρας)
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const {publicOfficers} = await import('./modules/visits.js');
+      await db.save('x', (tx) => {
+        const a = tx.insert('member_registry', { surname: 'Ζωντανός', first_name: 'Πέτρος', active: 1 }).id;
+        const b = tx.insert('member_registry', { surname: 'Μεταστάς', first_name: 'Παύλος', active: 0, death_date: '2026-12-05' }).id;
+        tx.insert('epeteirida', { aa: 1, active: 1, title: 'Μέγας Οργανιστής', full_name: 'Μεταστάς Παύλος', member_id: b, decree_year: 2026, current: '' });
+        tx.insert('epeteirida', { aa: 2, active: 1, title: 'Μέγας Σημαιοφόρος', full_name: 'Ζωντανός Πέτρος', member_id: a, decree_year: 2026, current: '' });
+      });
+      return publicOfficers().map((o) => o.name); }""")
+    assert 'Ζωντανός Πέτρος' in r and 'Μεταστάς Παύλος' not in r, r
+
+
 def test_approval_stamp_lodges_from_unified_catalog(app):
     # Ειδικό Σήμα Έγκρισης: οι Στοές από τον ενιαίο κατάλογο (και η νέα 118 ΑΤΛΑΣ)· οι 52, 62, 88, 109 εξαιρούνται
     app.connect_local()
@@ -5814,11 +5828,11 @@ def test_corfu_reminder_page_lists_undeclared_officers(app):
       offs.push({ name: 'Απών Τέταρτος', title: 'Μέγας Δ', group: 'Μέγας Δ' });
       return m.remindRows([{ name: 'ΠΡΩΤΟΣ ΔΟΚΙΜΑΣΤΗΣ' }], offs, [{ name: 'Απών Τέταρτος', reason: 'Εξωτερικό' }]).map(x => [x.name, x.status]) }""")
     assert rows == [['Δοκιμαστής Πρώτος', 'ok'], ['Δοκιμαστής Δεύτερος', 'pending'], ['Απών Τέταρτος', 'exc']], rows
-    # ο επίσημος κατάλογος (31 εν ενεργεία) φορτώνεται· ο Νικολαΐδης (δικαιολογημένα απών) δεν είναι προεπιλεγμένος παραλήπτης
+    # ο επίσημος κατάλογος (30 εν ενεργεία — ο Ασπιώτης απεβίωσε) φορτώνεται· ο Νικολαΐδης (δικαιολογημένα απών) δεν είναι προεπιλεγμένος παραλήπτης
     app.page.wait_for_selector('#cfRows tr')
     info = app.page.evaluate("""() => ({ n: document.querySelectorAll('#cfRows tr').length,
       nik: [...document.querySelectorAll('#cfRows tr')].filter(t => t.textContent.includes('Νικολαΐδης')).map(t => [t.textContent.includes('Δικαιολογημένη'), t.querySelector('input').checked]) })""")
-    assert info['n'] == 31 and info['nik'] == [[True, False]], info
+    assert info['n'] == 30 and info['nik'] == [[True, False]], info
 
 
 def test_grand_lodge_tile_related_letters(app):

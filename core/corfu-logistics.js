@@ -69,6 +69,21 @@ export function summarizeLogistics(records) {
 // paid    = 1 αδελφός (ή με σύζυγο) → 45 € ο διαμένων + 45 € η ΕΜΣτΕ ανά βράδυ
 // special = ειδική ρύθμιση (π.χ. «Ιδιοκτήτης Ξενοδοχείου») → χωρίς χρέωση
 export const ROOM_RATE = 45, HOSTED_ROOM_RATE = 90, NIGHTS = 2;
+// Check-in / check-out ανά αδελφό (Δεκέμβριος 2026): πεδία check_in / check_out (π.χ. «19» ή «2026-12-19») από το overrides.json,
+// αλλιώς το πρώτο διάστημα «Η1–Η2/12» της μετακίνησης ή του δωματίου, αλλιώς 18/12 (in) – 20/12 (out).
+export const CHECK_IN = 18, CHECK_OUT = 20;
+const dayOf = value => { const m = /(?:\d{4}-12-)?(\d{1,2})(?:\/12)?\s*$/.exec(String(value ?? '').trim()); return m ? Number(m[1]) : null; };
+export function stayOf(row) {
+  let checkIn = dayOf(row.check_in), checkOut = dayOf(row.check_out);
+  if (checkIn == null || checkOut == null) {
+    const m = /(\d{1,2})\s*[–-]\s*(\d{1,2})\s*\/\s*12/.exec(row.travel || '') || /(\d{1,2})\s*[–-]\s*(\d{1,2})\s*\/\s*12/.exec(row.room || '');
+    if (checkIn == null) checkIn = m ? Number(m[1]) : CHECK_IN;
+    if (checkOut == null) checkOut = m ? Number(m[2]) : CHECK_OUT;
+  }
+  if (!(checkOut > checkIn)) { checkIn = CHECK_IN; checkOut = CHECK_OUT; }
+  return { checkIn, checkOut, nights: checkOut - checkIn };
+}
+export const stayDate = day => String(day).padStart(2, '0') + '/12/2026';
 export function buildRoomPlan(records) {
   const byKey = new Map(records.map(row => [nameKey(row.name), row]));
   const used = new Set(), rooms = [];
@@ -90,6 +105,12 @@ export function buildRoomPlan(records) {
       rooms.push({ kind: 'paid', names: [row.name], occupant: ROOM_RATE, hosted: ROOM_RATE, note: spouse ? 'με τη σύζυγο' : '' });
     }
   }
+  for (const room of rooms) {
+    const stays = room.names.map(name => stayOf(byKey.get(nameKey(name)) || {}));
+    room.checkIn = Math.min(...stays.map(x => x.checkIn));
+    room.checkOut = Math.max(...stays.map(x => x.checkOut));
+    room.nights = room.checkOut - room.checkIn;
+  }
   const order = { shared: 0, paid: 1, special: 2 };
   rooms.sort((a, b) => order[a.kind] - order[b.kind] || a.names[0].localeCompare(b.names[0], 'el'));
   const sum = key => rooms.reduce((total, room) => total + room[key], 0);
@@ -101,7 +122,11 @@ export function buildRoomPlan(records) {
     special: rooms.filter(room => room.kind === 'special').length,
     hosted: sum('hosted'),
     occupants: sum('occupant'),
+    nights: rooms.reduce((n, room) => n + room.nights, 0),
+    hostedStay: rooms.reduce((n, room) => n + room.hosted * room.nights, 0),
+    occupantsStay: rooms.reduce((n, room) => n + room.occupant * room.nights, 0),
   };
   totals.total = totals.hosted + totals.occupants;
+  totals.totalStay = totals.hostedStay + totals.occupantsStay;
   return { rooms, totals };
 }

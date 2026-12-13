@@ -6054,7 +6054,7 @@ def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
         { name: 'Δ Δ', travel: 'Κάτοικος Κέρκυρας', room: 'Δεν χρειάζεται' }]; render();
       return { rows: [...document.querySelectorAll('#roomTable tbody tr')].map(tr => tr.textContent),
                totals: document.querySelector('#roomTotals').textContent } }""")
-    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β ΒΕΜΣτΕ', 'Δωμάτιο 2Γ Γ45€'], r
+    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ', 'Δωμάτιο 2Γ Γ18/1220/12245€'], r
     assert 'Χρέωση ΕΜΣτΕ135 €270 €' in r['totals'] and 'Σύνολο ξενοδοχείου180 €360 €' in r['totals'], r
     bus = page.evaluate("() => [...document.querySelectorAll('#busTable td.name')].map(td => td.textContent)")
     assert bus == ['Α Α', 'Β Β'], bus
@@ -6967,3 +6967,25 @@ import(process.argv[1]).then(L => { const fs = require('fs');
         capture_output=True, text=True, check=True)
     v = json.loads(r.stdout)
     assert v['inPlan'] is False and v['cat'] == '' and v['room'].startswith('Χωρίς ξενοδοχείο'), v
+
+
+def test_corfu_room_plan_has_check_in_out_and_nights():
+    """Πίνακας Διαμονής: check-in / check-out / νύχτες ανά δωμάτιο (από τη δήλωση, το override ή 18→20/12)."""
+    r = subprocess.run(['node', '-e', """
+import(process.argv[1]).then(L => {
+  const rows = [
+    { name: 'Α ΑΛΦΑ', room: 'Δίκλινο (45€)', travel: 'Πούλμαν 18–20/12' },
+    { name: 'Β ΒΗΤΑ', room: 'Δίκλινο (45€) 19–20/12', travel: '' },
+    { name: 'Γ ΓΑΜΜΑ', room: 'Δίκλινο (45€)', check_in: '2026-12-19', check_out: '21' },
+  ];
+  const plan = L.buildRoomPlan(rows), by = n => plan.rooms.find(x => x.names.includes(n));
+  console.log(JSON.stringify({ a: [by('Α ΑΛΦΑ').checkIn, by('Α ΑΛΦΑ').checkOut, by('Α ΑΛΦΑ').nights],
+    b: [by('Β ΒΗΤΑ').checkIn, by('Β ΒΗΤΑ').checkOut, by('Β ΒΗΤΑ').nights],
+    c: [by('Γ ΓΑΜΜΑ').checkIn, by('Γ ΓΑΜΜΑ').checkOut, by('Γ ΓΑΜΜΑ').nights],
+    nights: plan.totals.nights, totalStay: plan.totals.totalStay, date: L.stayDate(9) })); })""",
+        (ROOT / 'core/corfu-logistics.js').as_uri()], capture_output=True, text=True, check=True)
+    v = json.loads(r.stdout)
+    assert v['a'] == [18, 20, 2] and v['b'] == [19, 20, 1] and v['c'] == [19, 21, 2], v
+    assert v['nights'] == 5 and v['totalStay'] == 5 * 90 and v['date'] == '09/12/2026', v
+    html = (ROOT / 'corfu-2026/index.html').read_text(encoding='utf-8')
+    assert '<th style="text-align:center">Check-in</th><th style="text-align:center">Check-out</th><th style="text-align:center">Νύχτες</th>' in html

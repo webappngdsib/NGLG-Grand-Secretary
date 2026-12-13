@@ -6923,6 +6923,8 @@ def test_claude_check_settings_page_saves_and_tool_reads(app, tmp_path):
     app.connect_local().go('/claude-check')
     app.page.wait_for_selector('#ccSubj')
     assert app.page.input_value('#ccAcc') == 'grand.secretary@nglgreece.gr'
+    acc = app.page.inner_text('#ccAccounts')
+    assert 'info@nglgreece.gr' in acc and 'grand.secretary@nglgreece.gr' in acc and '@gmail.com' not in acc.replace('ποτέ @gmail.com', ''), acc
     app.page.uncheck('#ccOn')
     app.page.fill('#ccAfter', '2026-12-01')
     app.page.fill('#ccSubj', 'ΜΕΤΑΚΙΝΗΣΗ\nΔΙΑΜΟΝΗ')

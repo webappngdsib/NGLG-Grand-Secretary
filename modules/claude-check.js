@@ -26,6 +26,18 @@ export const CHECK_DEFAULT = {
   notes: '',
 };
 
+// Ποιο email για ποιο πρόγραμμα (ίδιο με το docs/ΥΠΟΔΟΜΗ_ΚΑΙ_ΚΩΔΙΚΟΙ.md §0 — μόνο λογαριασμοί ρόλων, όχι προσωπικά email).
+export const ACCOUNTS = [
+  ['Claude — Gmail connector', 'Τρίωρος έλεγχος δηλώσεων Κέρκυρας, ανάγνωση email, προσχέδια', 'grand.secretary@nglgreece.gr', 'Μία φορά (claude.ai → Settings → Connectors → Gmail)· ξανά αν το Claude δείξει άλλον λογαριασμό'],
+  ['Εφαρμογή Μεγάλης Γραμματείας', 'Μητρώο, Επετηρίδα, επιστολές, διατάγματα, Κέρκυρα 2026', 'Email + κωδικός από «Πρόσκληση χρήστη»', 'Μία φορά ανά συσκευή'],
+  ['Εφαρμογή → Drive / Gmail', 'PDF στο «Εξερχόμενα 2026», «📤 Αποστολή τώρα», πρόχειρα', 'info@nglgreece.gr (ποτέ @gmail.com)', 'Όποτε το ζητήσει το αναδυόμενο Google (~κάθε ώρα χρήσης)'],
+  ['Δείπνο Μεγάλης Συνέλευσης (/admin, /export)', 'Δηλώσεις δείπνου, διορθώσεις, Excel, email επιβεβαίωσης (από info@)', 'Κλειδί Εξαγωγής (όχι email)', 'Όταν διορθώνετε δηλώσεις· «🔑 Σύνδεση δείπνου» ανά 30 ημέρες'],
+  ['Δηλώσεις Εκπροσώπησης Μ.Δ.', 'Δηλώσεις Διάθεσης ΜΑΞ, Αποφάσεις Μ.Δ. (Sheet + Apps Script)', 'Προσωπικός λογαριασμός Google του Μεγάλου Γραμματέως', 'Μόνο για αλλαγή κωδικών ή κώδικα'],
+  ['Πύλη Γραμματέων Στοών', 'Μητρώα ανά Στοά, αλλαγές Γραμματέων (Apps Script)', 'info@nglgreece.gr', 'Μόνο για συντήρηση'],
+  ['Google Cloud Console', 'Client ID για Drive/Gmail, Test users', 'info@nglgreece.gr', 'Μόνο για νέο χρήστη Google'],
+  ['GitHub (webappngdsib)', 'Κώδικας (δημόσιο) και δεδομένα (ιδιωτικό)', 'Λογαριασμός webappngdsib', 'Μόνο για κλειδιά / πρόσβαση'],
+];
+
 const lines = (v) => String(v || '').split(/\n|,/).map((s) => s.trim()).filter(Boolean);
 
 export function readCheckSettings(raw) {
@@ -61,7 +73,13 @@ function page() {
 <label>Πρόσθετες οδηγίες προς το Claude (ελεύθερο κείμενο, π.χ. «αγνόησε τα email του Χ»)<textarea id="ccNotes" rows="4">${esc(s.notes)}</textarea></label>
 <div class="toolbar" style="margin-top:10px"><button class="btn primary big" data-act="save">💾 Αποθήκευση</button><button class="btn" data-act="reset">↺ Προεπιλογές</button></div>
 <p class="muted">${updated ? `Τελευταία αλλαγή: ${esc(new Date(updated).toLocaleString('el-GR'))}. ` : ''}Η <b>συχνότητα</b> (κάθε πόσες ώρες) αλλάζει στο <a href="https://claude.ai/code" target="_blank" rel="noopener">claude.ai/code</a> → Routines, ή γράφοντας στη συνομιλία με το Claude.</p>
-</div>`,
+</div>
+<div class="card" id="ccAccounts"><h2>📋 Με ποιο email συνδέομαι σε κάθε πρόγραμμα</h2>
+<table class="table"><thead><tr><th>Πρόγραμμα</th><th>Τι κάνει</th><th>Συνδέεστε με</th><th>Πότε</th></tr></thead><tbody>
+${ACCOUNTS.map((a) => `<tr><td><b>${esc(a[0])}</b></td><td>${esc(a[1])}</td><td>${esc(a[2])}</td><td>${esc(a[3])}</td></tr>`).join('')}
+</tbody></table>
+<p class="muted">Συχνή σύνδεση χρειάζονται μόνο: <b>info@nglgreece.gr</b> στο αναδυόμενο Google της εφαρμογής και, αν αλλάξει, <b>grand.secretary@nglgreece.gr</b> στον Gmail connector του Claude.
+Το Claude γράφει στην αρχή κάθε απάντησης «📧 Gmail του Claude: …». Λεπτομέρειες: docs/ΥΠΟΔΟΜΗ_ΚΑΙ_ΚΩΔΙΚΟΙ.md.</p></div>`,
     mount(el) {
       const $ = (id) => el.querySelector('#' + id);
       const collect = () => readCheckSettings({

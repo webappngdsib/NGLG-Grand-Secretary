@@ -6989,3 +6989,14 @@ import(process.argv[1]).then(L => {
     assert v['nights'] == 5 and v['totalStay'] == 5 * 90 and v['date'] == '09/12/2026', v
     html = (ROOT / 'corfu-2026/index.html').read_text(encoding='utf-8')
     assert '<th style="text-align:center">Check-in</th><th style="text-align:center">Check-out</th><th style="text-align:center">Νύχτες</th>' in html
+
+
+def test_corfu_early_arrivals_check_in_17():
+    """Μεγάλη Γραμματεία 13/12: τέσσερα δωμάτια με διαμονή 17/12 → 20/12 (3 νύχτες) μέσω check_in/check_out στο overrides.json."""
+    r = subprocess.run(['node', '-e', """
+import(process.argv[1]).then(L => { const fs = require('fs');
+  const a = JSON.parse(fs.readFileSync(process.argv[2])).attendees, o = JSON.parse(fs.readFileSync(process.argv[3])).overrides;
+  console.log(JSON.stringify(L.buildRoomPlan(L.applyLogisticsOverrides(a, o)).rooms.filter(x => x.checkIn === 17).map(x => [x.checkOut, x.nights]))); })""",
+        (ROOT / 'core/corfu-logistics.js').as_uri(), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')],
+        capture_output=True, text=True, check=True)
+    assert json.loads(r.stdout) == [[20, 3]] * 4, r.stdout

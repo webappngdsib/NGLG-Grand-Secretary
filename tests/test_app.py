@@ -7183,3 +7183,21 @@ def test_corfu_dinner_tables_names_same_style(browser, base_url):
         { name: 'ΑΓΓΕΛΟΣ', surname: 'ΚΑΡΑ-ΜΗΤΣΟΣ' }, { name: 'παύλος', surname: 'σαρωφ' }]).map(g => g.name + ' ' + g.surname)""")
     assert out == ['Γεώργιος Παπαδόπουλος', 'Νίκος Παπαδόπουλος', 'Άγγελος Καρα-Μήτσος', 'Παύλος Σαρωφ'], out
     page.close()
+
+
+def test_corfu_room_table_ems_only_rows_green_bold(browser, base_url):
+    """🛏 Πίνακας Διαμονής (#diamoni): όπου πληρώνει μόνο η ΕΜΣτΕ (χωρίς χρέωση διαμένοντα) η γραμμή είναι πράσινη, έντονη."""
+    page = browser.new_page()
+    page.goto(base_url + 'corfu-2026/#diamoni')
+    page.wait_for_selector('#roomTable tbody tr')
+    r = page.evaluate("""() => { rawAttendees = [{ name: 'Α ΑΛΦΑ', room: 'Δίκλινο', travel: '17–20/12/2026' },
+        { name: 'Β ΒΗΤΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', roommate: 'Γ ΓΑΜΜΑ', travel: '18–20/12/2026' },
+        { name: 'Γ ΓΑΜΜΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', travel: '18–20/12/2026' }];
+      overrideRows = []; applyRecords(); render();
+      return [...document.querySelectorAll('#roomTable tbody tr')].map(tr => [tr.querySelector('td.who').textContent, tr.classList.contains('ems'),
+        getComputedStyle(tr.querySelector('td.fee')).color, getComputedStyle(tr.querySelector('td.who')).fontWeight]) }""")
+    d = {x[0]: x[1:] for x in r}
+    assert d['Β ΒΗΤΑ κ. Γ ΓΑΜΜΑ'] == [True, 'rgb(13, 122, 62)', '800'], r
+    assert d['Α ΑΛΦΑ'][0] is False and d['Α ΑΛΦΑ'][2] != '800', r
+    assert 'πληρώνει μόνο η ΕΜΣτΕ' in page.inner_text('#diamoni .sub')
+    page.close()

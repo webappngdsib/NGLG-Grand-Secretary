@@ -74,7 +74,7 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 #telTable td{border-bottom:1px solid #fff}#telTable tr.ok td{background:var(--okbg);color:#14532d}#telTable tr.bad td{background:var(--badbg);color:var(--bad);font-weight:700}#telTable td.who{font-weight:700}
 .panel{scroll-margin-top:8px}
 /* Πίνακας Διαμονής */
-#busTable td{border-bottom:1px solid #eef1f5}#roomTable td{border-bottom:1px solid #eef1f5}#roomTable td.rn{white-space:nowrap;font-weight:700;color:#8a6a2c;width:110px}#roomTable td.who{font-weight:650;color:#142c48}#roomTable td.who small{font-weight:400;color:#64748b;margin-left:6px}#roomTable td.fee{white-space:nowrap;text-align:right;width:90px}#roomTable td.dt{white-space:nowrap;text-align:center;width:64px;color:#334155}#roomTable td.nn{white-space:nowrap;text-align:center;width:44px;font-weight:700;color:#142c48}#roomTable tr.free td.fee{color:#0d7a3e;font-size:12px}#roomTable td.fee small.per{display:block;font-size:10.5px;font-weight:400;color:#64748b}
+#busTable td{border-bottom:1px solid #eef1f5}#roomTable td{border-bottom:1px solid #eef1f5}#roomTable td.rn{white-space:nowrap;font-weight:700;color:#8a6a2c;width:110px}#roomTable td.who{font-weight:650;color:#142c48}#roomTable td.who small{font-weight:400;color:#64748b;margin-left:6px}#roomTable td.fee{white-space:nowrap;text-align:right;width:90px}#roomTable td.dt{white-space:nowrap;text-align:center;width:64px;color:#334155}#roomTable td.nn{white-space:nowrap;text-align:center;width:44px;font-weight:700;color:#142c48}#roomTable tr.free td.fee{color:#0d7a3e;font-size:12px}#roomTable tr.ems td.who,#roomTable tr.ems td.fee,#roomTable tr.ems td.rn{color:#0d7a3e;font-weight:800}#roomTable tr.ems td.fee{font-size:13px}#roomTable tr.ems td.who small,#roomTable tr.ems td.fee small.per{color:#0d7a3e;font-weight:700}.emsnote{color:#0d7a3e;font-weight:800}#roomTable td.fee small.per{display:block;font-size:10.5px;font-weight:400;color:#64748b}
 .roomtot{padding:10px 14px;border-top:2px solid var(--navy);font-size:13.5px}.roomtot table{width:auto;min-width:min(520px,100%)}.roomtot td{padding:3px 10px 3px 0}.roomtot td.v{text-align:right;font-weight:700;white-space:nowrap}.roomtot tr.emste td{font-size:18px;font-weight:800;color:var(--navy);padding:6px 10px 8px 0;border-bottom:2px solid var(--navy)}.roomtot tr.emste+tr td{padding-top:8px}.roomtot tr.grand td{border-top:1px solid var(--line);font-size:15px;color:var(--navy);font-weight:800}.roomtot tr.sec td{padding-top:12px;font-weight:800;color:#8a6a2c;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;border-bottom:1px solid #e3d6b8}.roomtot td.q{color:#64748b;white-space:nowrap;text-align:right;font-size:12.5px}.roomtot tr.subt td{font-weight:800;color:var(--navy);border-top:1px solid var(--line)}.roomtot p.tnote{margin:0 0 4px;color:#475569;font-size:12.5px}
 /* Κινητό/tablet: συμπαγής κάρτα — όνομα & 45€, μετά αξίωμα · μετακίνηση · δωμάτιο · κατάσταση, email, σχόλια */
 @media(max-width:1000px){#mainTable thead{display:none}#mainTable,#mainTable tbody{display:block;width:100%}
@@ -127,7 +127,7 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 </nav>
 
 <section class="panel" id="diamoni" aria-labelledby="roomHeading">
-<div class="top"><div><h2 id="roomHeading">🛏 Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · 45€ όπου διαμένει ένας αδελφός (ανά βραδιά)</p></div><div class="tools"><button type="button" class="xls" data-xls="room">⬇ Excel</button></div></div>
+<div class="top"><div><h2 id="roomHeading">🛏 Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · 45€ όπου διαμένει ένας αδελφός (ανά βραδιά) · <span class="emsnote">πράσινα έντονα: πληρώνει μόνο η ΕΜΣτΕ</span></p></div><div class="tools"><button type="button" class="xls" data-xls="room">⬇ Excel</button></div></div>
 <div class="tablebox"><table id="roomTable"><thead><tr><th>Δωμάτιο</th><th>Διαμένοντες</th><th style="text-align:center">Check-in</th><th style="text-align:center">Check-out</th><th style="text-align:center">Νύχτες</th><th style="text-align:right">Χρέωση (σύνολο)</th></tr></thead><tbody id="roomRows"><tr><td colspan="6" class="empty">Φόρτωση…</td></tr></tbody></table></div>
 <div class="roomtot" id="roomTotals"></div>
 </section>
@@ -349,7 +349,9 @@ function renderRooms(){
   const who=x.names.map(esc).join(" κ. ")+(x.note?`<small>(${esc(x.note)})</small>`:"");
   // Χρέωση = σύνολο διανυκτερεύσεων σε € (νύχτες × τιμή βραδιάς)
   const fee=x.kind==="paid"?`<b class="price">${eur(x.occupant*x.nights)}</b><small class="per">${x.nights} × ${x.occupant} €</small>`:x.kind==="shared"&&x.occupant?`ΕΜΣτΕ ${eur(x.hosted*x.nights)}<small class="per">διαμένων ${eur(x.occupant*x.nights)}</small>`:x.kind==="shared"||x.hosted?`ΕΜΣτΕ ${eur(x.hosted*x.nights)}<small class="per">${x.nights} × ${x.hosted} €</small>`:"—";
-  return `<tr class="${x.kind==="paid"?"":"free"}"><td class="rn">Δωμάτιο ${i+1}</td><td class="who">${who}</td><td class="dt">${x.checkIn}/12</td><td class="dt">${x.checkOut}/12</td><td class="nn">${x.nights}</td><td class="fee">${fee}</td></tr>`;
+  // Μόνο η ΕΜΣτΕ πληρώνει (χωρίς χρέωση διαμένοντα): πράσινα έντονα
+  const ems=x.kind!=="paid"&&!x.occupant&&x.hosted>0;
+  return `<tr class="${x.kind==="paid"?"":"free"}${ems?" ems":""}"><td class="rn">Δωμάτιο ${i+1}</td><td class="who">${who}</td><td class="dt">${x.checkIn}/12</td><td class="dt">${x.checkOut}/12</td><td class="nn">${x.nights}</td><td class="fee">${fee}</td></tr>`;
  }).join(""):'<tr><td colspan="6" class="empty">Δεν υπάρχουν δηλώσεις δίκλινου.</td></tr>';
  // Σύνολα διαμονής (κατά τις νύχτες κάθε δωματίου): 1) τι χρεώνεται η ΕΜΣτΕ, 2) τι χρεώνονται οι διαμένοντες (ΜΑΞ),
  // 3) τι εισπράττει συνολικά το ξενοδοχείο — κάθε γραμμή: δωμάτια · νύχτες · ποσό
@@ -694,8 +696,8 @@ const catLabel={shared:"Δωρεάν δίκλινο ΕΜΣτΕ (συγκατοί
 function sheetRoom(){
  const {rooms,totals:t}=buildRoomPlan(records);
  return {name:"Πίνακας Διαμονής",title:"ΠΙΝΑΚΑΣ ΔΙΑΜΟΝΗΣ — Club ROKA, Check-in / Check-out ανά δωμάτιο",
-  headers:["Δωμάτιο","Διαμένων 1","Διαμένων 2","Check-in","Check-out","Νύχτες","Κατηγορία","Σημείωση","Χρέωση διαμένοντα / βραδιά (€)","Χρέωση ΕΜΣτΕ / βραδιά (€)","Σύνολο διαμονής (€)"],widths:[12,30,30,12,12,8,32,26,16,16,16],
-  rows:rooms.map((x,i)=>["Δωμάτιο "+(i+1),x.names[0]||"",x.names[1]||"",stayDate(x.checkIn),stayDate(x.checkOut),x.nights,catLabel[x.kind]||x.kind,x.note||"",x.occupant||0,x.hosted||0,((x.occupant||0)+(x.hosted||0))*x.nights]),
+  headers:["Δωμάτιο","Διαμένων 1","Διαμένων 2","Check-in","Check-out","Νύχτες","Κατηγορία","Σημείωση","Χρέωση διαμένοντα / βραδιά (€)","Χρέωση ΕΜΣτΕ / βραδιά (€)","Σύνολο διαμονής (€)","Πληρώνει"],widths:[12,30,30,12,12,8,32,26,16,16,16,20],
+  rows:rooms.map((x,i)=>["Δωμάτιο "+(i+1),x.names[0]||"",x.names[1]||"",stayDate(x.checkIn),stayDate(x.checkOut),x.nights,catLabel[x.kind]||x.kind,x.note||"",x.occupant||0,x.hosted||0,((x.occupant||0)+(x.hosted||0))*x.nights,!x.occupant&&x.hosted>0?"ΜΟΝΟ ΕΜΣτΕ":x.hosted>0?"ΕΜΣτΕ + διαμένων":"Διαμένων"]),
   totals:[["ΣΥΝΟΛΑ","Δωμάτια: "+t.rooms,"Διαμένοντες: "+t.people,"","",t.nights],["Δωρεάν δίκλινα ΕΜΣτΕ",t.shared,"","","","","× "+HOSTED_ROOM_RATE+" €","",0,sharedNight(rooms),sumStay(rooms,"shared",HOSTED_ROOM_RATE)],
    ["Δίκλινα με 1 αδελφό",t.paid,"","","","","× "+ROOM_RATE+" € + "+ROOM_RATE+" €","",t.occupants,t.paid*ROOM_RATE,sumStay(rooms,"paid",2*ROOM_RATE)],
    ["Ειδική ρύθμιση",t.special,"","","","","","",0,specialNight(rooms),sumStay(rooms,"special",0)],["ΧΡΕΩΣΗ ΕΜΣτΕ","","","","","","","","",t.hosted,t.hostedStay],["ΧΡΕΩΣΗ ΔΙΑΜΕΝΟΝΤΩΝ","","","","","","","",t.occupants,"",t.occupantsStay],["ΣΥΝΟΛΟ ΞΕΝΟΔΟΧΕΙΟΥ","","","","","","","",t.occupants,t.hosted,t.totalStay]]};

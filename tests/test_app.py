@@ -6061,7 +6061,11 @@ def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
       return { rows: [...document.querySelectorAll('#roomTable tbody tr')].map(tr => tr.textContent),
                totals: document.querySelector('#roomTotals').textContent } }""")
     assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ 180 €2 × 90 €', 'Δωμάτιο 2Γ Γ18/1220/12290 €2 × 45 €'], r
-    assert 'Χρέωση ΕΜΣτΕ135 €270 €' in r['totals'] and 'Σύνολο ξενοδοχείου180 €360 €' in r['totals'], r
+    # σύνολα: 1) ΕΜΣτΕ (συγκατοίκηση 180 € + μερίδιο 45 € × 2 = 90 €), 2) διαμένοντες 90 €, 3) εισπράξεις ξενοδοχείου
+    t = r['totals']
+    assert '1. Χρέωση ΕΜΣτΕ προς το ξενοδοχείο' in t and '2. Χρέωση διαμενόντων (ΜΑΞ) προς το ξενοδοχείο' in t and '3. Το ξενοδοχείο εισπράττει' in t, t
+    assert 'Σύνολο ΕΜΣτΕ270 €' in t and 'Σύνολο διαμενόντων90 €' in t, t
+    assert 'από την ΕΜΣτΕ270 €' in t and 'από τους διαμένοντες (ΜΑΞ)90 €' in t and 'Σύνολο ξενοδοχείου360 €' in t, t
     bus = page.evaluate("() => [...document.querySelectorAll('#busTable td.name')].map(td => td.textContent)")
     assert bus == ['Α Α', 'Β Β'], bus
     mob = page.evaluate("""() => { localStorage.setItem('corfu2026-registry-emails', JSON.stringify({ map: {}, mobiles: { 'Α Α': '6900000000' } }));
@@ -7130,7 +7134,7 @@ import(process.argv[1]).then(L => { const fs = require('fs');
     assert 'όχι πούλμαν' in v['d'][0] and 'συμμετοχή 45 €' in v['d'][1] and v['d'][3] == 'shared', v
     assert v['w'] == ['με τη σύζυγο'] * 4, v
     # Γεράκιος: ειδική συνθήκη, χρεώνει η ΕΜΣτΕ 90 €/βραδιά (hosted_rate)· Σφυράκης + Δουβάρας στο ίδιο δίκλινο (Δουβάρας 45 €, ΕΜΣτΕ 45 €)· Ρόης μόνος, χωρίς χρέωση (ΕΜΣτΕ 90 €)
-    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 45, 45, ''], [['ΡΟΗΣ ΣΠΥΡΙΔΩΝ'], 0, 90, 'μόνος, χωρίς χρέωση']], v
+    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 45, 45, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΡΟΗΣ ΣΠΥΡΙΔΩΝ'], 0, 90, 'μόνος, χωρίς χρέωση']], v
     assert '18' in json.dumps(v['d'][2]) and '20' in json.dumps(v['d'][2]), v
 
 

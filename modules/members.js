@@ -545,6 +545,15 @@ db.migrate('member-deceased-110-2026-12-05', (tx) => {
   if (m && Number(m.registry_no) === 1315 && !m.death_date) recordDeath(tx, 110, '2026-12-05');
 });
 
+// Εφάπαξ (εντολή Μεγάλου Γραμματέως 14/12/2026): το μέλος #2182 (id 1059) είναι ο Μέγας Επιμελητής Στ. 67 με όνομα «Άλκης»
+// (Ευάγγελος μένει ως παραλλαγή ονόματος) — Μητρώο και Επετηρίδα με το όνομα Άλκης.
+db.migrate('member-2182-alkis-2026-12-14', (tx) => {
+  const m = tx.get('member_registry', 1059);
+  if (!m || Number(m.registry_no) !== 2182) return;
+  tx.update('member_registry', 1059, { first_name: 'Άλκης', first_name_variants: 'ΑΛΚΗΣ; ΕΥΑΓΓΕΛΟΣ' });
+  for (const e of tx.all('epeteirida').filter((e) => Number(e.member_id) === 1059)) tx.update('epeteirida', e.id, { full_name: 'Μωραΐτης Άλκης' });
+});
+
 // ---------------------------------------------------------------- Excel
 // Excel του Μητρώου σε μορφή επανεισαγωγής (ΜΗΤΡΩΟ ΜΕΛΩΝ · ΣΤΟΕΣ ΜΕΛΩΝ · ΒΑΘΜΟΙ & ΑΞΙΩΜΑΤΑ). Με list: μόνο τα μέλη που δείχνει η σελίδα.
 export async function exportMembers(list = null, label = '') {

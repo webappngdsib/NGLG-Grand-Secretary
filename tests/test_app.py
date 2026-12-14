@@ -7094,3 +7094,17 @@ def test_corfu_dinner_from_sent_confirmations(app, tmp_path):
       return m.cacheDinner(d); }""", data)
     assert kept == 0
 
+
+
+def test_corfu_piperis_and_douvaras_2026_12_14():
+    """14/12/2026: νέα δήλωση Β. Πιπέρη (λεωφορείο, δίκλινο μόνος 45€) και Ν. Δουβάρας φιλοξενούμενος ΕΜΣτΕ 18–20/12 χωρίς λεωφορείο."""
+    r = subprocess.run(['node', '-e', """
+import(process.argv[1]).then(L => { const fs = require('fs');
+  const a = JSON.parse(fs.readFileSync(process.argv[2])).attendees, o = JSON.parse(fs.readFileSync(process.argv[3])).overrides;
+  const rows = L.applyLogisticsOverrides(a, o), p = rows.find(r => r.name === 'ΒΑΣΙΛΕΙΟΣ ΠΙΠΕΡΗΣ'), d = rows.find(r => r.name === 'ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ');
+  console.log(JSON.stringify({ p: [p.travel, p.room, L.roomCategory(p)], d: [d.travel, d.room, L.stayOf(d)] })); });
+""", str(ROOT / 'core/corfu-logistics.js'), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')], capture_output=True, text=True, check=True)
+    v = json.loads(r.stdout)
+    assert v['p'][0].startswith('Πούλμαν ΕΜΣτΕ') and '45 €' in v['p'][1] and v['p'][2] == 'paid', v
+    assert 'όχι πούλμαν' in v['d'][0] and 'φιλοξενούμενος ΕΜΣτΕ' in v['d'][1], v
+    assert '18' in json.dumps(v['d'][2]) and '20' in json.dumps(v['d'][2]), v

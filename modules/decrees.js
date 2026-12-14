@@ -2,7 +2,7 @@
 // πρωτοκόλλου), επίσημο έντυπο, PDF/εκτύπωση, αποστολή, αρχείο. Κάθε Διάταγμα ενημερώνει αυτόματα την Επετηρίδα.
 import { db } from '../core/store.js';
 import { module, onSubmit, go, flash, bind, confirmDo, table, notice, toast } from '../core/app.js';
-import { esc, today, fmtDate, matches, sortBy, safeFileName, parseIso, MONTHS_GEN, download, splitEmails, EMAIL_RE, protocolGreenBtn } from '../core/util.js';
+import { esc, today, fmtDate, matches, sortBy, safeFileName, parseIso, MONTHS_GEN, download, splitEmails, EMAIL_RE, protocolGreenBtn, protocolSecretaryBtn } from '../core/util.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { richHtml } from '../core/rich.js';
 import { docTitle, driveBox, saveDocToDrive } from '../core/drive.js';
@@ -1509,7 +1509,7 @@ module({
       if (src) src = { ...src, id: undefined, protocol_seq: null, protocol_no: '', protocol_year: null, status: undefined };
       const { m, html } = decreeForm(src, query);
       const n = suggestDecreeNo();
-      return { title: 'Νέο Διάταγμα', html: `<div class="hero"><h1>Νέο Διάταγμα</h1><div class="toolbar">${protocolGreenBtn()}</div></div><div class="card decree-banner"><b>Προτεινόμενος αριθμός Διατάγματος: <span class="official-number">${n}/${new Date().getFullYear()}</span></b> (αλλάζει στο πεδίο «Αρ. Διατάγματος») · Ξεχωριστό αρχείο — δεν δημιουργεί επιστολή.</div>${html}`,
+      return { title: 'Νέο Διάταγμα', html: `<div class="hero"><h1>Νέο Διάταγμα</h1></div>${protocolSecretaryBtn()}<div class="card decree-banner"><b>Προτεινόμενος αριθμός Διατάγματος: <span class="official-number">${n}/${new Date().getFullYear()}</span></b> (αλλάζει στο πεδίο «Αρ. Διατάγματος») · Ξεχωριστό αρχείο — δεν δημιουργεί επιστολή.</div>${html}`,
         mount: (el) => mountDecreeForm(el, null, m) };
     },
     '/decrees/:id': viewDecree,
@@ -1518,7 +1518,7 @@ module({
       const d = db.get('decree_documents', params.id);
       if (!d) return '<h1>Δεν βρέθηκε το Διάταγμα</h1>';
       const { m, html } = decreeForm(d);
-      return { title: 'Επεξεργασία Διατάγματος', html: `<div class="hero"><h1>Επεξεργασία Διατάγματος <span class="official-number">${esc(decreeNo(d))}</span></h1><div class="toolbar">${protocolGreenBtn()}</div></div>${html}`, mount: (el) => mountDecreeForm(el, d, m) };
+      return { title: 'Επεξεργασία Διατάγματος', html: `<div class="hero"><h1>Επεξεργασία Διατάγματος <span class="official-number">${esc(decreeNo(d))}</span></h1></div>${protocolSecretaryBtn()}${html}`, mount: (el) => mountDecreeForm(el, d, m) };
     },
   },
   tile: { order: 20, render: () => {

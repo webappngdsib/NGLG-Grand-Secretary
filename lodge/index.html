@@ -132,6 +132,7 @@
         <label class="row" style="margin:0;font-weight:500"><input type="checkbox" id="onlyMiss" style="width:auto"> Μόνο με ελλείψεις</label>
         <button type="button" class="btn" id="pdfBtn">🖨 PDF · Πίνακας μελών</button>
         <button type="button" class="btn" id="xlsBtn">⬇ Excel · όλα τα στοιχεία</button>
+        <button type="button" class="btn small hidden" id="switchLodge" title="Η Επαρχιακή Γραμματεία βλέπει όλες τις Στοές της Επαρχίας">⇄ Άλλη Στοά</button>
         <button type="button" class="btn small" id="logout">Έξοδος</button>
       </div>
     </div>
@@ -203,6 +204,7 @@
   const STATUSES = ['1. ΤΑΚΤΙΚΟ', '2. ΟΜΟΤΙΜΟ', '3. ΕΠΙΤΙΜΟ', '4. ΥΙΟΘΕΤΗΜΕΝΟ', '5. ΔΙΑΓΡΑΦΕΝ', '6. ΜΕΤΟΙΚΟ', '7. ΣΤΡΑΤΕΥΘΕΝ', '8. ΣΕ ΑΡΓΙΑ', '9. ΜΕΤΕΣΘΕΝ ΕΙΣ ΑΙ. ΑΝ.'];
   const isSpecial = () => meta.kind === 'Ειδική' || !!(PUB && (PUB.lodges || []).some((l) => String(l.number) === String(meta.number) && l.kind === 'Ειδική'));
   const SKEY = 'nglg-lodge-session';
+  let LODGES = null; // Στοές της σύνδεσης (μία για Γραμματέα Στοάς· όλες της Επαρχίας για την Επαρχιακή Γραμματεία)
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const str = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -265,12 +267,14 @@
   async function login(lodge, session, quiet) {
     const r = await call({ action: 'login', lodge, session });
     if (!r.ok) { if (!quiet) show($('#lmsg'), errText(r.error)); sessionStorage.removeItem(SKEY); return false; }
-    S = { lodge, session }; sessionStorage.setItem(SKEY, JSON.stringify(S));
+    const lodges = (S && S.session === session && S.lodges) || LODGES || [];
+    S = { lodge, session, lodges }; sessionStorage.setItem(SKEY, JSON.stringify(S));
+    $('#switchLodge').classList.toggle('hidden', lodges.length < 2);
     meta = r.lodge; version = r.version; base = r.members; cur = JSON.parse(JSON.stringify(r.members));
     $('#ntype').innerHTML = '<option value="">— Είδος —</option>' + (r.note_types || []).map((t) => `<option>${esc(t)}</option>`).join('');
     const sts = [...new Set([...STATUSES, ...base.map((m) => str((m.lodge || {}).member_status)).filter(Boolean)])];
     $('#statuses').innerHTML = sts.map((s) => `<option value="${esc(s)}">`).join('');
-    $('#ltitle').textContent = `${r.tester ? '🧪 ΔΟΚΙΜΗ · ' : ''}Στοά ${meta.name} Αρ. ${meta.number}`;
+    $('#ltitle').textContent = `${r.tester ? '🧪 ΔΟΚΙΜΗ · ' : r.role === 'province' ? '🏛 Επαρχιακή Γραμματεία · ' : ''}Στοά ${meta.name} Αρ. ${meta.number}`;
     TEST = !!r.tester; INFO = r.info || {}; renderInfo(true);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     show($('#amsg'), ''); render();
@@ -455,6 +459,12 @@
   $('#q').addEventListener('input', render); $('#showDereg').addEventListener('change', render);
   $('#saveBtn').addEventListener('click', save); $('#infoSave').addEventListener('click', () => saveInfo()); $('#pdfBtn').addEventListener('click', pdf);
   $('#logout').addEventListener('click', () => { sessionStorage.removeItem(SKEY); location.reload(); });
+  // Επαρχιακή Γραμματεία (ή email με πολλές Στοές): επιλογή άλλης Στοάς χωρίς νέο κωδικό — ο server ελέγχει ξανά κάθε Στοά
+  $('#switchLodge').addEventListener('click', () => {
+    if (changes().length && !confirm('Υπάρχουν αλλαγές που δεν αποθηκεύτηκαν. Να χαθούν;')) return;
+    LODGES = S.lodges || []; mode = 'email'; $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+    enter({ session: S.session, lodges: LODGES });
+  });
   $('#f_capacity').insertAdjacentHTML('beforeend', CAPACITIES.map((c) => `<option value="${c}">${capName(c)}</option>`).join(''));
   window.addEventListener('beforeunload', (e) => { if (S && changes().length) { e.preventDefault(); e.returnValue = ''; } });
   // Είσοδος: αριθμός Στοάς («Φ»/«φ» = Φοίνιξ Κερκύρας) → μήνυμα για το καταχωρισμένο email → κωδικός στο email της Στοάς → Μητρώο
@@ -475,7 +485,7 @@
   });
   // Μετά τον κωδικό: μία Στοά → είσοδος· περισσότερες (ίδιο email) → επιλογή Στοάς
   async function enter(r) {
-    const ls = r.lodges || [];
+    const ls = r.lodges || []; LODGES = ls;
     if (mode === 'lodge' || ls.length === 1) return login(mode === 'lodge' ? lno() : ls[0].number, r.session);
     if (!ls.length) { show($('#lmsg'), errText('unauthorized')); return; }
     $('#lmsg').innerHTML = `<div class="msg ok">Επιλέξτε Στοά:<div class="row" style="margin-top:8px">${ls.map((l) => `<button type="button" class="btn" data-pick="${esc(l.number)}">Στοά ${esc(l.name)} Αρ. ${esc(l.number)}</button>`).join('')}</div></div>`;
@@ -524,7 +534,7 @@
     const pre = new URLSearchParams(location.search).get('lodge');
     if (pre) { $('#lno').value = pre; if (API) lookup(); }
     let s = null; try { s = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { /* */ }
-    if (s && s.lodge && s.session) { try { await login(s.lodge, s.session, true); } catch (e) { /* */ } }
+    if (s && s.lodge && s.session) { LODGES = Array.isArray(s.lodges) ? s.lodges : null; try { await login(s.lodge, s.session, true); } catch (e) { /* */ } }
     if (!API) show($('#lmsg'), 'Η Πύλη Γραμματέων δεν έχει ενεργοποιηθεί ακόμη από τη Μεγάλη Γραμματεία.');
   })();
 })();

@@ -95,11 +95,14 @@ export function buildRoomPlan(records) {
     used.add(key);
     if (mate && !used.has(nameKey(mate.name))) {
       used.add(nameKey(mate.name));
-      rooms.push({ kind: 'shared', names: [row.name, mate.name], occupant: 0, hosted: HOSTED_ROOM_RATE, note: '' });
+      // occupant_rate (overrides.json): συμμετοχή διαμένοντα ανά βραδιά σε δίκλινο ΕΜΣτΕ — η ΕΜΣτΕ πληρώνει το υπόλοιπο
+      const occupant = [row, mate].reduce((n, x) => n + (Number(x.occupant_rate) || 0), 0);
+      rooms.push({ kind: 'shared', names: [row.name, mate.name], occupant, hosted: HOSTED_ROOM_RATE - occupant, note: row.room_note || mate.room_note || '' });
     } else if (category === 'shared') {
-      rooms.push({ kind: 'shared', names: [row.name], occupant: 0, hosted: HOSTED_ROOM_RATE, note: 'διαθέσιμη 2η κλίνη' });
+      rooms.push({ kind: 'shared', names: [row.name], occupant: 0, hosted: HOSTED_ROOM_RATE, note: row.room_note || 'διαθέσιμη 2η κλίνη' });
     } else if (category === 'special') {
-      rooms.push({ kind: 'special', names: [row.name], occupant: 0, hosted: 0, note: row.price_label || 'ειδική ρύθμιση' });
+      // hosted_rate (overrides.json): ειδική ρύθμιση που χρεώνεται η ΕΜΣτΕ (€/βραδιά προς το ξενοδοχείο)
+      rooms.push({ kind: 'special', names: [row.name], occupant: 0, hosted: Number(row.hosted_rate) || 0, note: row.room_note || row.price_label || 'ειδική ρύθμιση' });
     } else {
       const spouse = /συζυγ/.test(plain(row.room)) || /συζυγ/.test(plain(row.comments));
       rooms.push({ kind: 'paid', names: [row.name], occupant: ROOM_RATE, hosted: ROOM_RATE, note: spouse ? 'με τη σύζυγο' : '' });

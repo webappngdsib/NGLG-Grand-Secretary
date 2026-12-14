@@ -6060,7 +6060,7 @@ def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
         { name: 'Δ Δ', travel: 'Κάτοικος Κέρκυρας', room: 'Δεν χρειάζεται' }]; render();
       return { rows: [...document.querySelectorAll('#roomTable tbody tr')].map(tr => tr.textContent),
                totals: document.querySelector('#roomTotals').textContent } }""")
-    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ', 'Δωμάτιο 2Γ Γ18/1220/12245€'], r
+    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ 180 €2 × 90 €', 'Δωμάτιο 2Γ Γ18/1220/12290 €2 × 45 €'], r
     assert 'Χρέωση ΕΜΣτΕ135 €270 €' in r['totals'] and 'Σύνολο ξενοδοχείου180 €360 €' in r['totals'], r
     bus = page.evaluate("() => [...document.querySelectorAll('#busTable td.name')].map(td => td.textContent)")
     assert bus == ['Α Α', 'Β Β'], bus
@@ -7115,14 +7115,39 @@ def test_corfu_dinner_from_sent_confirmations(app, tmp_path):
 
 
 def test_corfu_piperis_and_douvaras_2026_12_14():
-    """14/12/2026: νέα δήλωση Β. Πιπέρη (λεωφορείο, δίκλινο μόνος 45€) και Ν. Δουβάρας φιλοξενούμενος ΕΜΣτΕ 18–20/12 χωρίς λεωφορείο."""
+    """14/12/2026: Β. Πιπέρης (λεωφορείο, δίκλινο μόνος 45€)· Ν. Δουβάρας 18–20/12 χωρίς λεωφορείο, 45 € ο ίδιος + 45 € η ΕΜΣτΕ· 4 δίκλινα με τη σύζυγο."""
     r = subprocess.run(['node', '-e', """
 import(process.argv[1]).then(L => { const fs = require('fs');
   const a = JSON.parse(fs.readFileSync(process.argv[2])).attendees, o = JSON.parse(fs.readFileSync(process.argv[3])).overrides;
   const rows = L.applyLogisticsOverrides(a, o), p = rows.find(r => r.name === 'ΒΑΣΙΛΕΙΟΣ ΠΙΠΕΡΗΣ'), d = rows.find(r => r.name === 'ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ');
-  console.log(JSON.stringify({ p: [p.travel, p.room, L.roomCategory(p)], d: [d.travel, d.room, L.stayOf(d)] })); });
+  console.log(JSON.stringify({ p: [p.travel, p.room, L.roomCategory(p)], d: [d.travel, d.room, L.stayOf(d), L.roomCategory(d)],
+    w: ['ΝΙΚΟΛΑΟΣ ΧΑΤΖΗΔΗΜΗΤΡΙΟΥ', 'ΒΑΣΙΛΕΙΟΣ ΖΑΧΑΡΙΑΣ', 'ΔΗΜΗΤΡΙΟΣ ΖΩΓΡΑΦΑΚΗΣ', 'ΔΗΜΗΤΡΙΟΣ ΣΚΙΑΔΟΠΟΥΛΟΣ'].map(n => L.buildRoomPlan(rows).rooms.find(x => x.names[0] === n).note),
+    rooms: L.buildRoomPlan(rows).rooms.filter(x => /ΔΟΥΒΑΡΑΣ|ΡΟΗΣ|ΓΕΡΑΚΙΟΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted, x.note]) })); });
 """, str(ROOT / 'core/corfu-logistics.js'), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')], capture_output=True, text=True, check=True)
     v = json.loads(r.stdout)
     assert v['p'][0].startswith('Πούλμαν ΕΜΣτΕ') and '45 €' in v['p'][1] and v['p'][2] == 'paid', v
-    assert 'όχι πούλμαν' in v['d'][0] and 'φιλοξενούμενος ΕΜΣτΕ' in v['d'][1], v
+    # 14/12: φιλοξενία ΕΜΣτΕ με συμμετοχή 45 €/βράδυ (occupant_rate) — τα άλλα 45 € η ΕΜΣτΕ — με τον Ι. Σφυράκη
+    assert 'όχι πούλμαν' in v['d'][0] and 'συμμετοχή 45 €' in v['d'][1] and v['d'][3] == 'shared', v
+    assert v['w'] == ['με τη σύζυγο'] * 4, v
+    # Γεράκιος: ειδική συνθήκη, χρεώνει η ΕΜΣτΕ 90 €/βραδιά (hosted_rate)· Σφυράκης + Δουβάρας στο ίδιο δίκλινο (Δουβάρας 45 €, ΕΜΣτΕ 45 €)· Ρόης μόνος, χωρίς χρέωση (ΕΜΣτΕ 90 €)
+    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 45, 45, ''], [['ΡΟΗΣ ΣΠΥΡΙΔΩΝ'], 0, 90, 'μόνος, χωρίς χρέωση']], v
     assert '18' in json.dumps(v['d'][2]) and '20' in json.dumps(v['d'][2]), v
+
+
+def test_corfu_room_fee_column_shows_stay_total(browser, base_url):
+    """Πίνακας Διαμονής: «Χρέωση» = σύνολο διανυκτερεύσεων σε € (νύχτες × τιμή), όχι τιμή βραδιάς."""
+    page = browser.new_page()
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#mainTable td.name')
+    page.wait_for_function("document.querySelector('#roomRows td.fee')")
+    fees = page.evaluate("""() => { rawAttendees = [
+        { name: 'Α ΑΛΦΑ', room: 'Δίκλινο — αποκλειστική χρήση (45 €/βράδυ)' },
+        { name: 'Β ΒΗΤΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', roommate: 'Γ ΓΑΜΜΑ' },
+        { name: 'Γ ΓΑΜΜΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό' }];
+      overrideRows = [{ name: 'Α ΑΛΦΑ', check_in: '17', check_out: '20' }]; applyRecords(); render();
+      return [...document.querySelectorAll('#roomRows tr')].map(tr => [tr.querySelector('td.who').textContent, tr.querySelector('td.fee').textContent]) }""")
+    d = dict(fees)
+    assert d['Α ΑΛΦΑ'] == '135 €3 × 45 €', fees
+    assert d['Β ΒΗΤΑ κ. Γ ΓΑΜΜΑ'] == 'ΕΜΣτΕ 180 €2 × 90 €', fees
+    assert page.locator('#roomTable th', has_text='Χρέωση (σύνολο)').count() == 1
+    page.close()

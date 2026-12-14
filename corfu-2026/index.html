@@ -64,6 +64,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .kpi.bus{border:2px solid var(--navy);background:#eef4ff}.kpi.dinner{border:2px solid var(--gold);background:#fdf8ee}
 .dacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center}.dacts button{padding:4px 9px;font-size:12.5px}.dacts a{font-size:12.5px;color:var(--blue)}
 .allx{display:flex;justify-content:flex-end;margin:0 0 10px}
+.busmail{margin:0 14px 12px;padding:12px 14px;border:1px solid #d7dee8;border-radius:10px;background:#f8fafc}.busmail h3{margin:0 0 4px;font-size:15px;color:var(--navy)}.busmail label{display:block;font-weight:650;font-size:13px;margin:8px 0 0;color:#142c48}.busmail input,.busmail textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px}.bm-note,.bm-to{font-size:12.5px;color:#475569;margin:4px 0}.bm-prev pre{white-space:pre-wrap;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:9px 11px;margin:4px 0 0;font:13px/1.5 inherit;font-family:inherit}.bm-prev{margin-top:8px;font-size:13px}.bm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bm-acts .primary{background:#0b57d0;color:#fff;border-color:#0b57d0}
 button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{background:#155a35}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin:0 0 14px}
 .card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--navy);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px #0a18300a;min-width:0}
@@ -134,7 +135,16 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 <p class="extra" id="telNote" hidden></p>
 </section>
 <section class="panel" id="leoforeio" aria-labelledby="busHeading">
-<div class="top"><div><h2 id="busHeading">🚌 Πίνακας Λεωφορείων</h2><p class="sub">Όσοι δήλωσαν μετακίνηση με το πούλμαν της ΕΜΣτΕ · 18–20/12/2026 · τα κινητά (από το Μητρώο Μελών) εμφανίζονται μόνο σε συσκευή συνδεδεμένη στην εφαρμογή</p></div><div class="tools"><button type="button" class="xls" data-xls="bus">⬇ Excel</button></div></div>
+<div class="top"><div><h2 id="busHeading">🚌 Πίνακας Λεωφορείων</h2><p class="sub">Όσοι δήλωσαν μετακίνηση με το πούλμαν της ΕΜΣτΕ · 18–20/12/2026 · τα κινητά (από το Μητρώο Μελών) εμφανίζονται μόνο σε συσκευή συνδεδεμένη στην εφαρμογή</p></div><div class="tools"><button type="button" id="busMailBtn" aria-expanded="false" aria-controls="busMail">✉ Email σε επιβάτες</button><button type="button" class="xls" data-xls="bus">⬇ Excel</button></div></div>
+<div class="busmail" id="busMail" hidden>
+<h3>✉ Ενημέρωση επιβατών λεωφορείου</h3>
+<p class="bm-note">Το μήνυμα ανοίγει έτοιμο στο Gmail της Μεγάλης Γραμματείας (grand.secretary@nglgreece.gr) με όλους τους επιβάτες σε <b>Κρυφή κοινοποίηση (Bcc)</b> — ελέγχετε και πατάτε «Αποστολή».</p>
+<label>Θέμα<input id="bmSubject" value="Ενημέρωση" autocomplete="off"></label>
+<label>Κείμενο (συνεχίζει μετά το «παρακαλώ λάβετε γνώση ότι»)<textarea id="bmText" rows="5" placeholder="π.χ. η αναχώρηση του λεωφορείου την Πέμπτη 18/12 θα γίνει στις 08:00 από …"></textarea></label>
+<div class="bm-prev"><b>Προεπισκόπηση</b><pre id="bmPreview"></pre></div>
+<p class="bm-to" id="bmTo"></p>
+<div class="bm-acts"><button type="button" id="bmGmail" class="primary">📧 Άνοιγμα στο Gmail</button><button type="button" id="bmMailto">✉ Άλλο πρόγραμμα email</button><button type="button" id="bmCopyTo">📋 Αντιγραφή παραληπτών</button><button type="button" id="bmCopyText">📋 Αντιγραφή κειμένου</button></div>
+</div>
 <div class="tablebox"><table id="busTable"><thead><tr><th>Α/Α</th><th>Ονοματεπώνυμο</th><th>Αξίωμα</th><th>Κινητό</th><th>Email</th></tr></thead><tbody id="busRows"><tr><td colspan="5" class="empty">Φόρτωση…</td></tr></tbody></table></div>
 </section>
 <div id="syncBanner" class="notice" role="status">Φόρτωση στοιχείων…</div>
@@ -345,9 +355,41 @@ function renderRooms(){
   +(t.special?row(`Ειδική ρύθμιση χωρίς χρέωση: <b>${t.special}</b>`,"—","—"):"")
   +row("Σύνολο ξενοδοχείου",eur(t.total),eur(t.totalStay),"grand")+"</tbody></table>";
 }
+const busPassengers=()=>records.filter(r=>!isResident(r)&&!isPrivate(r)&&!isUnknownTravel(r)).sort((a,b)=>a.name.localeCompare(b.name,"el"));
+// ── Email σε επιβάτες λεωφορείου (άνοιγμα έτοιμου μηνύματος στο Gmail της Μεγάλης Γραμματείας, παραλήπτες σε Bcc) ──
+const BUS_MAIL_FROM="grand.secretary@nglgreece.gr";
+const busMailBody=text=>"Εθνική Μεγάλη Στοά της Ελλάδος\n\nΑξιότιμοι Αδ.,\nπαρακαλώ λάβετε γνώση ότι "+String(text||"").trim()+"\n\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος\nΜέγας Γραμματεύς";
+function busMailRecipients(){
+ const seen=new Set(),to=[],missing=[];
+ for(const r of busPassengers()){const e=String(emailOf(r)||"").trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){missing.push(r.name);continue}if(!seen.has(e)){seen.add(e);to.push(e)}}
+ return {to,missing};
+}
+function busMailState(){const subject=el("bmSubject").value.trim()||"Ενημέρωση";return {subject,body:busMailBody(el("bmText").value),...busMailRecipients()}}
+function renderBusMail(){
+ if(el("busMail").hidden)return;
+ const m=busMailState();
+ el("bmPreview").textContent="Θέμα: "+m.subject+"\n\n"+m.body;
+ el("bmTo").innerHTML=`Παραλήπτες (Bcc): <b>${m.to.length}</b> email`+(m.missing.length?` · <span style="color:#b42318">χωρίς email: ${m.missing.map(esc).join(", ")}</span>`:"");
+ try{localStorage.setItem("corfu2026-busmail",JSON.stringify({subject:el("bmSubject").value,text:el("bmText").value}))}catch(e){}
+}
+function copyPlain(t,btn){const done=()=>{const o=btn.textContent;btn.textContent="✔ Αντιγράφηκε";setTimeout(()=>btn.textContent=o,1500)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>prompt("Αντιγραφή:",t));else prompt("Αντιγραφή:",t)}
+function initBusMail(){
+ try{const d=JSON.parse(localStorage.getItem("corfu2026-busmail")||"null");if(d){if(d.subject)el("bmSubject").value=d.subject;el("bmText").value=d.text||""}}catch(e){}
+ el("busMailBtn").onclick=()=>{const p=el("busMail");p.hidden=!p.hidden;el("busMailBtn").setAttribute("aria-expanded",String(!p.hidden));renderBusMail();if(!p.hidden)el("bmText").focus()};
+ el("bmSubject").oninput=el("bmText").oninput=renderBusMail;
+ const ready=m=>{if(!m.to.length){alert("Δεν υπάρχουν email επιβατών.");return false}if(!el("bmText").value.trim()){alert("Γράψτε πρώτα το κείμενο της ενημέρωσης.");el("bmText").focus();return false}return true};
+ el("bmGmail").onclick=()=>{const m=busMailState();if(!ready(m))return;
+  window.open("https://mail.google.com/mail/?authuser="+encodeURIComponent(BUS_MAIL_FROM)+"&view=cm&fs=1&bcc="+encodeURIComponent(m.to.join(","))+"&su="+encodeURIComponent(m.subject)+"&body="+encodeURIComponent(m.body),"_blank","noopener")};
+ el("bmMailto").onclick=()=>{const m=busMailState();if(!ready(m))return;
+  location.href="mailto:?bcc="+encodeURIComponent(m.to.join(","))+"&subject="+encodeURIComponent(m.subject)+"&body="+encodeURIComponent(m.body)};
+ el("bmCopyTo").onclick=e=>copyPlain(busMailRecipients().to.join(", "),e.currentTarget);
+ el("bmCopyText").onclick=e=>{const m=busMailState();copyPlain("Θέμα: "+m.subject+"\n\n"+m.body,e.currentTarget)};
+}
 function renderBus(){
- const bus=records.filter(r=>!isResident(r)&&!isPrivate(r)&&!isUnknownTravel(r)).sort((a,b)=>a.name.localeCompare(b.name,"el"));
+ const bus=busPassengers();
  el("busRows").innerHTML=bus.length?bus.map((r,i)=>`<tr><td class="aa">${i+1}</td><td class="name">${esc(r.name)}</td><td>${esc(view(r).title)}</td><td class="nw">${regMobiles[r.name]?esc(regMobiles[r.name]):`<a class="reg" href="${APP_HOSTED}" target="_blank" rel="noopener" title="Κινητό από το Μητρώο Μελών (στην εφαρμογή, με σύνδεση)">🔎 Μητρώο</a>`}</td><td class="email">${esc(emailOf(r)||"—")}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">Καμία δήλωση λεωφορείου.</td></tr>';
+ renderBusMail();
 }
 // ── Πινάκιο ΜΑΞ ──
 function renderMax(){
@@ -687,6 +729,7 @@ async function downloadXlsx(filename,sheets,btn){
 const XLS={room:["Kerkyra-2026-Pinakas-Diamonis.xlsx",()=>[sheetRoom()]],tel:["Kerkyra-2026-Enimerosi-Megalou-Teletarchi.xlsx",()=>[sheetTel()]],
  bus:["Kerkyra-2026-Pinakas-Leoforeion.xlsx",()=>[sheetBus()]],list:["Kerkyra-2026-Analytikos-Pinakas-Dilosanton.xlsx",()=>[sheetList()]],
  all:["Kerkyra-2026-Oloi-oi-Pinakes.xlsx",()=>[sheetSummary(),sheetRoom(),sheetTel(),sheetBus(),sheetList()]]};
+initBusMail();
 document.querySelectorAll("button[data-xls]").forEach(b=>b.addEventListener("click",()=>{const [f,mk]=XLS[b.dataset.xls];downloadXlsx(f,mk(),b)}));
 el("xlsAllBtn").addEventListener("click",e=>{const [f,mk]=XLS.all;downloadXlsx(f,mk(),e.currentTarget)});
 

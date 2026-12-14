@@ -7000,3 +7000,32 @@ import(process.argv[1]).then(L => { const fs = require('fs');
         (ROOT / 'core/corfu-logistics.js').as_uri(), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')],
         capture_output=True, text=True, check=True)
     assert json.loads(r.stdout) == [[20, 3]] * 4, r.stdout
+
+
+def test_corfu_bus_mail_composer(browser, base_url):
+    """Πίνακας Λεωφορείων: «✉ Email σε επιβάτες» — θέμα «Ενημέρωση», κείμενο με επικεφαλίδα/προσφώνηση/υπογραφή, επιβάτες σε Bcc στο Gmail."""
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.add_init_script("window.__opened = []; window.open = (u) => { window.__opened.push(u); return null };")
+    page.goto(base_url + 'corfu-2026/')
+    page.wait_for_selector('#roomTable td.who')
+    page.evaluate("""() => { localStorage.removeItem('corfu2026-busmail'); records = [
+        { name: 'Α Α', travel: 'Πούλμαν 18–20/12/2026', room: 'Δίκλινο', email: 'a@example.com' },
+        { name: 'Β Β', travel: 'Πούλμαν 18–20/12/2026', room: 'Δίκλινο', email: 'A@example.com' },
+        { name: 'Γ Γ', travel: 'Πούλμαν 18–20/12/2026', room: 'Δίκλινο' },
+        { name: 'Δ Δ', travel: 'Ιδιωτικό όχημα', room: 'Δίκλινο', email: 'd@example.com' }]; render(); }""")
+    assert page.is_hidden('#busMail')
+    page.click('#busMailBtn')
+    assert page.input_value('#bmSubject') == 'Ενημέρωση'
+    page.fill('#bmText', 'η αναχώρηση είναι στις 08:00.')
+    prev = page.text_content('#bmPreview')
+    assert prev.startswith('Θέμα: Ενημέρωση\n\nΕθνική Μεγάλη Στοά της Ελλάδος\n\nΑξιότιμοι Αδ.,\nπαρακαλώ λάβετε γνώση ότι η αναχώρηση είναι στις 08:00.'), prev
+    assert prev.endswith('Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος\nΜέγας Γραμματεύς'), prev
+    to = page.text_content('#bmTo')
+    assert 'Bcc): 1 email' in to and 'Γ Γ' in to and 'Δ Δ' not in to, to
+    page.click('#bmGmail')
+    url = page.evaluate('window.__opened[0]')
+    assert url.startswith('https://mail.google.com/mail/?authuser=grand.secretary%40nglgreece.gr&view=cm&fs=1&bcc=a%40example.com&su=%CE%95'), url
+    assert not errors, errors
+    page.close()

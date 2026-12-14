@@ -32,6 +32,7 @@ import './modules/treasury.js';
 import './modules/corfu-remind.js';
 import './modules/claude-check.js';
 import './modules/officers-notify.js';
+import './modules/help.js';
 
 await boot();
 start();

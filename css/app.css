@@ -890,3 +890,8 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 .dead{color:#000;font-weight:700;margin-left:2px}
 .pill.deadpill{background:#111;color:#fff}
 .deadcard{border-left:4px solid #111;background:#f4f4f4}
+
+/* ❓ Εξήγηση πάνω σε κάθε κουμπί (modules/help.js): εμφανίζεται με τον δείκτη ή με κράτημα στο κινητό */
+.btip{position:fixed;z-index:2147483646;max-width:min(340px,calc(100vw - 12px));background:#1d2a3f;color:#fff;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400;text-align:left;padding:8px 10px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;white-space:normal}
+.btip-why{margin-top:4px;color:#ffe08a}
+@media print{.btip{display:none!important}}

@@ -7029,3 +7029,20 @@ def test_corfu_bus_mail_composer(browser, base_url):
     assert url.startswith('https://mail.google.com/mail/?authuser=grand.secretary%40nglgreece.gr&view=cm&fs=1&bcc=a%40example.com&su=%CE%95'), url
     assert not errors, errors
     page.close()
+
+
+
+def test_button_help_tooltips(app):
+    """❓ Εξήγηση πάνω σε κάθε κουμπί (data-help): τι κάνει + 💡 γιατί· εμφανίζεται με τον δείκτη. Και στους συνδέσμους του μενού."""
+    app.connect_local().go('/letters/new')
+    btn = app.page.locator('button:has-text("Προεπισκόπηση")').first
+    btn.wait_for()
+    app.page.wait_for_function("() => document.querySelectorAll('[data-help]').length > 5")
+    assert 'Πρόχειρη' not in (btn.get_attribute('data-help') or '') and 'όπως θα τυπωθεί' in btn.get_attribute('data-help')
+    assert 'Μητρώο' in (app.page.get_attribute('nav a[href="#/members"]', 'data-help') or '')
+    btn.hover()
+    app.page.wait_for_selector('.btip .btip-why')
+    assert 'τυπωθεί' in app.page.inner_text('.btip')
+    assert app.page.locator('.pagehelp').count() == 0
+    app.go('/visits')
+    app.page.wait_for_function("() => [...document.querySelectorAll('[data-help]')].some((x) => /Επίσκεψη|Εργασία/.test(x.dataset.help))")

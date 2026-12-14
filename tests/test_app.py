@@ -6314,7 +6314,7 @@ def test_corfu_member_id_override_links_registry_mobile(app):
     assert r == ['', '6900000001', ['dok@example.com']], r
     ov = json.loads((ROOT / 'corfu-2026' / 'overrides.json').read_text(encoding='utf-8'))['overrides']
     ids = {o['name']: o.get('member_id') for o in ov}
-    assert ids['ΤΑΣΟΣ ΑΛΜΠΑΝΗΣ'] == 697 and ids['ΛΑΓΙΟΣ ΦΩΤΗΣ'] == 543
+    assert ids['ΤΑΣΟΣ ΑΛΜΠΑΝΗΣ'] == 697 and ids['ΛΑΓΙΟΣ ΦΩΤΗΣ'] == 543 and ids['ΓΡΙΣΠΟΣ ΑΓΓΕΛΟΣ'] == 770
     alb = next(o for o in ov if o['name'] == 'ΤΑΣΟΣ ΑΛΜΠΑΝΗΣ')
     assert alb['travel'].startswith('Ιδιωτική') and 'όχι πούλμαν' in alb['travel']  # εκτός λεωφορείων (14/12/2026)
     kal = next(o for o in ov if o['name'] == 'ΚΩΝΣΤΑΝΤΙΝΟΣ ΚΑΛΟΓΕΡΑΚΟΣ')

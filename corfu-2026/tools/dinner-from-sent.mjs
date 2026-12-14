@@ -28,8 +28,10 @@ export function splitName(full) {
 const officeOf = (s) => { const v = String(s || '').trim(); const i = v.indexOf(' - '); return (i >= 0 ? v.slice(i + 3) : v).trim(); };
 
 export const keyOf = (m) => { const mob = digits(m.mobile); return mob.length >= 10 ? 'h:' + createHash('sha256').update(mob).digest('hex').slice(0, 16) : 'n:' + fold(m.fullname); };
+// Δοκιμαστικά ονόματα χωρίς «[ΔΟΚΙΜΗ]» στο θέμα (π.χ. «test test», «εεε εεε»): όλες οι λέξεις ίδιες ή test/δοκιμή
+export const looksTest = (full) => { const t = fold(full).split(' ').filter(Boolean); return t.some((w) => /^(TEST|ΔΟΚΙΜΗ|ΔΟΚΙΜΑΣΤΙΚ\S*)$/.test(w)) || (t.length > 1 && t.every((w) => w === t[0])); };
 export function buildDinner(messages, { assembly = 'dec2026', prior = [] } = {}) {
-  const msgs = messages.filter((m) => !m.test && (m.assembly || 'dec2026') === assembly && (m.fullname || '').trim())
+  const msgs = messages.filter((m) => !m.test && !looksTest(m.fullname) && (m.assembly || 'dec2026') === assembly && (m.fullname || '').trim())
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const byKey = new Map(prior.filter((r) => r.key).map((r) => [r.key, r])), errors = messages.filter((m) => m.error).length;
   let last = prior.reduce((d, r) => (String(r.updated || r.date) > d ? String(r.updated || r.date) : d), '');

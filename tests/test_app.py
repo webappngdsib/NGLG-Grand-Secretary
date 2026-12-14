@@ -7067,6 +7067,7 @@ def test_corfu_dinner_from_sent_confirmations(app, tmp_path):
          'lodge': 'ΔΟΚΙΜΗ 2', 'partners': 0, 'mobile': '6900000002', 'email': 'b@example.com'},
         {'date': '2026-12-03T11:00:00Z', 'kind': 'confirm', 'assembly': 'may2027', 'fullname': 'Μάιος Άλλος', 'partners': 0, 'mobile': '6900000003'},
         {'date': '2026-12-03T12:00:00Z', 'kind': 'confirm', 'test': True, 'assembly': 'dec2026', 'fullname': 'ΔΟΚΙΜΗ ΕΓΓΡΑΦΗΣ', 'mobile': '6900000000'},
+        {'date': '2026-12-03T13:00:00Z', 'kind': 'confirm', 'assembly': 'dec2026', 'fullname': 'εεε εεε', 'mobile': '6900000009'},
     ]
     f = tmp_path / 'sent.json'; f.write_text(json.dumps(msgs, ensure_ascii=False), encoding='utf-8')
     repo = tmp_path / 'data-repo'

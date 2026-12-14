@@ -1105,6 +1105,7 @@ def test_member_death_cross(app):
     app.connect_local()
     add_member(app, surname='Εκδημήσας', first='Ιωάννης', email='e@example.com', lodges='ΠΑΡΘΕΝΩΝ | 3 | 1. ΤΑΚΤΙΚΟ\nΑΡΜΟΝΙΑ | 7 | 4. ΥΙΟΘΕΤΗΜΕΝΟ')
     mid = app.page.evaluate("async () => (await import('./core/store.js')).db.all('member_registry').find((m) => m.surname === 'Εκδημήσας').id")
+    app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); await db.save('x', (tx) => tx.insert('epeteirida', {{ aa: 990, active: 1, title: 'Μέγας Οργανιστής', full_name: 'Εκδημήσας Ιωάννης', current: 'Μέγας Οργανιστής 502/2026', member_id: {mid} }})); }}")
     app.go(f'/members/{mid}')
     app.page.fill('#deathDate', '2026-12-05')
     app.page.click('[data-act=death]')
@@ -1116,6 +1117,11 @@ def test_member_death_cross(app):
     app.go('/members?q=Εκδημήσας&field=surname')
     row = app.page.locator('tr', has_text='Εκδημήσας')
     assert row.locator('.dead').count() == 1 and '✝ Μετέστη 05/12/2026' in row.inner_text()
+    # Επετηρίδα: «✝ Μετέστη» στο εν ενεργεία αξίωμα, σταυρός δίπλα στο όνομα, εκτός των εν ενεργεία Μεγάλων Αξιωματικών
+    ep = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const G = await import('./modules/grand-stewards.js'); const e = db.all('epeteirida').find((r) => r.member_id === {mid}); return [e.active, e.current, G.isActiveOfficer(e)]; }}")
+    assert ep == [0, 'Μέγας Οργανιστής 502/2026 · ✝ Μετέστη 05/12/2026', False], ep
+    app.go('/epeteirida/pinakas')
+    app.page.wait_for_selector('#epg tr.deadrow', state='attached')
 
 
 def test_lodge_closed_status_is_inactive(app):

@@ -5,7 +5,7 @@ import { db } from '../core/store.js';
 import { module, bind, flash, go, confirmDo, toast } from '../core/app.js';
 import { esc, fold, sortBy, parsePasted, exportXlsx, today, fmtDate, outgoingProtocolBtn } from '../core/util.js';
 import { attachPicker, memberItems } from '../core/pickers.js';
-import { identify, canonicalId, person, regCode, regSortKey, deceasedMark } from '../core/people.js';
+import { identify, canonicalId, person, regCode, regSortKey, deceasedMark, isDeceased } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 
 db.seed('epeteirida', () => []);
@@ -192,7 +192,7 @@ ${FILTERS.map(([k, l]) => `<label>${esc(l)}<select data-s="${k}">${opts(k)}</sel
         const sorted = sortBy(xs, key, 'aa');
         if (sort.dir < 0) sorted.reverse();
         el.querySelector('#epg').innerHTML = `<thead><tr>${[['aa', COL.aa[1]], ['regno', 'Αρ. Μητρώου'], ...EP_COLS.slice(1)].map(([c, l]) => `<th data-sort="${c}" class="c-${c}">${esc(l)}${sort.k === c ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}<th data-sort="member">Μητρώο</th><th></th></tr></thead>
-<tbody>${sorted.map((r) => `<tr data-id="${r.id}"${dirty.has(r.id) ? ' class="dirty"' : ''}>${cell(r, 'aa')}${regCell(r)}${EP_COLS.slice(1).map(([c]) => cell(r, c)).join('')}${memberCell(r)}<td><button class="lnk" data-act="del" title="Διαγραφή γραμμής">🗑</button></td></tr>`).join('')}</tbody>`;
+<tbody>${sorted.map((r) => `<tr data-id="${r.id}" class="${dirty.has(r.id) ? 'dirty' : ''}${r.member_id && isDeceased(person(r.member_id)?.member) ? ' deadrow' : ''}">${cell(r, 'aa')}${regCell(r)}${EP_COLS.slice(1).map(([c]) => cell(r, c)).join('')}${memberCell(r)}<td><button class="lnk" data-act="del" title="Διαγραφή γραμμής">🗑</button></td></tr>`).join('')}</tbody>`;
         el.querySelector('#epcount').textContent = `Εμφανίζονται ${xs.length} από ${live().length} · ${live().filter((r) => r.member_id).length} συνδεδεμένοι με το Μητρώο`;
         const n = dirty.size + removed.size, b = el.querySelector('[data-act=save]');
         b.disabled = !n; b.textContent = n ? `💾 Αποθήκευση αλλαγών (${n})` : '💾 Αποθήκευση αλλαγών';

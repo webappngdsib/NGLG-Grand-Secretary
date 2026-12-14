@@ -520,9 +520,24 @@ export function recordDeath(tx, memberId, iso) {
   tx.update('member_registry', m.id, { active: 0, death_date: iso, deregistered_note: DECEASED_NOTE });
   for (const l of tx.all('member_lodges').filter((l) => l.member_id === m.id)) tx.update('member_lodges', l.id, { member_status: DECEASED_STATUS, dereg_date: l.dereg_date || iso });
   for (const o of tx.all('member_degrees_offices').filter((o) => o.member_id === m.id && Number(o.is_current))) tx.update('member_degrees_offices', o.id, { is_current: 0, notes: `${o.notes ? o.notes + ' · ' : ''}✝ ${iso}` });
-  for (const e of tx.all('epeteirida').filter((e) => e.member_id === m.id && Number(e.active))) tx.update('epeteirida', e.id, { active: 0 });
+  for (const e of tx.all('epeteirida').filter((e) => e.member_id === m.id)) tx.update('epeteirida', e.id, { active: 0, ...epDeathMark(e, iso) });
   for (const r of tx.all('reps').filter((r) => r.member_id === m.id && Number(r.active_list))) tx.update('reps', r.id, { active_list: 0 });
 }
+
+// Επετηρίδα: «✝ Μετέστη <ημερομηνία>» στο «Εν ενεργεία αξίωμα / διάταγμα» (π.χ. «Μέγας Οργανιστής 502/2026 · ✝ Μετέστη 5/12/2026»)·
+// ο σταυρός φαίνεται δίπλα στο αξίωμα και το μέλος βγαίνει από τους «ΕΝ ΕΝΕΡΓΕΙΑ ΜΕΓΑΛΟΥΣ ΑΞΙΩΜΑΤΙΚΟΥΣ» και τις λίστες παραληπτών.
+function epDeathMark(e, iso) {
+  const cur = String(e.current || '').trim();
+  if (!cur || /Μετέστη/i.test(cur)) return {};
+  return { current: `${cur} · ✝ Μετέστη${iso ? ' ' + fmtDate(iso) : ''}` };
+}
+// Εφάπαξ (εντολή Μεγάλου Γραμματέως 14/12/2026): ο σταυρός και στις γραμμές Επετηρίδας όσων έχουν ήδη καταχωριστεί ως εκδημήσαντες
+db.migrate('epeteirida-deceased-mark-2026-12-14', (tx) => {
+  for (const e of tx.all('epeteirida').filter((e) => e.member_id)) {
+    const m = tx.get('member_registry', e.member_id);
+    if (m && isDeceased(m)) { const u = epDeathMark(e, isoOf(m.death_date)); if (Number(e.active) || u.current) tx.update('epeteirida', e.id, { active: 0, ...u }); }
+  }
+});
 
 // Εφάπαξ (εντολή Μεγάλου Γραμματέως 6/12/2026): εκδημία μέλους #110 (Αρ. Μητρώου 1315) στις 5/12/2026
 db.migrate('member-deceased-110-2026-12-05', (tx) => {

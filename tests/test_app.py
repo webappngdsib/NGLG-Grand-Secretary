@@ -7172,3 +7172,14 @@ def test_corfu_dinner_tables_page_static():
     for tab in ('setup', 'plan', 'vip', 'names', 'tables'):
         assert f'data-tab="{tab}"' in html and f'data-view="{tab}"' in html
     assert 'href="dinner-tables.html"' in (ROOT / 'corfu-2026/index.html').read_text(encoding='utf-8')
+
+
+def test_corfu_dinner_tables_names_same_style(browser, base_url):
+    """🍽 ΔΕΙΠΝΟ ΤΡΑΠΕΖΙΑ: όλα τα ονοματεπώνυμα «Γεώργιος Παπαδόπουλος» — τα ΚΕΦΑΛΑΙΑ γίνονται πρώτο κεφαλαίο + πεζά, με τόνους όπου είναι γνωστοί."""
+    page = browser.new_page()
+    page.route('**/api/dinner-seating', lambda r: r.fulfill(status=401, body='{"ok":false}'))
+    page.goto(base_url + 'corfu-2026/dinner-tables.html')
+    out = page.evaluate("""() => properGuests([{ name: 'ΓΕΩΡΓΙΟΣ', surname: 'ΠΑΠΑΔΟΠΟΥΛΟΣ' }, { name: 'Νίκος', surname: 'Παπαδόπουλος' },
+        { name: 'ΑΓΓΕΛΟΣ', surname: 'ΚΑΡΑ-ΜΗΤΣΟΣ' }, { name: 'παύλος', surname: 'σαρωφ' }]).map(g => g.name + ' ' + g.surname)""")
+    assert out == ['Γεώργιος Παπαδόπουλος', 'Νίκος Παπαδόπουλος', 'Άγγελος Καρα-Μήτσος', 'Παύλος Σαρωφ'], out
+    page.close()

@@ -206,6 +206,21 @@ const defaultPlan=()=>({version:1,cols:6,offPrefix:"Ε",
 // ── Βοηθητικά ──
 const lodgeShort=l=>String(l||"").replace(/\s*υπ[’']\s*αριθμ\.\s*/," ").replace(/\s*έτος\s+Ιδρ\.\s*\d+/,"").trim()||"—";
 const fullName=g=>(g.surname+" "+g.name).trim();
+// Ενιαία γραφή ονομάτων «Γεώργιος Παπαδόπουλος» (14/12/2026): όσα ήρθαν ΟΛΑ ΚΕΦΑΛΑΙΑ γίνονται πρώτο κεφαλαίο + πεζά·
+// οι τόνοι παίρνονται από την ίδια λέξη όπου γράφτηκε σωστά σε άλλη εγγραφή ή από τον κατάλογο συχνών ονομάτων.
+const COMMON_NAMES="Γεώργιος Ιωάννης Κωνσταντίνος Δημήτριος Νικόλαος Παναγιώτης Βασίλειος Χρήστος Χρίστος Αθανάσιος Μιχαήλ Ευάγγελος Σπυρίδων Αναστάσιος Ελευθέριος Θεόδωρος Εμμανουήλ Αντώνιος Ανδρέας Σταύρος Αλέξανδρος Φώτιος Παύλος Πέτρος Στέφανος Άγγελος Απόστολος Χαράλαμπος Θεόφιλος Γρηγόριος Λεωνίδας Ηλίας Σωτήριος Στυλιανός Κυριάκος Ευστάθιος Φίλιππος Μάρκος Αριστείδης Περικλής Θεμιστοκλής Ιάκωβος Λάμπρος Μάριος Οδυσσέας Πρόδρομος Ζαχαρίας Ξενοφών Τάσος Τάκης Νίκος Γιώργος Γιάννης Κώστας Δημήτρης Σπύρος Μανώλης Βαγγέλης Θανάσης Παναγιώτης Αλέκος Άλκης Σάκης Μάκης Θοδωρής Μιχάλης Αντώνης Ανδρέας Λευτέρης Στέλιος Χάρης Ηλίας Μήτσος Πάνος Αποστόλης Στάθης".split(" ");
+const foldUp=w=>String(w||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+let accentOf=new Map();
+function buildAccents(list){
+ accentOf=new Map();
+ const add=w=>{if(/[a-zα-ωάέήίόύώϊϋΐΰς]/.test(w)&&!accentOf.has(foldUp(w)))accentOf.set(foldUp(w),w.charAt(0).toUpperCase()+w.slice(1).toLowerCase())};
+ list.forEach(g=>(String(g.name||"")+" "+String(g.surname||"")).split(/[\s-]+/).forEach(add));
+ COMMON_NAMES.forEach(add);
+}
+const properWord=w=>{if(!w)return w;const k=foldUp(w);if(!/[a-zα-ωάέήίόύώϊϋΐΰς]/.test(w)&&accentOf.has(k))return accentOf.get(k);
+ const lo=w.toLocaleLowerCase("el");return lo.charAt(0).toLocaleUpperCase("el")+lo.slice(1)};
+const properName=s=>String(s||"").trim().replace(/\s+/g," ").split(" ").map(p=>p.split("-").map(properWord).join("-")).join(" ");
+function properGuests(list){buildAccents(list);list.forEach(g=>{g.name=properName(g.name);g.surname=properName(g.surname)});return list}
 const size=g=>1+(Number(g.partners)||0);
 const isVip=g=>VIP_SAL.test(g.salutation)||(plan.vipExtra||[]).includes(g.id);
 const officeText=g=>{const o=(g.office||"").trim(),s=(g.statusType||"").trim();if(!o||o==="ΟΥΔΕΝ")return"";return s==="ΠΡΩΗΝ"&&!/ΠΡΩΗΝ/i.test(o)?"Πρώην "+o:o};
@@ -425,7 +440,7 @@ async function load(body){
  note("Φόρτωση εγγραφών…");
  const {r,j}=await call(body||{token:token(),action:"load"});
  if(!r.ok||!j.ok)throw Error(j.error||"Ο Worker δεν απάντησε");
- guests=j.guests||[];byId=new Map(guests.map(g=>[g.id,g]));
+ guests=properGuests(j.guests||[]);byId=new Map(guests.map(g=>[g.id,g]));
  plan=Object.assign(defaultPlan(),j.plan||{});plan.assign=plan.assign||{};plan.locked=plan.locked||{};plan.vipExtra=plan.vipExtra||[];
  updated=j.updated;conflict=false;dirty=false;
  el("loginBox").hidden=true;el("app").hidden=false;render();

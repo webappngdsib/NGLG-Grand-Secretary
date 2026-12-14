@@ -26,7 +26,9 @@ export function applyLogisticsOverrides(attendees, overrides) {
     .map(row => {
       const first = byName.get(nameKey(row.name)) || {}, name = first.name_fix || row.name;
       return { ...row, ...first, ...(name !== row.name ? byName.get(nameKey(name)) : {}), name };
-    });
+    })
+    // removed: true — αφαιρέθηκε από τη λίστα με απόφαση της Μεγάλης Γραμματείας (ο συγχρονισμός Gmail δεν τον επαναφέρει)
+    .filter(row => row.removed !== true);
   return linkRoommates(rows);
 }
 

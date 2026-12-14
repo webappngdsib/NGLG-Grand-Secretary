@@ -1,4 +1,4 @@
-// ═══ ΚΕΡΚΥΡΑ 2026 — ΣΥΝΟΨΗ EMAIL (corfu-2026/email-summary.gs) · ΕΚΔΟΣΗ 1 · γράφτηκε 2 Δεκεμβρίου 2026 ═══
+// ═══ ΚΕΡΚΥΡΑ 2026 — ΣΥΝΟΨΗ EMAIL (corfu-2026/email-summary.gs) · ΕΚΔΟΣΗ 2 · γράφτηκε 14 Δεκεμβρίου 2026 ═══
 /**
  * Κέρκυρα 2026 — «ΣΥΝΟΨΗ ΜΕΤΑΚΙΝΗΣΗΣ ΚΑΙ ΔΙΑΜΟΝΗΣ» για το email «ΠΡΩΙΝΗ ΕΝΗΜΕΡΩΣΗ ΣΥΜΜΕΤΟΧΩΝ».
  * Επικολλάται στο Apps Script του δείπνου (αποθετήριο webappngdsib/nglg-registration-forms).
@@ -28,7 +28,7 @@ function corfuSummary_() {
   const rows = att.filter(function (a) { return a && typeof a.name === 'string'; }).map(function (a) {
     const first = by[corfuKey_(a.name)] || {}, name = first.name_fix || a.name;
     return Object.assign({}, a, first, name !== a.name ? (by[corfuKey_(name)] || {}) : {}, { name: name });
-  });
+  }).filter(function (r) { return r.removed !== true; });
   const isResident = function (r) { return /Κάτοικος/i.test(r.travel || ''); };
   const isUnknown = function (r) { return !String(r.travel || '').trim() || /Δεν δηλώθηκε/i.test(r.travel); };
   const isPrivate = function (r) { return !isResident(r) && /Ιδιωτικ/i.test(r.travel || ''); };

@@ -6362,7 +6362,7 @@ const fs=require('fs');const base=process.argv[1];
 global.UrlFetchApp={fetch:u=>{const f=u.replace(/^.*corfu-2026\//,'').replace(/\?.*/,'');const t=fs.readFileSync(base+f,'utf8');return{getResponseCode:()=>200,getContentText:()=>t}}};
 eval(fs.readFileSync(base+'email-summary.gs','utf8')+';global.f=corfuSummary_');
 import(process.argv[2]).then(L=>{const s=f();const a=JSON.parse(fs.readFileSync(base+'attendees.json')).attendees,o=JSON.parse(fs.readFileSync(base+'overrides.json')).overrides;
-const p=L.summarizeLogistics(L.applyLogisticsOverrides(a,o));console.log(JSON.stringify({s,p,n:a.length}))});"""
+const p=L.summarizeLogistics(L.applyLogisticsOverrides(a,o));console.log(JSON.stringify({s,p,n:L.applyLogisticsOverrides(a,o).length}))});"""
     out = json.loads(subprocess.run(['node', '-e', js, str(ROOT / 'corfu-2026') + '/', (ROOT / 'core/corfu-logistics.js').as_uri()],
                                     capture_output=True, text=True, check=True).stdout)
     s, p = out['s'], out['p']
@@ -6614,7 +6614,7 @@ def test_corfu_dashboard_tiles_teletarchis_dinner_and_excel(browser, base_url, w
     page.wait_for_selector('#mainTable td.name')
     assert page.locator('h1').count() == 1
     cards = page.locator('nav.cards > article.card h2').all_inner_texts()
-    assert cards == ['🛏 Πίνακας Διαμονής', '🎖 ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ', '🚌 Πίνακας Λεωφορείων', '📋 Αναλυτικός Πίνακας Δηλωσάντων'], cards
+    assert cards == ['🛏 Πίνακας Διαμονής', '🎖 ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ', '🚌 Πίνακας Λεωφορείων', '📋 Αναλυτικός Πίνακας Δηλωσάντων', '🍽 ΔΕΙΠΝΟ ΤΡΑΠΕΖΙΑ'], cards
     assert page.locator('nav.cards button.xls').count() == 4
     assert int(page.locator('#nRooms').inner_text()) > 0 and page.locator('#nDinner').inner_text() == '—'
     assert page.locator('#nBus').inner_text() == page.locator('#nBus2').inner_text()
@@ -6990,11 +6990,12 @@ def test_corfu_rokas_not_in_hotel_room_plan():
 import(process.argv[1]).then(L => { const fs = require('fs');
   const a = JSON.parse(fs.readFileSync(process.argv[2])).attendees, o = JSON.parse(fs.readFileSync(process.argv[3])).overrides;
   const rows = L.applyLogisticsOverrides(a, o), plan = L.buildRoomPlan(rows), x = rows.find(r => r.name === 'ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ');
-  console.log(JSON.stringify({ inPlan: plan.rooms.some(room => room.names.includes('ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ')), cat: L.roomCategory(x), room: x.room })); })""",
+  console.log(JSON.stringify({ inPlan: plan.rooms.some(room => room.names.includes('ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ')), inRows: !!x, inRaw: a.some(r => r.name === 'ΣΠΥΡΙΔΩΝ ΡΟΚΑΣ') })); })""",
         (ROOT / 'core/corfu-logistics.js').as_uri(), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')],
         capture_output=True, text=True, check=True)
     v = json.loads(r.stdout)
-    assert v['inPlan'] is False and v['cat'] == '' and v['room'].startswith('Χωρίς ξενοδοχείο'), v
+    # 14/12/2026: αφαιρέθηκε εντελώς από τη λίστα (overrides «removed»), ό,τι κι αν φέρει ο συγχρονισμός
+    assert v['inPlan'] is False and v['inRows'] is False and v['inRaw'] is True, v
 
 
 def test_corfu_room_plan_has_check_in_out_and_nights():
@@ -7131,10 +7132,11 @@ import(process.argv[1]).then(L => { const fs = require('fs');
     v = json.loads(r.stdout)
     assert v['p'][0].startswith('Πούλμαν ΕΜΣτΕ') and '45 €' in v['p'][1] and v['p'][2] == 'paid', v
     # 14/12: φιλοξενία ΕΜΣτΕ με συμμετοχή 45 €/βράδυ (occupant_rate) — τα άλλα 45 € η ΕΜΣτΕ — με τον Ι. Σφυράκη
-    assert 'όχι πούλμαν' in v['d'][0] and 'συμμετοχή 45 €' in v['d'][1] and v['d'][3] == 'shared', v
+    # νεότερη αλλαγή 14/12: κανονικό δίκλινο συγκατοίκησης — όλο η ΕΜΣτΕ (90 €/βράδυ), χωρίς συμμετοχή
+    assert 'όχι πούλμαν' in v['d'][0] and 'συγκατοίκησης ΕΜΣτΕ' in v['d'][1] and v['d'][3] == 'shared', v
     assert v['w'] == ['με τη σύζυγο'] * 4, v
     # Γεράκιος: ειδική συνθήκη, χρεώνει η ΕΜΣτΕ 90 €/βραδιά (hosted_rate)· Σφυράκης + Δουβάρας στο ίδιο δίκλινο (Δουβάρας 45 €, ΕΜΣτΕ 45 €)· Ρόης μόνος, χωρίς χρέωση (ΕΜΣτΕ 90 €)
-    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 45, 45, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΡΟΗΣ ΣΠΥΡΙΔΩΝ'], 0, 90, 'μόνος, χωρίς χρέωση']], v
+    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 0, 90, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΡΟΗΣ ΣΠΥΡΙΔΩΝ'], 0, 90, 'μόνος, χωρίς χρέωση']], v
     assert '18' in json.dumps(v['d'][2]) and '20' in json.dumps(v['d'][2]), v
 
 
@@ -7155,3 +7157,13 @@ def test_corfu_room_fee_column_shows_stay_total(browser, base_url):
     assert d['Β ΒΗΤΑ κ. Γ ΓΑΜΜΑ'] == 'ΕΜΣτΕ 180 €2 × 90 €', fees
     assert page.locator('#roomTable th', has_text='Χρέωση (σύνολο)').count() == 1
     page.close()
+
+
+def test_corfu_dinner_tables_page_static():
+    """🍽 ΔΕΙΠΝΟ ΤΡΑΠΕΖΙΑ: σελίδα χωρίς προσωπικά δεδομένα — όλα ζωντανά από /api/dinner-seating· σύνδεσμος από το μενού Κέρκυρας."""
+    html = (ROOT / 'corfu-2026/dinner-tables.html').read_text(encoding='utf-8')
+    assert '/api/dinner-seating' in html and 'corfu2026-gala-token' in html
+    assert 'noindex' in html and '@' not in re.sub(r'@(media|page)', '', html)
+    for tab in ('setup', 'plan', 'vip', 'names', 'tables'):
+        assert f'data-tab="{tab}"' in html and f'data-view="{tab}"' in html
+    assert 'href="dinner-tables.html"' in (ROOT / 'corfu-2026/index.html').read_text(encoding='utf-8')

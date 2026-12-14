@@ -68,7 +68,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{background:#155a35}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin:0 0 14px}
 .card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--navy);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px #0a18300a;min-width:0}
-.card h2{font-size:16px;color:var(--navy);letter-spacing:.01em}.card.c-room{border-top-color:#244d80}.card.c-tel{border-top-color:var(--gold)}.card.c-bus{border-top-color:#0f766e}.card.c-list{border-top-color:#7c3aed}
+.card h2{font-size:16px;color:var(--navy);letter-spacing:.01em}.card.c-room{border-top-color:#244d80}.card.c-tel{border-top-color:var(--gold)}.card.c-bus{border-top-color:#0f766e}.card.c-list{border-top-color:#7c3aed}.card.c-dinner{border-top-color:#b45309}
 .kv{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#41546d}.kv b{font-size:18px;color:var(--navy);margin-right:4px}.kv .bad b{color:var(--bad)}
 .card .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.card a.go{display:inline-block;padding:7px 11px;border-radius:7px;border:1px solid #aebed0;color:#1a3859;font-weight:650;font-size:13.5px;text-decoration:none}.card a.go:hover{background:#eef4fb}
 #telTable td{border-bottom:1px solid #fff}#telTable tr.ok td{background:var(--okbg);color:#14532d}#telTable tr.bad td{background:var(--badbg);color:var(--bad);font-weight:700}#telTable td.who{font-weight:700}
@@ -121,6 +121,9 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 <article class="card c-list"><h2>📋 Αναλυτικός Πίνακας Δηλωσάντων</h2>
 <div class="kv"><span><b id="nTotal2">—</b> Δηλώσεις</span><span><b id="nMaxOk">—</b> Εν ενεργεία ΜΑΞ που δήλωσαν</span><span><b id="nDinnerDecl">—</b> Δηλώσαντες με δήλωση δείπνου</span></div>
 <div class="acts"><a class="go" href="#diloseis">Πίνακας ↓</a><button type="button" class="xls" data-xls="list">⬇ Excel</button></div></article>
+<article class="card c-dinner"><h2>🍽 ΔΕΙΠΝΟ ΤΡΑΠΕΖΙΑ</h2>
+<div class="kv"><span>Σχεδιάγραμμα τραπεζιών 19/12 · κατηγορίες (επίσημα, 8, 10, 12 θέσεων)</span><span>Αυτόματη διάταξη ανά Στοά · Πσεβ. σε δική σας λίστα</span><span>Πινάκιο ονομάτων · κατάλογος ανά τραπέζι · εκτύπωση</span></div>
+<div class="acts"><a class="go" href="dinner-tables.html">Άνοιγμα ›</a></div></article>
 </nav>
 
 <section class="panel" id="diamoni" aria-labelledby="roomHeading">

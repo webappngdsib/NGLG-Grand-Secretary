@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#112443">
+<title>Κέρκυρα 2026 | Δείπνο — Τραπέζια</title>
+<style>
+:root{--navy:#10223d;--blue:#244d80;--gold:#af893e;--paper:#f5f7fb;--line:#dfe5ee;--muted:#64748b;--ok:#0d7a3e;--okbg:#e6f6ec;--bad:#c01d1d;--badbg:#fdecec;--vip:#7c3aed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:#172640;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(120deg,#10223d,#203e65);color:#fff;padding:14px 20px;border-bottom:3px solid var(--gold)}
+.wrap{max-width:1320px;margin:auto}
+header .eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#e9d7b3;font-weight:700}
+header a{color:#e9d7b3}
+h1{font-size:clamp(19px,2.4vw,25px);line-height:1.2;margin:3px 0 2px;font-weight:760}
+header p{color:#e4ebf4;margin:0;font-size:13px}
+main{max-width:1320px;margin:0 auto;padding:12px 16px 40px}
+button,select,input{font:inherit}
+button{font-size:13.5px;padding:7px 11px;border-radius:7px;border:1px solid #aebed0;background:#fff;color:#1a3859;font-weight:650;cursor:pointer}
+button:hover{background:#eef4fb}button:disabled{opacity:.55;cursor:default}
+button.primary{background:#19385f;color:#fff;border-color:#19385f}button.primary:hover{background:#10284a}
+button.gold{background:var(--gold);color:#fff;border-color:var(--gold)}button.gold:hover{background:#94732f}
+button.danger{color:var(--bad);border-color:#e3b4b4}
+input,select{border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;background:#fff;max-width:100%}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:flex;align-items:baseline;gap:7px}
+.kpi strong{font-size:22px;color:var(--navy)}.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi.warn{border-color:#ead7ab;background:#fff9ed}.kpi.bad{border-color:#f0b4b4;background:var(--badbg)}.kpi.bad strong{color:var(--bad)}
+.notice{margin:0 0 10px;padding:8px 12px;border-radius:9px;background:#fff9ed;border:1px solid #ead7ab;color:#73531d;font-size:13.5px}
+.notice.ok{background:#edfaf5;border-color:#b9e9d9;color:#126149}.notice.err{background:var(--badbg);border-color:#f0b4b4;color:var(--bad)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px;border-bottom:2px solid var(--navy)}
+.tabs button{border-radius:8px 8px 0 0;border-bottom:0;background:#e8edf4}
+.tabs button[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 2px 10px #0a18300a;margin-bottom:12px;overflow:hidden}
+.top{padding:10px 14px;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:end;border-bottom:1px solid var(--line)}
+h2{font-size:17px;margin:0;color:var(--navy)}.sub{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pad{padding:12px 14px}
+table{border-collapse:collapse;width:100%}
+th{background:#f1f4f9;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#475569;padding:7px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+td.num,th.num{text-align:center;white-space:nowrap}
+.cats input[type=text]{width:100%;min-width:140px}.cats input[type=number]{width:76px}
+.cats td{white-space:nowrap}
+.hint{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;background:#eef2f7;color:#334155;white-space:nowrap}
+.tag.vip{background:#efe7ff;color:var(--vip)}.tag.lock{background:#fff4d6;color:#8a6a2c}.tag.off{background:#fdf3dc;color:#8a6a2c}
+.who b{color:#142c48}.who small{color:var(--muted)}
+/* Σχεδιάγραμμα */
+.hall{padding:16px 14px 22px;background:repeating-linear-gradient(0deg,#fbfcfe,#fbfcfe 38px,#f4f7fb 38px,#f4f7fb 39px)}
+.stage{margin:0 auto 6px;max-width:560px;text-align:center;font-size:12px;font-weight:800;letter-spacing:3px;color:#8a6a2c;border:2px solid var(--gold);border-radius:8px;background:#fdf8ee;padding:4px}
+.row-off{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;padding:10px 0 18px;border-bottom:2px dashed #d9c79e;margin-bottom:16px}
+.grid{display:grid;gap:16px 12px;justify-items:center}
+.tbl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:2px solid #2b4d7a;background:#fff;color:#142c48;cursor:pointer;padding:6px;box-shadow:0 2px 6px #0a183014;transition:transform .08s}
+.tbl:hover{transform:scale(1.04)}
+.tbl.round{border-radius:50%}.tbl.rect{border-radius:10px}
+.tbl.off{border-color:var(--gold);background:#fdf8ee}
+.tbl .no{font-weight:850;font-size:17px;line-height:1.1}
+.tbl .cnt{font-size:12px;font-weight:700;color:#475569}
+.tbl .lg{font-size:10px;line-height:1.15;color:#475569;max-height:3.5em;overflow:hidden}
+.tbl.full{background:#e6f6ec;border-color:var(--ok)}.tbl.over{background:var(--badbg);border-color:var(--bad)}
+.tbl.empty{border-style:dashed;opacity:.75}
+.tbl.sel{outline:3px solid var(--gold);outline-offset:3px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 14px;border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #2b4d7a;vertical-align:-2px;margin-right:4px}
+/* Ανά τραπέζι */
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;padding:12px 14px}
+.tcard{border:1px solid var(--line);border-top:4px solid #2b4d7a;border-radius:10px;padding:8px 10px;break-inside:avoid;page-break-inside:avoid;background:#fff}
+.tcard.off{border-top-color:var(--gold)}.tcard.over{border-top-color:var(--bad)}
+.tcard h3{margin:0 0 4px;font-size:15px;color:var(--navy);display:flex;justify-content:space-between;gap:8px}
+.tcard ol{margin:0;padding-left:20px;font-size:13.5px}.tcard li{margin:1px 0}
+.tcard .tot{font-weight:700;font-size:13px;border-top:1px solid var(--line);margin-top:5px;padding-top:4px}
+.move{max-width:190px;font-size:12.5px;padding:3px 5px}
+.search{min-width:220px}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(720px,96vw);width:100%;box-shadow:0 20px 60px #0a183055}
+dialog::backdrop{background:#0a183066}
+dialog .top{position:sticky;top:0;background:#fff}
+.sticky{position:sticky;top:0;z-index:2}
+.hide{display:none!important}
+.printhead{display:none}
+@media(max-width:700px){main{padding:8px 8px 30px}.grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important}.tbl{max-width:100%;transform:scale(.9)}.hall{overflow-x:auto}.kpi strong{font-size:18px}.search{min-width:0;width:100%}.cats td{white-space:normal}}
+@page{size:A4 portrait;margin:11mm}
+@media print{
+ header,.tabs,.tools,.noprint,#status,.kpis,.legend{display:none!important}
+ body{background:#fff;font-size:12px}main{padding:0}
+ .panel{box-shadow:none;border:0}
+ .printhead{display:block;text-align:center;margin:0 0 8px;font-size:13px}
+ .printhead b{font-size:15px}
+ .move{display:none}.tbl:hover{transform:none}
+ .tcards{grid-template-columns:1fr 1fr;padding:0}
+ td,th{padding:3px 5px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">Εθνική Μεγάλη Στοά της Ελλάδος · Μεγάλη Γραμματεία</div>
+<h1>🍽 Δείπνο 19/12/2026 · Κέρκυρα — Τραπέζια</h1>
+<p>Διάταξη τραπεζιών · πινάκιο ονομάτων · κατάλογος ανά τραπέζι — <a href="./">← Κέρκυρα 2026</a></p>
+</div></header>
+<main>
+<div id="status" class="notice" role="status">Φόρτωση…</div>
+<div class="noprint" id="loginBox" hidden>
+ <div class="panel"><div class="pad">
+  <h2>🔑 Σύνδεση</h2>
+  <p class="sub">Τα ονόματα έρχονται από τις εγγραφές του δείπνου (μόνο όνομα, Στοά, αξίωμα, συνοδοί — όχι κινητά ή email). Βάλτε <b>μία φορά</b> το κλειδί της «Εξαγωγής δηλώσεων»· η συσκευή μένει συνδεδεμένη 30 ημέρες και το κλειδί δεν αποθηκεύεται.</p>
+  <p class="tools" style="margin-top:8px"><input id="keyInput" type="password" autocomplete="off" placeholder="Κλειδί Εξαγωγής" style="min-width:260px"><button class="primary" id="loginBtn" type="button">Σύνδεση</button></p>
+ </div></div>
+</div>
+
+<div id="app" hidden>
+<div class="kpis" id="kpis"></div>
+<div class="tabs" role="tablist">
+ <button type="button" role="tab" data-tab="setup" aria-selected="true">⚙ Κατηγορίες τραπεζιών</button>
+ <button type="button" role="tab" data-tab="plan">🗺 Σχεδιάγραμμα</button>
+ <button type="button" role="tab" data-tab="vip">⭐ Πσεβ. — δική σας τοποθέτηση</button>
+ <button type="button" role="tab" data-tab="names">🔤 Πινάκιο ονομάτων</button>
+ <button type="button" role="tab" data-tab="tables">🍽 Ανά τραπέζι</button>
+</div>
+
+<!-- 1. Κατηγορίες -->
+<section class="panel" data-view="setup">
+ <div class="top"><div><h2>⚙ Κατηγορίες τραπεζιών</h2><p class="sub">Δηλώστε ποια τραπέζια υπάρχουν: πόσα <b>επίσημα</b> και με πόσες θέσεις, και μετά πόσα έχουν 8, 10, 12 θέσεις κ.λπ. Προσθέστε όσες κατηγορίες θέλετε.</p></div>
+ <div class="tools"><button type="button" id="addCat">➕ Νέα κατηγορία</button></div></div>
+ <div style="overflow-x:auto"><table class="cats"><thead><tr><th>Κατηγορία</th><th class="num">Θέσεις / τραπέζι</th><th class="num">Πλήθος τραπεζιών</th><th class="num">Επίσημο</th><th class="num">Σχήμα</th><th class="num">Σύνολο θέσεων</th><th></th></tr></thead><tbody id="catRows"></tbody></table></div>
+ <div class="pad" id="capNote"></div>
+ <div class="pad" style="border-top:1px solid var(--line)">
+  <h2 style="font-size:15px">▶ Διαμόρφωση</h2>
+  <p class="sub">Κύριο κριτήριο: <b>οι αδελφοί της ίδιας Στοάς κάθονται μαζί</b> (και κάθε αδελφός μαζί με τους συνοδούς του). Μετά, γειτονικά τραπέζια ίδιας Επαρχίας.
+  Οι <b>Πσεβ.</b> (Πανσεβάσμιοι και Σεβασμιότατοι) <b>δεν</b> τοποθετούνται αυτόματα — τους βάζετε εσείς από την καρτέλα «⭐ Πσεβ.» (π.χ. στα επίσημα). Τα αυτόματα τραπέζια είναι μόνο τα μη επίσημα.
+  Όποιον μετακινείτε με το χέρι «κλειδώνει» 🔒 και η αυτόματη διάταξη δεν τον αλλάζει.</p>
+  <p class="tools" style="margin-top:8px">
+   <button type="button" class="gold" id="autoNew">➕ Τοποθέτηση μόνο όσων δεν έχουν τραπέζι</button>
+   <button type="button" class="primary" id="autoAll">🔄 Πλήρης νέα διάταξη (κρατά τους 🔒)</button>
+   <button type="button" id="unlockAll">🔓 Ξεκλείδωμα όλων</button>
+   <button type="button" class="danger" id="clearAll">✖ Άδειασμα όλων των τραπεζιών</button>
+  </p>
+  <p class="tools" style="margin-top:8px"><label class="hint">Τραπέζια ανά σειρά στο σχεδιάγραμμα <input type="number" id="cols" min="2" max="14" style="width:70px"></label>
+   <label class="hint">Ονομασία επισήμων <input type="text" id="offPrefix" style="width:70px"></label></p>
+ </div>
+ <div class="pad" style="border-top:1px solid var(--line)" id="unassignedBox"></div>
+</section>
+
+<!-- 2. Σχεδιάγραμμα -->
+<section class="panel" data-view="plan" hidden>
+ <div class="top"><div><h2>🗺 Σχεδιάγραμμα αίθουσας</h2><p class="sub">Πατήστε ένα τραπέζι για να δείτε ποιοι κάθονται και να μετακινήσετε άτομα.</p></div>
+ <div class="tools"><button type="button" onclick="window.print()">🖨 Εκτύπωση / PDF</button></div></div>
+ <div class="printhead"><b>Δείπνο 19/12/2026 · Κέρκυρα — Σχεδιάγραμμα τραπεζιών</b><br><span class="stamp"></span></div>
+ <div class="hall" id="hall"></div>
+ <div class="legend"><span><i></i>με κενές θέσεις</span><span><i style="background:#e6f6ec;border-color:#0d7a3e"></i>γεμάτο</span><span><i style="background:#fdecec;border-color:#c01d1d"></i>υπεράριθμο</span><span><i style="background:#fdf8ee;border-color:#af893e"></i>επίσημο</span><span><i style="border-style:dashed"></i>άδειο</span></div>
+</section>
+
+<!-- 3. Πσεβ. -->
+<section class="panel" data-view="vip" hidden>
+ <div class="top"><div><h2>⭐ Πσεβ. — τοποθέτηση από εσάς</h2><p class="sub">Πανσεβάσμιοι και Σεβασμιότατοι: επιλέξτε τραπέζι για τον καθένα (επίσημο ή οποιοδήποτε άλλο). Μπορείτε να προσθέσετε στη λίστα και άλλον αδελφό.</p></div>
+ <div class="tools"><select id="vipAdd" class="move" style="max-width:280px"><option value="">➕ Προσθήκη αδελφού στη λίστα…</option></select><button type="button" onclick="window.print()">🖨 Εκτύπωση</button></div></div>
+ <div class="printhead"><b>Δείπνο 19/12/2026 — Πσεβ. και επίσημα τραπέζια</b><br><span class="stamp"></span></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Ονοματεπώνυμο</th><th>Αξίωμα</th><th>Στοά</th><th class="num">Συνοδοί</th><th>Τραπέζι</th></tr></thead><tbody id="vipRows"></tbody></table></div>
+</section>
+
+<!-- 4. Πινάκιο -->
+<section class="panel" data-view="names" hidden>
+ <div class="top"><div><h2>🔤 Πινάκιο ονομάτων</h2><p class="sub">Αλφαβητικά: ονοματεπώνυμο, σε ποιο τραπέζι κάθεται και πόσα άτομα έχει το τραπέζι.</p></div>
+ <div class="tools"><input type="search" id="q" class="search" placeholder="Αναζήτηση ονόματος ή Στοάς"><button type="button" onclick="window.print()">🖨 Εκτύπωση / PDF</button><button type="button" id="csvBtn">⬇ CSV</button></div></div>
+ <div class="printhead"><b>Δείπνο 19/12/2026 · Κέρκυρα — Πινάκιο ονομάτων</b><br><span class="stamp"></span></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Ονοματεπώνυμο</th><th>Στοά</th><th class="num">Άτομα</th><th class="num">Τραπέζι</th><th class="num">Άτομα τραπεζιού</th><th class="noprint">Μετακίνηση</th></tr></thead><tbody id="nameRows"></tbody></table></div>
+</section>
+
+<!-- 5. Ανά τραπέζι -->
+<section class="panel" data-view="tables" hidden>
+ <div class="top"><div><h2>🍽 Κατάλογος ανά τραπέζι</h2><p class="sub">Κάθε τραπέζι με όσους κάθονται (και τους συνοδούς τους) και το σύνολο ατόμων.</p></div>
+ <div class="tools"><button type="button" onclick="window.print()">🖨 Εκτύπωση / PDF</button></div></div>
+ <div class="printhead"><b>Δείπνο 19/12/2026 · Κέρκυρα — Κατάλογος ανά τραπέζι</b><br><span class="stamp"></span></div>
+ <div class="tcards" id="tcards"></div>
+</section>
+</div>
+
+<dialog id="dlg"><div class="top"><div><h2 id="dlgTitle"></h2><p class="sub" id="dlgSub"></p></div><div class="tools"><button type="button" onclick="dlg.close()">Κλείσιμο</button></div></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Ονοματεπώνυμο</th><th>Στοά</th><th class="num">Άτομα</th><th>Μετακίνηση</th></tr></thead><tbody id="dlgRows"></tbody></table></div>
+<div class="pad"><label class="hint">Προσθήκη στο τραπέζι: <select id="dlgAdd" class="move" style="max-width:340px"></select></label></div></dialog>
+</main>
+
+<script>
+"use strict";
+// Τα ονόματα έρχονται ζωντανά από τον Worker των εγγραφών (POST /api/dinner-seating), με το ίδιο token 30 ημερών
+// της «🔑 Σύνδεσης δείπνου» της σελίδας Κέρκυρα 2026. Το σχέδιο (κατηγορίες, τραπέζια, ποιος κάθεται πού)
+// αποθηκεύεται στη βάση του Worker — όχι σε αυτό το δημόσιο αποθετήριο.
+const API="https://nglg-gala-registrations.dskiad.workers.dev/api/dinner-seating";
+const TOKEN_KEY="corfu2026-gala-token";
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const readLS=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const token=()=>{const t=readLS(TOKEN_KEY);return t&&t.token&&t.expires*1000>Date.now()?t.token:null};
+const collator=new Intl.Collator("el",{sensitivity:"base"});
+const VIP_SAL=/^(Πανσεβάσμιε|Σεβασμιότατε)$/;
+const SAL_SHORT={"Πανσεβάσμιε":"Πσεβ.","Σεβασμιότατε":"Σεβμτ.","Λίαν Σεβάσμιε":"Λ.Σεβ.","Σεβάσμιε":"Σεβ.","Αδελφέ":"Αδ."};
+
+let guests=[],byId=new Map(),plan=null,updated=null,dirty=false,saving=false,saveTimer=null,conflict=false;
+
+const defaultPlan=()=>({version:1,cols:6,offPrefix:"Ε",
+ categories:[{id:"c1",name:"Επίσημο",seats:12,count:1,official:true,shape:"rect"},{id:"c2",name:"Τραπέζι 10 θέσεων",seats:10,count:0,official:false,shape:"round"}],
+ assign:{},locked:{},vipExtra:[]});
+
+// ── Βοηθητικά ──
+const lodgeShort=l=>String(l||"").replace(/\s*υπ[’']\s*αριθμ\.\s*/," ").replace(/\s*έτος\s+Ιδρ\.\s*\d+/,"").trim()||"—";
+const fullName=g=>(g.surname+" "+g.name).trim();
+const size=g=>1+(Number(g.partners)||0);
+const isVip=g=>VIP_SAL.test(g.salutation)||(plan.vipExtra||[]).includes(g.id);
+const officeText=g=>{const o=(g.office||"").trim(),s=(g.statusType||"").trim();if(!o||o==="ΟΥΔΕΝ")return"";return s==="ΠΡΩΗΝ"&&!/ΠΡΩΗΝ/i.test(o)?"Πρώην "+o:o};
+
+// Τραπέζια από τις κατηγορίες: επίσημα «Ε1, Ε2…», τα υπόλοιπα αριθμημένα 1, 2, 3… με τη σειρά των κατηγοριών.
+function tables(){
+ const out=[];let off=0,n=0;
+ for(const c of plan.categories){const k=Math.max(0,Math.min(200,Number(c.count)||0));
+  for(let i=1;i<=k;i++){const t={id:c.id+"-"+i,cat:c,seats:Math.max(1,Number(c.seats)||1),official:!!c.official,shape:c.shape||"round"};
+   t.label=c.official?(plan.offPrefix||"Ε")+(++off):String(++n);out.push(t)}}
+ return out;
+}
+function tableMap(){const ts=tables(),m=new Map(ts.map(t=>[t.id,t]));return{ts,m}}
+function occupancy(ts){const occ=new Map(ts.map(t=>[t.id,[]]));
+ for(const g of guests){const tid=plan.assign[g.id];if(tid&&occ.has(tid))occ.get(tid).push(g)}
+ return occ}
+const used=list=>list.reduce((s,g)=>s+size(g),0);
+
+// Αναθέσεις σε τραπέζια που δεν υπάρχουν πια (μειώθηκε το πλήθος) → χωρίς τραπέζι
+function pruneAssign(){const ids=new Set(tables().map(t=>t.id));
+ for(const k of Object.keys(plan.assign)){if(!ids.has(plan.assign[k])||!byId.has(Number(k))){delete plan.assign[k];delete plan.locked[k]}}}
+
+// ── Αυτόματη διάταξη ──
+// Στόχος: κάθε Στοά σε όσο λιγότερα τραπέζια γίνεται· όσα δεν γεμίζουν τραπέζι μοιράζονται με Στοές ίδιας Επαρχίας.
+function autoArrange(full){
+ pruneAssign();
+ const {ts}=tableMap();
+ const regular=ts.filter(t=>!t.official);
+ if(!regular.length){note("Δεν υπάρχουν μη επίσημα τραπέζια για αυτόματη τοποθέτηση — προσθέστε κατηγορίες.",true);return}
+ if(full)for(const g of guests){if(!plan.locked[g.id]&&!isVip(g))delete plan.assign[g.id]}
+ const occ=occupancy(ts),free=new Map(ts.map(t=>[t.id,t.seats-used(occ.get(t.id))]));
+ const provOf=new Map(ts.map(t=>[t.id,new Set(occ.get(t.id).map(g=>g.province))]));
+ const lodgeOf=new Map(ts.map(t=>[t.id,new Set(occ.get(t.id).map(g=>g.lodge))]));
+ const todo=guests.filter(g=>!plan.assign[g.id]&&!isVip(g));
+ // ομάδες ανά Στοά, μεγαλύτερες πρώτα, με τις Επαρχίες μαζί
+ const groups=new Map();for(const g of todo){const k=g.lodge||"—";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(g)}
+ const provTot=new Map();for(const g of todo)provTot.set(g.province,(provTot.get(g.province)||0)+size(g));
+ const list=[...groups.values()].map(us=>({us:us.sort((a,b)=>size(b)-size(a)),tot:used(us),prov:us[0].province,lodge:us[0].lodge}))
+  .sort((a,b)=>(provTot.get(b.prov)-provTot.get(a.prov))||collator.compare(a.prov,b.prov)||(b.tot-a.tot));
+ const put=(g,t)=>{plan.assign[g.id]=t.id;free.set(t.id,free.get(t.id)-size(g));provOf.get(t.id).add(g.province);lodgeOf.get(t.id).add(g.lodge)};
+ const isEmpty=t=>free.get(t.id)===t.seats;
+ let failed=0;
+ for(const grp of list){
+  let rest=grp.us.slice();
+  while(rest.length){
+   const need=used(rest);
+   // 1) χωράει όλο το υπόλοιπο σε τραπέζι που ήδη έχει κόσμο (ίδια Στοά > ίδια Επαρχία > καλύτερο ταίριασμα)
+   const score=t=>(lodgeOf.get(t.id).has(grp.lodge)?0:provOf.get(t.id).has(grp.prov)?1:2);
+   let cand=regular.filter(t=>!isEmpty(t)&&free.get(t.id)>=need).sort((a,b)=>score(a)-score(b)||(free.get(a.id)-free.get(b.id)));
+   if(cand.length&&score(cand[0])<2){rest.forEach(g=>put(g,cand[0]));rest=[];break}
+   // 2) άδειο τραπέζι που το χωρά ολόκληρο (το μικρότερο κατάλληλο)
+   const empt=regular.filter(isEmpty);
+   const fit=empt.filter(t=>t.seats>=need).sort((a,b)=>a.seats-b.seats);
+   if(fit.length){
+    // αν το υπόλοιπο είναι μικρό και υπάρχει τραπέζι με κενό (άλλης Επαρχίας), προτίμησέ το αντί να «καεί» άδειο τραπέζι
+    if(cand.length&&need<fit[0].seats/2){rest.forEach(g=>put(g,cand[0]));rest=[];break}
+    rest.forEach(g=>put(g,fit[0]));rest=[];break}
+   if(cand.length){rest.forEach(g=>put(g,cand[0]));rest=[];break}
+   // 3) η Στοά δεν χωρά σε ένα τραπέζι: γέμισε το μεγαλύτερο άδειο, μετά συνέχισε με το υπόλοιπο
+   if(empt.length){const t=empt.sort((a,b)=>b.seats-a.seats)[0];
+    const left=[];for(const g of rest){if(size(g)<=free.get(t.id))put(g,t);else left.push(g)}
+    if(left.length===rest.length){rest=left;break}rest=left;continue}
+   // 4) δεν υπάρχουν άδεια: όπου βρεθεί θέση, ένας-ένας
+   const left=[];for(const g of rest){const t=regular.filter(t=>free.get(t.id)>=size(g)).sort((a,b)=>score(a)-score(b)||(free.get(a.id)-free.get(b.id)))[0];if(t)put(g,t);else left.push(g)}
+   failed+=left.length;rest=[];
+  }
+ }
+ // ό,τι δεν μπήκε (δεν υπάρχει χώρος) μένει χωρίς τραπέζι
+ failed=guests.filter(g=>!plan.assign[g.id]&&!isVip(g)).length;
+ changed();
+ note(failed?"⚠ "+failed+" αδελφοί δεν χώρεσαν — προσθέστε τραπέζια ή θέσεις.":"✅ Η διάταξη έγινε. Ελέγξτε το σχεδιάγραμμα και μετακινήστε όποιον θέλετε.",!!failed);
+}
+
+// ── Μετακίνηση με το χέρι ──
+function moveGuest(id,tid){id=Number(id);if(tid){plan.assign[id]=tid;plan.locked[id]=true}else{delete plan.assign[id];delete plan.locked[id]}changed()}
+function tableOptions(sel,ts,occ,current){
+ const o=['<option value="">— χωρίς τραπέζι —</option>'];
+ for(const t of ts){const u=used(occ.get(t.id)),f=t.seats-u;o.push('<option value="'+t.id+'"'+(t.id===current?" selected":"")+'>'+(t.official?"⭐ ":"")+"Τραπέζι "+esc(t.label)+" · "+u+"/"+t.seats+(f<0?" ⚠":"")+"</option>")}
+ return o.join("")}
+function moveSelect(g,ts,occ){return '<select class="move" data-g="'+g.id+'">'+tableOptions(null,ts,occ,plan.assign[g.id])+"</select>"}
+document.addEventListener("change",e=>{const s=e.target.closest("select.move[data-g]");if(s)moveGuest(s.dataset.g,s.value)});
+
+// ── Απόδοση ──
+function render(){
+ pruneAssign();
+ const {ts,m}=tableMap(),occ=occupancy(ts);
+ const persons=guests.reduce((s,g)=>s+size(g),0),seats=ts.reduce((s,t)=>s+t.seats,0);
+ const placed=guests.filter(g=>m.has(plan.assign[g.id])),unplaced=guests.filter(g=>!m.has(plan.assign[g.id]));
+ const over=ts.filter(t=>used(occ.get(t.id))>t.seats);
+ const vips=guests.filter(isVip);
+ el("kpis").innerHTML=[
+  ["",guests.length,"αδελφοί"],["",persons,"άτομα με συνοδούς"],["",ts.length,"τραπέζια"],
+  [seats<persons?"bad":"",seats,"θέσεις"],[unplaced.length?"warn":"",unplaced.length,"χωρίς τραπέζι ("+used(unplaced)+" άτομα)"],
+  ["",vips.filter(g=>!m.has(plan.assign[g.id])).length+"/"+vips.length,"Πσεβ. χωρίς τραπέζι"],
+  [over.length?"bad":"",over.length,"υπεράριθμα τραπέζια"]
+ ].map(([c,v,l])=>'<div class="kpi '+c+'"><strong>'+v+"</strong><span>"+l+"</span></div>").join("");
+ document.querySelectorAll(".stamp").forEach(s=>s.textContent=guests.length+" αδελφοί · "+persons+" άτομα · "+ts.length+" τραπέζια · "+new Date().toLocaleString("el-GR"));
+
+ // κατηγορίες
+ el("catRows").innerHTML=plan.categories.map((c,i)=>'<tr data-i="'+i+'"><td><input type="text" data-f="name" value="'+esc(c.name)+'"></td>'+
+  '<td class="num"><input type="number" min="1" max="40" data-f="seats" value="'+esc(c.seats)+'"></td>'+
+  '<td class="num"><input type="number" min="0" max="200" data-f="count" value="'+esc(c.count)+'"></td>'+
+  '<td class="num"><input type="checkbox" data-f="official"'+(c.official?" checked":"")+'></td>'+
+  '<td class="num"><select data-f="shape"><option value="round"'+(c.shape!=="rect"?" selected":"")+'>● Στρογγυλό</option><option value="rect"'+(c.shape==="rect"?" selected":"")+'>▬ Παραλληλόγραμμο</option></select></td>'+
+  '<td class="num"><b>'+(Number(c.seats)||0)*(Number(c.count)||0)+'</b></td><td class="num"><button type="button" class="danger" data-del="'+i+'" title="Διαγραφή κατηγορίας">✖</button></td></tr>').join("");
+ const offSeats=ts.filter(t=>t.official).reduce((s,t)=>s+t.seats,0),regSeats=seats-offSeats;
+ const vipPersons=used(vips),regPersons=persons-vipPersons;
+ el("capNote").innerHTML='<span class="hint">Επίσημα: <b>'+offSeats+'</b> θέσεις · Λοιπά: <b>'+regSeats+'</b> θέσεις · Σύνολο: <b>'+seats+'</b> θέσεις για <b>'+persons+'</b> άτομα'+
+  ' (εκ των οποίων '+vipPersons+' Πσεβ. με συνοδούς). </span>'+(seats<persons?'<b style="color:var(--bad)">Λείπουν '+(persons-seats)+' θέσεις.</b>':regSeats<regPersons?'<b style="color:#8a6a2c">Τα μη επίσημα δεν φτάνουν για όλους τους μη Πσεβ. ('+regPersons+' άτομα) — κάποιοι θα μπουν στα επίσημα.</b>':'<b style="color:var(--ok)">Φτάνουν οι θέσεις ('+(seats-persons)+' κενές).</b>');
+ el("cols").value=plan.cols;el("offPrefix").value=plan.offPrefix;
+
+ // χωρίς τραπέζι
+ const un=unplaced.slice().sort((a,b)=>collator.compare(fullName(a),fullName(b)));
+ el("unassignedBox").innerHTML=un.length?'<h2 style="font-size:15px">Χωρίς τραπέζι ('+un.length+' αδελφοί · '+used(un)+' άτομα)</h2><table><tbody>'+
+  un.map(g=>'<tr><td class="who"><b>'+esc(fullName(g))+'</b> '+(isVip(g)?'<span class="tag vip">Πσεβ.</span>':"")+'<br><small>'+esc(lodgeShort(g.lodge))+' · '+esc(g.province)+'</small></td><td class="num">'+size(g)+'</td><td>'+moveSelect(g,ts,occ)+'</td></tr>').join("")+"</tbody></table>"
+  :'<p class="hint">✅ Όλοι έχουν τραπέζι.</p>';
+
+ // σχεδιάγραμμα
+ const cols=Math.max(2,Math.min(14,Number(plan.cols)||6));
+ const tblHtml=t=>{const l=occ.get(t.id),u=used(l),cls=["tbl",t.shape,t.official?"off":"",u>t.seats?"over":u===t.seats?"full":u===0?"empty":""].join(" ");
+  const d=Math.round(86+Math.min(40,t.seats*3));const w=t.shape==="rect"?Math.round(d*1.6):d;
+  const lodges=[...new Set(l.filter(g=>!isVip(g)).map(g=>lodgeShort(g.lodge)))];const vipN=l.filter(isVip).length;
+  return '<div class="'+cls+'" style="width:'+w+'px;height:'+d+'px" data-t="'+t.id+'" title="'+esc(t.cat.name)+'"><div class="no">'+esc(t.label)+'</div><div class="cnt">'+u+"/"+t.seats+'</div><div class="lg">'+(vipN?"⭐"+vipN+" ":"")+esc(lodges.join(" · "))+"</div></div>"};
+ const offs=ts.filter(t=>t.official),regs=ts.filter(t=>!t.official);
+ el("hall").innerHTML='<div class="stage">ΕΠΙΣΗΜΑ ΤΡΑΠΕΖΙΑ</div><div class="row-off">'+(offs.map(tblHtml).join("")||'<span class="hint">Δεν έχουν οριστεί επίσημα τραπέζια.</span>')+'</div>'+
+  '<div class="grid" style="grid-template-columns:repeat('+cols+',minmax(0,1fr))">'+regs.map(tblHtml).join("")+"</div>";
+
+ // Πσεβ.
+ const vipList=vips.slice().sort((a,b)=>(m.has(plan.assign[a.id])-m.has(plan.assign[b.id]))||collator.compare(fullName(a),fullName(b)));
+ el("vipRows").innerHTML=vipList.map((g,i)=>'<tr><td>'+(i+1)+'</td><td class="who"><b>'+esc(fullName(g))+'</b> <small>'+esc(SAL_SHORT[g.salutation]||g.salutation)+'</small>'+((plan.vipExtra||[]).includes(g.id)?' <button type="button" class="danger" data-vipdel="'+g.id+'" title="Αφαίρεση από τη λίστα" style="padding:0 6px">✖</button>':"")+'</td><td>'+esc(officeText(g))+'</td><td>'+esc(lodgeShort(g.lodge))+'</td><td class="num">'+(g.partners||0)+'</td><td>'+moveSelect(g,ts,occ)+'</td></tr>').join("")||'<tr><td colspan="6" class="hint">Κανένας.</td></tr>';
+ el("vipAdd").innerHTML='<option value="">➕ Προσθήκη αδελφού στη λίστα…</option>'+guests.filter(g=>!isVip(g)).sort((a,b)=>collator.compare(fullName(a),fullName(b))).map(g=>'<option value="'+g.id+'">'+esc(fullName(g)+" — "+lodgeShort(g.lodge))+"</option>").join("");
+
+ renderNames(ts,m,occ);
+
+ // ανά τραπέζι
+ el("tcards").innerHTML=ts.map(t=>{const l=occ.get(t.id).slice().sort((a,b)=>(isVip(b)-isVip(a))||collator.compare(a.lodge,b.lodge)||collator.compare(fullName(a),fullName(b))),u=used(l);
+  return '<div class="tcard'+(t.official?" off":"")+(u>t.seats?" over":"")+'"><h3><span>'+(t.official?"⭐ ":"")+"Τραπέζι "+esc(t.label)+'</span><span class="tag">'+u+"/"+t.seats+" άτομα</span></h3>"+
+   (l.length?"<ol>"+l.map(g=>"<li><b>"+esc(fullName(g))+"</b>"+(g.partners?" + "+g.partners+" συνοδ"+(g.partners>1?"οί":"ός"):"")+' <small class="hint">'+esc(lodgeShort(g.lodge))+"</small></li>").join("")+"</ol>":'<p class="hint">Άδειο</p>')+
+   '<div class="tot">Σύνολο: '+u+" άτομα"+(u<t.seats?" · "+(t.seats-u)+" κενές":u>t.seats?" · ⚠ "+(u-t.seats)+" πάνω από τις θέσεις":"")+"</div></div>"}).join("")||'<p class="hint pad">Ορίστε πρώτα κατηγορίες τραπεζιών.</p>';
+ if(dlg.open&&dlg.dataset.t)openTable(dlg.dataset.t);
+}
+function renderNames(ts,m,occ){
+ if(!ts){({ts,m}=tableMap());occ=occupancy(ts)}
+ const q=el("q").value.trim().toLocaleLowerCase("el").normalize("NFD").replace(/[̀-ͯ]/g,"");
+ const norm=s=>String(s).toLocaleLowerCase("el").normalize("NFD").replace(/[̀-ͯ]/g,"");
+ const list=guests.slice().sort((a,b)=>collator.compare(fullName(a),fullName(b))).filter(g=>!q||norm(fullName(g)+" "+g.name+" "+g.surname+" "+g.lodge).includes(q));
+ el("nameRows").innerHTML=list.map((g,i)=>{const t=m.get(plan.assign[g.id]);return '<tr><td>'+(i+1)+'</td><td class="who"><b>'+esc(fullName(g))+'</b> '+(isVip(g)?'<span class="tag vip">Πσεβ.</span> ':"")+(plan.locked[g.id]?'<span class="tag lock" title="Τοποθετήθηκε με το χέρι">🔒</span>':"")+'</td><td>'+esc(lodgeShort(g.lodge))+'</td><td class="num">'+size(g)+'</td><td class="num"><b style="font-size:16px">'+(t?esc(t.label):"—")+'</b></td><td class="num">'+(t?used(occ.get(t.id))+"/"+t.seats:"")+'</td><td class="noprint">'+moveSelect(g,ts,occ)+"</td></tr>"}).join("")||'<tr><td colspan="7" class="hint">Δεν βρέθηκε.</td></tr>';
+}
+function openTable(tid){
+ const {ts,m}=tableMap(),occ=occupancy(ts),t=m.get(tid);if(!t){dlg.close();return}
+ const l=occ.get(tid),u=used(l);dlg.dataset.t=tid;
+ el("dlgTitle").textContent=(t.official?"⭐ ":"")+"Τραπέζι "+t.label;
+ el("dlgSub").textContent=t.cat.name+" · "+u+"/"+t.seats+" άτομα"+(u>t.seats?" — ⚠ υπεράριθμο":"");
+ el("dlgRows").innerHTML=l.map(g=>'<tr><td class="who"><b>'+esc(fullName(g))+'</b> '+(isVip(g)?'<span class="tag vip">Πσεβ.</span>':"")+(plan.locked[g.id]?' <span class="tag lock">🔒</span>':"")+'</td><td>'+esc(lodgeShort(g.lodge))+'</td><td class="num">'+size(g)+'</td><td>'+moveSelect(g,ts,occ)+"</td></tr>").join("")||'<tr><td colspan="4" class="hint">Άδειο τραπέζι.</td></tr>';
+ el("dlgAdd").innerHTML='<option value="">— επιλέξτε αδελφό —</option>'+guests.filter(g=>plan.assign[g.id]!==tid).sort((a,b)=>(m.has(plan.assign[a.id])-m.has(plan.assign[b.id]))||collator.compare(fullName(a),fullName(b)))
+  .map(g=>{const ct=m.get(plan.assign[g.id]);return '<option value="'+g.id+'">'+esc(fullName(g)+" — "+lodgeShort(g.lodge)+" ("+size(g)+")"+(ct?" · τώρα στο "+ct.label:" · χωρίς τραπέζι"))+"</option>"}).join("");
+ if(!dlg.open)dlg.showModal();
+}
+const dlg=el("dlg");
+el("dlgAdd").addEventListener("change",e=>{if(e.target.value)moveGuest(e.target.value,dlg.dataset.t)});
+dlg.addEventListener("close",()=>{delete dlg.dataset.t});
+el("hall").addEventListener("click",e=>{const t=e.target.closest(".tbl");if(t)openTable(t.dataset.t)});
+
+// ── Καρτέλες ──
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
+ document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab);
+ try{localStorage.setItem("corfu2026-tables-tab",b.dataset.tab)}catch(e){}
+}));
+
+// ── Κατηγορίες: αλλαγές ──
+el("catRows").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr||!f)return;
+ const c=plan.categories[Number(tr.dataset.i)];
+ c[f]=f==="official"?e.target.checked:f==="seats"||f==="count"?Math.max(f==="seats"?1:0,Math.min(f==="seats"?40:200,Number(e.target.value)||0)):e.target.value;
+ changed()});
+el("catRows").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const c=plan.categories[Number(b.dataset.del)];
+ if(!confirm("Διαγραφή της κατηγορίας «"+c.name+"»; Όσοι κάθονται σε αυτά τα τραπέζια θα μείνουν χωρίς τραπέζι."))return;
+ plan.categories.splice(Number(b.dataset.del),1);changed()});
+el("addCat").addEventListener("click",()=>{let n=1;while(plan.categories.some(c=>c.id==="c"+n))n++;
+ plan.categories.push({id:"c"+n,name:"Τραπέζι 8 θέσεων",seats:8,count:1,official:false,shape:"round"});changed()});
+el("cols").addEventListener("change",e=>{plan.cols=Math.max(2,Math.min(14,Number(e.target.value)||6));changed()});
+el("offPrefix").addEventListener("change",e=>{plan.offPrefix=e.target.value.trim().slice(0,6)||"Ε";changed()});
+el("autoNew").addEventListener("click",()=>autoArrange(false));
+el("autoAll").addEventListener("click",()=>{if(confirm("Νέα διάταξη για όλους εκτός από τους 🔒 και τους Πσεβ.;"))autoArrange(true)});
+el("unlockAll").addEventListener("click",()=>{if(confirm("Ξεκλείδωμα όλων; Η επόμενη πλήρης διάταξη θα μπορεί να τους μετακινήσει."))
+ {for(const k of Object.keys(plan.locked)){const g=byId.get(Number(k));if(g&&!isVip(g))delete plan.locked[k]}changed()}});
+el("clearAll").addEventListener("click",()=>{if(confirm("Να αδειάσουν ΟΛΑ τα τραπέζια (και οι Πσεβ.);")){plan.assign={};plan.locked={};changed()}});
+el("vipAdd").addEventListener("change",e=>{const id=Number(e.target.value);if(!id)return;plan.vipExtra=[...new Set([...(plan.vipExtra||[]),id])];changed()});
+el("vipRows").addEventListener("click",e=>{const b=e.target.closest("[data-vipdel]");if(!b)return;plan.vipExtra=(plan.vipExtra||[]).filter(x=>x!==Number(b.dataset.vipdel));changed()});
+el("q").addEventListener("input",()=>renderNames());
+el("csvBtn").addEventListener("click",()=>{const {ts,m}=tableMap(),occ=occupancy(ts);
+ const rows=[["Ονοματεπώνυμο","Στοά","Επαρχία","Άτομα","Τραπέζι","Άτομα τραπεζιού"]].concat(guests.slice().sort((a,b)=>collator.compare(fullName(a),fullName(b))).map(g=>{const t=m.get(plan.assign[g.id]);return[fullName(g),lodgeShort(g.lodge),g.province,size(g),t?t.label:"",t?used(occ.get(t.id)):""]}));
+ const csv="﻿"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="deipno-trapezia-19-12-2026.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+
+// ── Αποθήκευση στη βάση ──
+function note(msg,err,ok){const n=el("status");n.hidden=false;n.className="notice"+(err?" err":ok?" ok":"");n.innerHTML=msg}
+function changed(){dirty=true;render();clearTimeout(saveTimer);saveTimer=setTimeout(save,1200);note("✎ Αλλαγές — αποθήκευση…")}
+async function call(body){
+ const r=await fetch(API,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401||(r.status===403&&!body.key)){try{localStorage.removeItem(TOKEN_KEY)}catch(e){}showLogin(j.error||"Απαιτείται νέα σύνδεση.");throw Error(j.error||"Απαιτείται σύνδεση")}
+ if(j.token)try{localStorage.setItem(TOKEN_KEY,JSON.stringify({token:j.token,expires:j.expires}))}catch(e){}
+ return {r,j};
+}
+async function save(force){
+ if(saving||conflict&&!force){return}saving=true;dirty=false;
+ try{const {r,j}=await call({token:token(),action:"save",plan,base:updated,force:!!force});
+  if(r.status===409){conflict=true;note('⚠ Το σχέδιο άλλαξε από άλλη συσκευή. <button type="button" onclick="load()">Φόρτωση της νέας εκδοχής</button> <button type="button" class="danger" onclick="conflict=false;save(true)">Κράτα τη δική μου</button>',true);return}
+  if(!r.ok||!j.ok)throw Error(j.error||"Η αποθήκευση απέτυχε");
+  updated=j.updated;conflict=false;note("💾 Αποθηκεύτηκε "+new Date(j.updated).toLocaleTimeString("el-GR")+" — το σχέδιο είναι ίδιο σε όποια συσκευή συνδεθεί.",false,true);
+ }catch(e){dirty=true;note("⚠ Δεν αποθηκεύτηκε: "+esc(e.message||e)+' <button type="button" onclick="save()">Ξανά</button>',true)}
+ finally{saving=false;if(dirty&&!conflict){clearTimeout(saveTimer);saveTimer=setTimeout(save,1200)}}
+}
+window.addEventListener("beforeunload",e=>{if(dirty||saving){e.preventDefault();e.returnValue=""}});
+async function load(body){
+ note("Φόρτωση εγγραφών…");
+ const {r,j}=await call(body||{token:token(),action:"load"});
+ if(!r.ok||!j.ok)throw Error(j.error||"Ο Worker δεν απάντησε");
+ guests=j.guests||[];byId=new Map(guests.map(g=>[g.id,g]));
+ plan=Object.assign(defaultPlan(),j.plan||{});plan.assign=plan.assign||{};plan.locked=plan.locked||{};plan.vipExtra=plan.vipExtra||[];
+ updated=j.updated;conflict=false;dirty=false;
+ el("loginBox").hidden=true;el("app").hidden=false;render();
+ const un=guests.filter(g=>!tables().some(t=>t.id===plan.assign[g.id])).length;
+ note("✅ "+guests.length+" εγγραφές δείπνου (ζωντανά από τη βάση)"+(j.updated?" · σχέδιο της "+new Date(j.updated).toLocaleString("el-GR"):" · νέο σχέδιο — ορίστε τις κατηγορίες τραπεζιών")+(un?" · "+un+" χωρίς τραπέζι":""),false,true);
+}
+function showLogin(msg){el("loginBox").hidden=false;el("app").hidden=!plan;note(esc(msg||"Συνδεθείτε με το κλειδί της Εξαγωγής."),!!msg)}
+el("loginBtn").addEventListener("click",async()=>{const k=el("keyInput").value.trim();if(!k)return;
+ try{await load({key:k,action:"load"});el("keyInput").value=""}catch(e){note("⚠ "+esc(e.message||e),true)}});
+el("keyInput").addEventListener("keydown",e=>{if(e.key==="Enter")el("loginBtn").click()});
+(async()=>{
+ const tab=readLS("corfu2026-tables-tab")||null;try{const t=localStorage.getItem("corfu2026-tables-tab");const b=t&&document.querySelector('.tabs [data-tab="'+t+'"]');if(b)b.click()}catch(e){}
+ if(!token()){showLogin();return}
+ try{await load()}catch(e){if(!el("loginBox").hidden)return;note("⚠ "+esc(e.message||e)+' <button type="button" onclick="load().catch(()=>{})">Ξανά</button>',true)}
+})();
+</script>
+</body>
+</html>

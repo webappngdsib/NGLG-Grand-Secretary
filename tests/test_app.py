@@ -3964,7 +3964,7 @@ def test_members_export_active_lodge_province(app, tmp_path):
 def test_lodge_portal_apps_script_logic():
     # Ο server της Πύλης (lodge/apps-script/Code.gs) με ψεύτικο Drive/Mail: δημοσίευση → σύνδεση → αλλαγή (έκδοση + email) → λήψη → επαναφορά
     import subprocess
-    for t in ('lodge_portal.test.js', 'lodge_portal_admin.test.js', 'province_secretaries.test.js', 'lodge_email_login.test.js', 'announcements.test.js', 'intent_portal.test.js'):  # και σύνδεση διαχειριστή: OTP email / Google (super admin)
+    for t in ('lodge_portal.test.js', 'lodge_portal_admin.test.js', 'province_secretaries.test.js', 'lodge_email_login.test.js', 'lodge_roles.test.js', 'announcements.test.js', 'intent_portal.test.js'):  # και σύνδεση διαχειριστή: OTP email / Google (super admin)
         r = subprocess.run(['node', str(ROOT / 'tests' / 'gas' / t)], capture_output=True, text=True)
         assert r.returncode == 0, t + ': ' + r.stdout + r.stderr
 
@@ -4073,7 +4073,7 @@ def test_lodge_secretary_email_login(browser, base_url):
             ok = b.get('email') == 'gram@example.com' and b.get('code') == '654321'
             return route.fulfill(json={'ok': True, 'session': 'e' * 40, 'email': 'gram@example.com', 'lodges': [{'number': '118', 'name': 'ΑΤΛΑΣ'}, {'number': '7', 'name': 'ΑΡΜΟΝΙΑ'}]} if ok else {'ok': False, 'error': 'otp_wrong'})
         if a == 'login':
-            return route.fulfill(json={'ok': True, 'lodge': {'number': b['lodge'], 'name': 'ΑΡΜΟΝΙΑ' if b['lodge'] == '7' else 'ΑΤΛΑΣ'}, 'members': [], 'version': 1, 'note_types': []} if b.get('session') == 'e' * 40 else {'ok': False, 'error': 'unauthorized'})
+            return route.fulfill(json={'ok': True, 'role': 'province', 'lodge': {'number': b['lodge'], 'name': 'ΑΡΜΟΝΙΑ' if b['lodge'] == '7' else 'ΑΤΛΑΣ'}, 'members': [], 'version': 1, 'note_types': []} if b.get('session') == 'e' * 40 else {'ok': False, 'error': 'unauthorized'})
         return route.fulfill(json={'ok': True, 'found': False})
     page = browser.new_page()
     page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': []}))
@@ -4090,6 +4090,15 @@ def test_lodge_secretary_email_login(browser, base_url):
     page.wait_for_selector('[data-pick="7"]')
     page.click('[data-pick="7"]')
     page.wait_for_selector('#ltitle:has-text("Στοά ΑΡΜΟΝΙΑ Αρ. 7")')
+    assert 'Επαρχιακή Γραμματεία' in page.inner_text('#ltitle')
+    # Επαρχιακή Γραμματεία: «⇄ Άλλη Στοά» χωρίς νέο κωδικό (και μετά από ανανέωση της σελίδας)
+    page.reload()
+    page.wait_for_selector('#ltitle:has-text("Στοά ΑΡΜΟΝΙΑ Αρ. 7")')
+    page.click('#switchLodge')
+    page.wait_for_selector('[data-pick="118"]')
+    page.click('[data-pick="118"]')
+    page.wait_for_selector('#ltitle:has-text("Στοά ΑΤΛΑΣ Αρ. 118")')
+    assert len([c for c in calls if c['action'] == 'lodge_otp_send']) == 1
     page.close()
 
 

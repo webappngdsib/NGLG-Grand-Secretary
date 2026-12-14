@@ -419,6 +419,62 @@ db.migrate('ep-fix-1571-414-2024-2026-12', (tx) => {
   }
   for (const o of tx.all('member_degrees_offices').filter((o) => wrong(o) && o.office === 'Πρώην Μέγας Ξιφοφόρος')) tx.update('member_degrees_offices', o.id, { office: 'Πρώην Μέγας Ευχέτης', notes: 'ΠρΜΕυχ' });
 });
+// Εφάπαξ (εντολή Μεγάλου Γραμματέως 14/12/2026): Υπαγωγή Στοάς «Σπυρίδων Νάγος 1949» Αρ. 111 (10/7/2024) — Διατάγματα 452, 453, 454, 456/2024
+// (απονομή τίτλων) στο ιστορικό αξιωμάτων του Μητρώου και στην Επετηρίδα. Τα μέλη ταυτίζονται μόνο με id + Αρ. Μητρώου (χωρίς ονόματα
+// στον δημόσιο κώδικα)· το 455/2024 δεν καταχωρίζεται (εντολή Μεγάλου Γραμματέως). Ήδη καταχωρισμένο Διάταγμα δεν ξαναγράφεται.
+export const AFFILIATION_111_2024 = [
+  { member_id: 41, registry_no: 1224, office: 'Μέγας Ευχέτης', decree_no: 452, protocol: '20.242/2024' },
+  { member_id: 1188, registry_no: 2311, office: 'Μέγας Ευχέτης', decree_no: 453, protocol: '20.243/2024' },
+  { member_id: 1221, registry_no: 2344, office: 'Μέγας Ξιφοφόρος', decree_no: 454, protocol: '20.244/2024', replaces: 414 },
+  { member_id: 196, registry_no: 1432, office: 'Μέγας Ξιφοφόρος', decree_no: 456, protocol: '20.246/2024' },
+];
+// Νέα γραμμή Επετηρίδας μέσα στο κύριο μπλοκ του ίδιου αξιώματος (π.χ. οι Πρώην Μεγάλοι Ευχέται), αλφαβητικά·
+// οι επόμενες γραμμές μετακινούνται κατά μία θέση. Το «κύριο μπλοκ» είναι η μεγαλύτερη συνεχόμενη σειρά Α/Α του αξιώματος.
+export function placeInRankBlock(tx, id) {
+  const me = tx.get('epeteirida', id), num = (r) => Number(r.aa) || 0;
+  const same = tx.all('epeteirida').filter((r) => r.id !== id && r.rank === me.rank && num(r)).sort((a, b) => num(a) - num(b));
+  if (!same.length) return false;
+  let best = [], run = [];
+  for (const r of same) { run = run.length && num(r) - num(run[run.length - 1]) <= 2 ? [...run, r] : [r]; if (run.length > best.length) best = run; }
+  const after = best.find((r) => String(r.full_name || '').localeCompare(String(me.full_name || ''), 'el') > 0);
+  const at = after ? num(after) : num(best[best.length - 1]) + 1;
+  for (const r of tx.all('epeteirida')) if (r.id !== id && num(r) >= at) tx.update('epeteirida', r.id, { aa: num(r) + 1 });
+  tx.update('epeteirida', id, { aa: at });
+  return true;
+}
+export function applyAffiliation111(tx) {
+  const year = 2024, done = [];
+  // Μόνο στη βάση της Μεγάλης Γραμματείας: τα γνωστά μέλη πρέπει να υπάρχουν με τον Αρ. Μητρώου τους (αλλιώς, π.χ. σε δοκιμαστική βάση, τίποτα)
+  if (!AFFILIATION_111_2024.every((p) => Number((tx.get('member_registry', p.member_id) || {}).registry_no) === p.registry_no)) return done;
+  for (const p of AFFILIATION_111_2024) {
+    const mid = p.member_id;
+    const m = tx.get('member_registry', mid), full = `${m.surname || ''} ${m.first_name || ''}`.trim();
+    const rank = `Πρώην ${p.office}`, note = `Υπαγωγή Στ. 111 (10/7/2024) · Πρωτ. ${p.protocol}`;
+    const sameDecree = (x) => Number(x.member_id) === mid && Number(x.decree_year) === year;
+    // Ιστορικό αξιωμάτων (Μητρώο)
+    const offs = tx.all('member_degrees_offices').filter((o) => sameDecree(o) && o.office === rank);
+    const old = offs.find((o) => p.replaces && Number(o.decree_no) === p.replaces);
+    if (old) tx.update('member_degrees_offices', old.id, { decree_no: p.decree_no, notes: note });
+    else if (!offs.some((o) => Number(o.decree_no) === p.decree_no))
+      tx.insert('member_degrees_offices', { member_id: mid, full_name: full, record_type: 'award', degree: '', office: rank, decree_id: null, decree_no: p.decree_no, decree_year: year, valid_from: '2024-07-10', valid_to: '', is_current: 0, notes: note });
+    // Επετηρίδα
+    const eps = tx.all('epeteirida').filter((e) => Number(e.member_id) === mid);
+    const same = eps.find((e) => e.rank === rank && Number(e.decree_year) === year && [p.decree_no, p.replaces].includes(Number(e.decree_no)));
+    if (same) { if (Number(same.decree_no) !== p.decree_no) tx.update('epeteirida', same.id, { decree_no: p.decree_no }); }
+    else if (!eps.some((e) => (precedenceOf(e.rank) ?? 999) <= (precedenceOf(rank) ?? 999))) {
+      const main = eps[0], set = { rank, title: rank, honorific: officeHonShort(p.office), decree_no: p.decree_no, decree_year: year };
+      if (main) { tx.update('epeteirida', main.id, set); placeByPrecedence(tx, main.id); }
+      else {
+        const aa = Math.max(0, ...tx.all('epeteirida').map((r) => Number(r.aa) || 0)) + 1;
+        const r = tx.insert('epeteirida', { aa, active: 0, full_name: full, province: '', tmd: 0, tmd_decree: '', current: '', member_id: mid, ...set });
+        placeInRankBlock(tx, r.id) || placeByPrecedence(tx, r.id);
+      }
+    }
+    done.push(mid);
+  }
+  return done;
+}
+db.migrate('affiliation-111-decrees-452-456-2024', (tx) => { applyAffiliation111(tx); });
 db.migrate('decrees-to-epeteirida-all-2026-11', (tx) => {
   const ds = tx.all('decree_documents').filter((d) => !isGeneralDecree(d) && !syncInfo(d))
     .sort((a, b) => (Number(a.decree_year) || 0) - (Number(b.decree_year) || 0) || (Number(a.decree_no) || 0) - (Number(b.decree_no) || 0));

@@ -6060,7 +6060,7 @@ def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
         { name: 'Δ Δ', travel: 'Κάτοικος Κέρκυρας', room: 'Δεν χρειάζεται' }]; render();
       return { rows: [...document.querySelectorAll('#roomTable tbody tr')].map(tr => tr.textContent),
                totals: document.querySelector('#roomTotals').textContent } }""")
-    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ 180 €2 × 90 €', 'Δωμάτιο 2Γ Γ18/1220/12290 €2 × 45 €'], r
+    assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ 180 €2 × 90 €', 'Δωμάτιο 2Γ Γ18/1220/122ΕΜΣτΕ 90 € · 2 × 45 €αδελφός 90 €2 × 45 €'], r
     # σύνολα: 1) ΕΜΣτΕ (συγκατοίκηση 180 € + μερίδιο 45 € × 2 = 90 €), 2) διαμένοντες 90 €, 3) εισπράξεις ξενοδοχείου
     t = r['totals']
     assert '1. Χρέωση ΕΜΣτΕ προς το ξενοδοχείο' in t and '2. Χρέωση διαμενόντων (ΜΑΞ) προς το ξενοδοχείο' in t and '3. Το ξενοδοχείο εισπράττει' in t, t
@@ -7158,7 +7158,7 @@ def test_corfu_room_fee_column_shows_stay_total(browser, base_url):
       overrideRows = [{ name: 'Α ΑΛΦΑ', check_in: '17', check_out: '20' }]; applyRecords(); render();
       return [...document.querySelectorAll('#roomRows tr')].map(tr => [tr.querySelector('td.who').textContent, tr.querySelector('td.fee').textContent]) }""")
     d = dict(fees)
-    assert d['Α ΑΛΦΑ'] == '135 €3 × 45 €', fees
+    assert d['Α ΑΛΦΑ'] == 'ΕΜΣτΕ 135 € · 3 × 45 €αδελφός 135 €3 × 45 €', fees
     assert d['Β ΒΗΤΑ κ. Γ ΓΑΜΜΑ'] == 'ΕΜΣτΕ 180 €2 × 90 €', fees
     assert page.locator('#roomTable th', has_text='Χρέωση (σύνολο)').count() == 1
     page.close()

@@ -57,8 +57,10 @@ const uniq = (xs) => [...new Map(xs.filter(Boolean).map((e) => [String(e).toLowe
 // Μόνο το ΚΥΡΙΟ email του Μητρώου (πεδίο «Email» της εγγραφής του μέλους) — ΟΧΙ τα «Άλλα email»
 // (π.χ. εταιρικά/γραφείου) — + το email από το οποίο έστειλε τη δήλωσή του.
 export const primaryEmail = (p) => (p && p.member && String(p.member.email || '').split(/[;,\s]+/).find(Boolean)) || (p ? p.email : '') || '';
-function emailsFor(name, extra = []) {
-  const id = identify({ full_name: name }), p = id ? person(id) : null;
+// hint: { member_id, email } — ρητή σύνδεση με το Μητρώο (overrides.json «member_id») όταν το όνομα της δήλωσης
+// είναι υποκοριστικό/διαφορετικό (π.χ. ΤΑΣΟΣ → Αναστάσιος, ΦΩΤΗΣ → Φώτιος)· αλλιώς ταύτιση με όνομα + email
+function emailsFor(name, extra = [], hint = {}) {
+  const id = identify({ full_name: name, member_id: hint.member_id || null, email: hint.email || '' }), p = id ? person(id) : null;
   return { emails: uniq([primaryEmail(p), ...extra]), memberId: p ? p.id : null, inRegistry: !!p, mobile: p && !p.no_contact ? String(p.mobile || '').trim() : '' };
 }
 // → [{ name, title, status: ok|exc|pending, reason, emails, memberId }] σε τάξη προβαδίσματος
@@ -238,7 +240,7 @@ const okMail = (e) => e && !/@nglgreece\.gr$/i.test(e);
 // → [{ name, roommate, hosted, emails, source }] για όλους τους δηλούντες
 export function attendeeMails(records) {
   return records.map((r) => {
-    const reg = emailsFor(r.name);
+    const reg = emailsFor(r.name, [], { member_id: r.member_id, email: okMail(r.email) ? r.email : '' });
     const declared = okMail(r.email) ? [r.email] : [];
     const emails = declared.length ? declared : reg.emails;
     return { name: r.display_name || r.name, key: r.name, roommate: r.roommate || '', hosted: roomCategory(r) === 'shared' && !!r.roommate,
@@ -262,7 +264,7 @@ export function cacheEmails(mails) {
 export const STEWARDS_CACHE_KEY = 'corfu2026-stewards';
 export function cacheStewards() {
   let list = [];
-  try { list = activeStewards().map((x) => ({ name: x.name, surname: x.surname, lodge: x.lodge })).filter((x) => x.name); } catch { return 0; }
+  try { list = activeStewards().map((x) => ({ name: x.name, surname: x.surname, lodge: x.lodge, member_id: Number(x.member_id) || null })).filter((x) => x.name); } catch { return 0; }
   if (!list.length) return 0;
   try { localStorage.setItem(STEWARDS_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), list })); } catch { return 0; }
   return list.length;

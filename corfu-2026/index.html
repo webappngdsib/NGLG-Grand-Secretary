@@ -626,7 +626,7 @@ el("galaFile").addEventListener("change",async e=>{
 const isStewardTitle=t=>/Μέγας\s+Επιμελητής/i.test(t||"")&&!/Πρώην/i.test(t||"");
 const lodgeOfTitle=t=>{const m=String(t||"").match(/Στ\.\s*(.+)$/);return m?m[1].trim():""};
 function stewardList(){
- if(stewardsCache)return {full:true,list:stewardsCache.list.map(x=>({name:x.name,lodge:x.lodge||""}))};
+ if(stewardsCache)return {full:true,list:stewardsCache.list.map(x=>({name:x.name,lodge:x.lodge||"",id:Number(x.member_id)||0}))};
  // Χωρίς σύνδεση: όσοι δήλωσαν ως Μεγάλοι Επιμελητές (δηλώσεις + Excel δείπνου) — μερικός κατάλογος
  const list=[];const add=(name,lodge)=>{if(!list.some(x=>sameName(x.name,name)))list.push({name,lodge})};
  records.filter(r=>isStewardTitle(r.title)).forEach(r=>add(r.name,r.lodge||lodgeOfTitle(r.title)));
@@ -636,7 +636,8 @@ function stewardList(){
 const hasHotel=a=>!!a&&!!String(a.room||"").trim()&&!/Δεν δηλώθηκε|χωρίς|όχι/i.test(a.room);
 function stewardRows(){
  const {full,list}=stewardList();
- const rows=list.map(s=>{const a=records.find(r=>sameName(r.name,s.name))||null,g=galaFor(s.name);
+ // πρώτα ρητή σύνδεση με το Μητρώο (overrides.json «member_id»), μετά ταύτιση ονόματος
+ const rows=list.map(s=>{const a=(s.id&&records.find(r=>Number(r.member_id)===s.id))||records.find(r=>sameName(r.name,s.name))||null,g=galaFor(s.name)||(a&&galaFor(a.name));
   return {s,a,g,hotel:hasHotel(a),travel:a?travelShort(a):"",dinner:!!g,any:!!a||!!g}})
   .sort((x,y)=>toks(x.s.name).join(" ").localeCompare(toks(y.s.name).join(" "),"el"));
  return {full,rows};

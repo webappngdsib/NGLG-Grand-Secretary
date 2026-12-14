@@ -5950,8 +5950,8 @@ def test_corfu_check_member_reports_epeteirida_registry_and_stewards(tmp_path):
 def test_corfu_shared_double_without_charge_hides_45():
     """Δίκλινο που μοιράζονται δύο Μεγάλοι Αξιωματικοί (no_charge) — χωρίς «45€» δίπλα στο όνομα."""
     ov = json.loads((Path(__file__).resolve().parent.parent / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
-    shared = {x['name'] for x in ov['overrides'] if x.get('no_charge')}
-    assert {'ΛΑΓΙΟΣ ΦΩΤΗΣ', 'ΚΩΝΣΤΑΝΤΙΝΟΣ ΑΔΑΜΑΚΟΣ'} <= shared
+    shared = {x.get('name_fix') or x['name'] for x in ov['overrides'] if x.get('no_charge')}
+    assert {'ΦΩΤΙΟΣ ΛΑΓΙΟΣ', 'ΚΩΝΣΤΑΝΤΙΝΟΣ ΑΔΑΜΑΚΟΣ'} <= shared
 
 
 def test_corfu_reminder_uses_only_primary_registry_email(app):
@@ -6292,6 +6292,23 @@ def test_corfu_hosted_email_uses_registry_and_send_preview(app):
     assert 'Δημήτριος Σκιαδόπουλος' in r[1] and 'Μέγας Γραμματέας' in r[1]
     # ο πραγματικός πίνακας: κουμπιά «📤 Send» μόνο σε όσους έχουν συγκάτοικο
     assert app.page.locator('button[data-send]').count() >= 2
+    assert not app.errors, app.errors
+
+
+def test_corfu_member_id_override_links_registry_mobile(app):
+    """overrides.json «member_id»: δηλούντας με υποκοριστικό (ΤΑΣΟΣ → Αναστάσιος) παίρνει κινητό/email από το Μητρώο·
+    ο κατάλογος Μεγάλων Επιμελητών (localStorage) κρατά το member_id για ταύτιση στο «Ενημέρωση Μεγάλου Τελετάρχη»."""
+    app.connect_local().go('/corfu-hosted')
+    app.page.wait_for_selector('text=Ενημέρωση φιλοξενίας ΕΜΣτΕ')
+    r = app.page.evaluate("""async () => { const { db } = await import('./core/store.js'); let id;
+      await db.save('x', (tx) => { id = tx.insert('member_registry', { surname: 'Δοκιμάνης', first_name: 'Αναστάσιος', email: 'dok@example.com', mobile: '6900000001', active: 1 }); });
+      const m = await import('./modules/corfu-remind.js');
+      const [plain, linked] = m.attendeeMails([{ name: 'ΒΟΥΛΓΑΡΟΣ ΤΑΚΗΣ' }, { name: 'ΖΑΡΚΟΣ ΤΑΚΗΣ', member_id: typeof id === 'object' ? id.id : id }]);
+      return [plain.mobile, linked.mobile, linked.emails] }""")
+    assert r == ['', '6900000001', ['dok@example.com']], r
+    ov = json.loads((ROOT / 'corfu-2026' / 'overrides.json').read_text(encoding='utf-8'))['overrides']
+    ids = {o['name']: o.get('member_id') for o in ov}
+    assert ids['ΤΑΣΟΣ ΑΛΜΠΑΝΗΣ'] == 697 and ids['ΛΑΓΙΟΣ ΦΩΤΗΣ'] == 543
     assert not app.errors, app.errors
 
 
@@ -6658,7 +6675,8 @@ def test_corfu_app_caches_active_stewards_only_on_device(app):
       const n = m.cacheStewards(); const c = JSON.parse(localStorage.getItem(m.STEWARDS_CACHE_KEY));
       localStorage.removeItem(m.STEWARDS_CACHE_KEY);
       return { n, list: c.list, raw: JSON.stringify(c) }; }""")
-    assert r['n'] == 1 and r['list'] == [{'name': 'Δοκίμιος Επιμελητάκης', 'surname': 'Επιμελητάκης', 'lodge': 'Δοκιμή 7'}], r
+    assert r['n'] == 1 and len(r['list']) == 1 and isinstance(r['list'][0].pop('member_id'), int), r
+    assert r['list'] == [{'name': 'Δοκίμιος Επιμελητάκης', 'surname': 'Επιμελητάκης', 'lodge': 'Δοκιμή 7'}], r
     assert 'e@example.com' not in r['raw'] and '6900000009' not in r['raw'], r
 
 

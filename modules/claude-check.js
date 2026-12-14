@@ -17,7 +17,7 @@ import { esc } from '../core/util.js';
 export const CHECK_KEY = 'claude_mail_check';
 export const CHECK_DEFAULT = {
   enabled: true,
-  account: 'grand.secretary@nglgreece.gr',
+  account: 'grand.chancellor@nglgreece.gr',
   after: '2026-11-01',
   subjects: ['ΜΕΤΑΚΙΝΗΣΗ', 'ΔΙΑΜΟΝΗ', 'ΚΕΡΚΥΡΑ ΜΕΤΑΚΙΝΗΣΗ'],
   ignore: ['Επιβεβαίωση Εγγραφής'],
@@ -28,10 +28,10 @@ export const CHECK_DEFAULT = {
 
 // Ποιο email για ποιο πρόγραμμα (ίδιο με το docs/ΥΠΟΔΟΜΗ_ΚΑΙ_ΚΩΔΙΚΟΙ.md §0 — μόνο λογαριασμοί ρόλων, όχι προσωπικά email).
 export const ACCOUNTS = [
-  ['Claude — Gmail connector', 'Τρίωρος έλεγχος δηλώσεων Κέρκυρας, ανάγνωση email, προσχέδια', 'grand.secretary@nglgreece.gr', 'Μία φορά (claude.ai → Settings → Connectors → Gmail)· ξανά αν το Claude δείξει άλλον λογαριασμό'],
+  ['Claude — Gmail connector', 'Τρίωρος έλεγχος: δηλώσεις Κέρκυρας και απεσταλμένα «Επιβεβαίωση Εγγραφής» δείπνου, ανάγνωση email, προσχέδια', 'grand.chancellor@nglgreece.gr', 'Μία φορά (claude.ai → Settings → Connectors → Gmail)· ξανά αν το Claude δείξει άλλον λογαριασμό'],
   ['Εφαρμογή Μεγάλης Γραμματείας', 'Μητρώο, Επετηρίδα, επιστολές, διατάγματα, Κέρκυρα 2026', 'Email + κωδικός από «Πρόσκληση χρήστη»', 'Μία φορά ανά συσκευή'],
   ['Εφαρμογή → Drive / Gmail', 'PDF στο «Εξερχόμενα 2026», «📤 Αποστολή τώρα», πρόχειρα', 'info@nglgreece.gr (ποτέ @gmail.com)', 'Όποτε το ζητήσει το αναδυόμενο Google (~κάθε ώρα χρήσης)'],
-  ['Δείπνο Μεγάλης Συνέλευσης (/admin, /export)', 'Δηλώσεις δείπνου, διορθώσεις, Excel, email επιβεβαίωσης (από info@)', 'Κλειδί Εξαγωγής (όχι email)', 'Όταν διορθώνετε δηλώσεις· «🔑 Σύνδεση δείπνου» ανά 30 ημέρες'],
+  ['Δείπνο Μεγάλης Συνέλευσης (/admin, /export)', 'Δηλώσεις δείπνου, διορθώσεις, Excel, email επιβεβαίωσης (στα Απεσταλμένα του grand.chancellor@)', 'Κλειδί Εξαγωγής (όχι email)', 'Όταν διορθώνετε δηλώσεις· «🔑 Σύνδεση δείπνου» ανά 30 ημέρες'],
   ['Δηλώσεις Εκπροσώπησης Μ.Δ.', 'Δηλώσεις Διάθεσης ΜΑΞ, Αποφάσεις Μ.Δ. (Sheet + Apps Script)', 'Προσωπικός λογαριασμός Google του Μεγάλου Γραμματέως', 'Μόνο για αλλαγή κωδικών ή κώδικα'],
   ['Πύλη Γραμματέων Στοών', 'Μητρώα ανά Στοά, αλλαγές Γραμματέων (Apps Script)', 'info@nglgreece.gr', 'Μόνο για συντήρηση'],
   ['Google Cloud Console', 'Client ID για Drive/Gmail, Test users', 'info@nglgreece.gr', 'Μόνο για νέο χρήστη Google'],
@@ -63,7 +63,7 @@ function page() {
 Φυλάσσονται στη Βάση Δεδομένων (ιδιωτικό αποθετήριο), όχι στο δημόσιο.</p>
 <div class="card">
 <label class="ms-extra"><input type="checkbox" id="ccOn"${s.enabled ? ' checked' : ''}> <b>Ενεργός έλεγχος</b> (ξετσεκάρετε για παύση)</label>
-<label>Λογαριασμός Gmail που πρέπει να είναι συνδεδεμένος στο Claude<input id="ccAcc" value="${esc(s.account)}" placeholder="grand.secretary@nglgreece.gr"></label>
+<label>Λογαριασμός Gmail που πρέπει να είναι συνδεδεμένος στο Claude<input id="ccAcc" value="${esc(s.account)}" placeholder="grand.chancellor@nglgreece.gr"></label>
 <p class="muted">Αν ο Gmail connector του Claude είναι άλλος λογαριασμός, ο έλεγχος σταματά χωρίς αλλαγές και σας το αναφέρει. Ο λογαριασμός αλλάζει μόνο στο claude.ai → Settings → Connectors → Gmail.</p>
 <label>Αναζήτηση από ημερομηνία<input id="ccAfter" type="date" value="${esc(s.after)}"></label>
 <label>Θέματα που είναι δηλώσεις — αρχή θέματος, ένα ανά γραμμή (χωρίς τόνους/κεφαλαία και χωρίς Re:/Fwd:)<textarea id="ccSubj" rows="4">${esc(s.subjects.join('\n'))}</textarea></label>
@@ -78,7 +78,7 @@ function page() {
 <table class="table"><thead><tr><th>Πρόγραμμα</th><th>Τι κάνει</th><th>Συνδέεστε με</th><th>Πότε</th></tr></thead><tbody>
 ${ACCOUNTS.map((a) => `<tr><td><b>${esc(a[0])}</b></td><td>${esc(a[1])}</td><td>${esc(a[2])}</td><td>${esc(a[3])}</td></tr>`).join('')}
 </tbody></table>
-<p class="muted">Συχνή σύνδεση χρειάζονται μόνο: <b>info@nglgreece.gr</b> στο αναδυόμενο Google της εφαρμογής και, αν αλλάξει, <b>grand.secretary@nglgreece.gr</b> στον Gmail connector του Claude.
+<p class="muted">Συχνή σύνδεση χρειάζονται μόνο: <b>info@nglgreece.gr</b> στο αναδυόμενο Google της εφαρμογής και, αν αλλάξει, <b>grand.chancellor@nglgreece.gr</b> στον Gmail connector του Claude.
 Το Claude γράφει στην αρχή κάθε απάντησης «📧 Gmail του Claude: …». Λεπτομέρειες: docs/ΥΠΟΔΟΜΗ_ΚΑΙ_ΚΩΔΙΚΟΙ.md.</p></div>`,
     mount(el) {
       const $ = (id) => el.querySelector('#' + id);

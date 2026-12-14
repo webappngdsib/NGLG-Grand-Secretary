@@ -14,5 +14,5 @@
   και λίστα Μεγάλων Επιμελητών** με `python3 corfu-2026/tools/check-member.py --data <nglg-grammateia-data>/data "ΟΝΟΜΑ"`.
   Ο Μέγας Επιμελητής καταχωρίζεται με τη Στοά του. Τα αποτελέσματα μένουν στο τερματικό — όχι πλήρεις κατάλογοι στο δημόσιο αποθετήριο.
 - Στην **αρχή κάθε απάντησης** μία γραμμή «📧 Gmail του Claude: <λογαριασμός>» — ο λογαριασμός του Gmail connector, από το `authuser` των `viewUrl`
-  ενός `search_threads` (`newer_than:2d`, pageSize 1, `THREAD_VIEW_SUMMARY`). Αν δεν είναι `grand.secretary@nglgreece.gr`, πρόσθεσε «⚠ χρειάζεται επανασύνδεση».
+  ενός `search_threads` (`newer_than:2d`, pageSize 1, `THREAD_VIEW_SUMMARY`). Αν δεν είναι `grand.chancellor@nglgreece.gr` (λογαριασμός ελέγχου από 14/12/2026), πρόσθεσε «⚠ χρειάζεται επανασύνδεση».
   Ποιο email για ποιο πρόγραμμα: `docs/ΥΠΟΔΟΜΗ_ΚΑΙ_ΚΩΔΙΚΟΙ.md` §0 και η σελίδα `#/claude-check`.

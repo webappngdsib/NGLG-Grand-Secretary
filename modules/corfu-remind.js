@@ -267,7 +267,29 @@ export function cacheStewards() {
   try { localStorage.setItem(STEWARDS_CACHE_KEY, JSON.stringify({ ts: new Date().toISOString(), list })); } catch { return 0; }
   return list.length;
 }
+// Δείπνο 19/12: λίστα ονομάτων από τα ΑΠΕΣΤΑΛΜΕΝΑ «Επιβεβαίωση / Ενημέρωση Εγγραφής» (τρίωρος έλεγχος του Claude →
+// ιδιωτικό files/corfu-2026/dinner-sent.json, χωρίς κινητά/email). Περνά στη σελίδα corfu-2026/ ΜΟΝΟ σε αυτή τη συσκευή
+// (localStorage «corfu2026-gala»)· δεν αντικαθιστά πιο πρόσφατη λίστα από τη «🔑 Σύνδεση δείπνου» (ζωντανά από τον Worker).
+export const GALA_CACHE_KEY = 'corfu2026-gala';
+export function cacheDinner(data) {
+  const rows = (data && Array.isArray(data.rows) ? data.rows : [])
+    .map((x) => ({ name: String(x.name || ''), surname: String(x.surname || ''), office: String(x.office || ''), lodge: String(x.lodge || ''), partners: Number(x.partners) || 0 }))
+    .filter((x) => x.name || x.surname);
+  if (!rows.length) return 0;
+  let cur = null; try { cur = JSON.parse(localStorage.getItem(GALA_CACHE_KEY) || 'null'); } catch { cur = null; }
+  if (cur && cur.auto && cur.ts && Date.parse(cur.ts) > Date.parse(data.updated || 0)) return 0;
+  try { localStorage.setItem(GALA_CACHE_KEY, JSON.stringify({ ts: data.updated || new Date().toISOString(), file: 'απεσταλμένα «Επιβεβαίωση Εγγραφής»', sheet: 'DEC 2026', sent: true, rows })); } catch { return 0; }
+  return rows.length;
+}
+export async function refreshDinnerCache() {
+  try {
+    if (!db.hasFile('corfu-2026/dinner-sent.json')) return 0;
+    const bytes = await db.file('corfu-2026/dinner-sent.json');
+    return cacheDinner(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch { return 0; }
+}
 async function refreshEmailCache() {
+  refreshDinnerCache();
   try {
     const [a, o] = await Promise.all([getJson('corfu-2026/attendees.json'), getJson('corfu-2026/overrides.json').catch(() => ({}))]);
     return cacheEmails(attendeeMails(applyLogisticsOverrides(a.attendees || [], o.overrides || [])));

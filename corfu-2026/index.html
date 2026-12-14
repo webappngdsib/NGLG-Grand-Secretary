@@ -647,7 +647,7 @@ function renderTel(){
  el("telN").textContent=n;el("telAny").textContent=any;el("telHotel").textContent=hotel;el("telDinner").textContent=dn;el("telNone").textContent=full?n-any:"—";
  el("telNLabel").textContent=full?"Εν ενεργεία Μεγάλοι Επιμελητές":"Μεγάλοι Επιμελητές που δήλωσαν (μερικός κατάλογος — πλήρης με σύνδεση στην εφαρμογή)";
  el("telSource").textContent=(full?"Πηγή: Επετηρίδα (εν ενεργεία Μεγάλοι Επιμελητές) από την εφαρμογή, "+dateFmt(stewardsCache.ts):"Μερικός κατάλογος: μόνο όσοι δήλωσαν ως Μεγάλοι Επιμελητές — ο πλήρης κατάλογος εμφανίζεται σε συσκευή που έχει ανοίξει την εφαρμογή (σύνδεση)")
-  +" · Δείπνο: "+(gala?(gala.auto?"αυτόματα από τις εγγραφές ":"Excel «"+(gala.file||"δηλώσεις")+"» ")+dateFmt(gala.ts):"πατήστε «🔑 Σύνδεση δείπνου» (μία φορά) ή φορτώστε το Excel δείπνου");
+  +" · Δείπνο: "+(gala?(gala.auto?"αυτόματα από τις εγγραφές ":gala.sent?"από τα απεσταλμένα «Επιβεβαίωση Εγγραφής» ":"Excel «"+(gala.file||"δηλώσεις")+"» ")+dateFmt(gala.ts):"πατήστε «🔑 Σύνδεση δείπνου» (μία φορά) ή φορτώστε το Excel δείπνου");
  el("telChips").innerHTML=`<span class="chip">Εν ενεργεία Μεγάλοι Επιμελητές: <b>${n}</b></span><span class="chip ok">✔ Ξενοδοχείο ή δείπνο: <b>${any}</b></span><span class="chip">🛏 Ξενοδοχείο: <b>${hotel}</b></span><span class="chip">🚌 Λεωφορείο: <b>${bus}</b></span><span class="chip">🍽 Δείπνο 19/12: <b>${dn}</b></span><span class="chip bad">✖ Καμία δήλωση: <b>${n-any}</b></span>`;
  el("telRows").innerHTML=n?rows.map((x,i)=>{
   const h=x.a?(x.hotel?"🛏 "+esc(x.a.room):"Χωρίς ξενοδοχείο")+" · "+esc(x.travel):"✖ Δεν δήλωσε";
@@ -660,7 +660,7 @@ function renderStats(){
  if(buildRoomPlan){const t=buildRoomPlan(records).totals;el("nRooms").textContent=t.rooms;el("roomsSub").textContent=t.people+" αδελφοί · "+t.shared+" δωρεάν ΕΜΣτΕ · "+t.paid+" με 45€"+(t.special?" · "+t.special+" ειδικά":"")}
  el("nDinner").textContent=dinnerCount()??"—";
  el("dinnerSrc").textContent=galaLive?galaLive.registrations+" δηλώσεις + "+galaLive.partners+" συνοδοί · αυτόματα "+dateFmt(galaLive.ts)
-  :gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · "+(gala.auto?"αυτόματα ":"Excel ")+dateFmt(gala.ts):"«🔑 Σύνδεση δείπνου» ή Excel της Εξαγωγής";
+  :gala?galaRows().length+" δηλώσεις + "+(dinnerTotal()-galaRows().length)+" συνοδοί · "+(gala.auto?"αυτόματα ":gala.sent?"απεσταλμένα ":"Excel ")+dateFmt(gala.ts):"«🔑 Σύνδεση δείπνου» ή Excel της Εξαγωγής";
  el("nDinnerDecl").textContent=gala?records.filter(r=>galaFor(r.name)).length:"—";
  el("nMaxOk").textContent=officers?(()=>{const p=pinakio().rows;return p.filter(x=>x.status==="ok").length+" / "+p.length})():"—";
 }

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const CHECK_DEFAULT = {
   enabled: true,
-  account: 'grand.secretary@nglgreece.gr',
+  account: 'grand.chancellor@nglgreece.gr',
   after: '2026-11-01',
   subjects: ['ΜΕΤΑΚΙΝΗΣΗ', 'ΔΙΑΜΟΝΗ', 'ΚΕΡΚΥΡΑ ΜΕΤΑΚΙΝΗΣΗ'],
   ignore: ['Επιβεβαίωση Εγγραφής'],

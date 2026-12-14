@@ -6942,9 +6942,9 @@ def test_claude_check_settings_page_saves_and_tool_reads(app, tmp_path):
     και το corfu-2026/tools/check-settings.mjs τις διαβάζει και φτιάχνει το Gmail query."""
     app.connect_local().go('/claude-check')
     app.page.wait_for_selector('#ccSubj')
-    assert app.page.input_value('#ccAcc') == 'grand.secretary@nglgreece.gr'
+    assert app.page.input_value('#ccAcc') == 'grand.chancellor@nglgreece.gr'
     acc = app.page.inner_text('#ccAccounts')
-    assert 'info@nglgreece.gr' in acc and 'grand.secretary@nglgreece.gr' in acc and '@gmail.com' not in acc.replace('ποτέ @gmail.com', ''), acc
+    assert 'info@nglgreece.gr' in acc and 'grand.chancellor@nglgreece.gr' in acc and '@gmail.com' not in acc.replace('ποτέ @gmail.com', ''), acc
     app.page.uncheck('#ccOn')
     app.page.fill('#ccAfter', '2026-12-01')
     app.page.fill('#ccSubj', 'ΜΕΤΑΚΙΝΗΣΗ\nΔΙΑΜΟΝΗ')
@@ -7052,3 +7052,44 @@ def test_button_help_tooltips(app):
     assert app.page.locator('.pagehelp').count() == 0
     app.go('/visits')
     app.page.wait_for_function("() => [...document.querySelectorAll('[data-help]')].some((x) => /Επίσκεψη|Εργασία/.test(x.dataset.help))")
+
+
+def test_corfu_dinner_from_sent_confirmations(app, tmp_path):
+    """Δείπνο 19/12: τα απεσταλμένα «Επιβεβαίωση / Ενημέρωση Εγγραφής» → ιδιωτικό files/corfu-2026/dinner-sent.json
+    (χωρίς κινητά/email· η Ενημέρωση αντικαθιστά την ίδια εγγραφή, οι δοκιμαστικές εξαιρούνται) → η εφαρμογή το περνά στη
+    σελίδα corfu-2026/ μόνο στον browser (localStorage corfu2026-gala)."""
+    msgs = [
+        {'date': '2026-12-01T10:00:00Z', 'kind': 'confirm', 'assembly': 'dec2026', 'fullname': 'Φώτης Δοκιμάκης', 'salutation': 'Αδελφέ',
+         'status_office': 'ΕΝ ΕΝΕΡΓΕΙΑ - Σεβάσμιος', 'province': 'Αττικής', 'lodge': 'ΔΟΚΙΜΗ 1', 'partners': 1, 'mobile': '6900000001', 'email': 'a@example.com'},
+        {'date': '2026-12-02T10:00:00Z', 'kind': 'update', 'assembly': 'dec2026', 'fullname': 'Φώτης Δοκιμάκης', 'salutation': 'Αδελφέ',
+         'status_office': 'ΕΝ ΕΝΕΡΓΕΙΑ - Σεβάσμιος', 'province': 'Αττικής', 'lodge': 'ΔΟΚΙΜΗ 1', 'partners': 2, 'mobile': '6900000001', 'email': 'a@example.com'},
+        {'date': '2026-12-03T10:00:00Z', 'kind': 'confirm', 'assembly': 'dec2026', 'fullname': 'Νίκος Άλλος', 'status_office': 'ΟΥΔΕΝ',
+         'lodge': 'ΔΟΚΙΜΗ 2', 'partners': 0, 'mobile': '6900000002', 'email': 'b@example.com'},
+        {'date': '2026-12-03T11:00:00Z', 'kind': 'confirm', 'assembly': 'may2027', 'fullname': 'Μάιος Άλλος', 'partners': 0, 'mobile': '6900000003'},
+        {'date': '2026-12-03T12:00:00Z', 'kind': 'confirm', 'test': True, 'assembly': 'dec2026', 'fullname': 'ΔΟΚΙΜΗ ΕΓΓΡΑΦΗΣ', 'mobile': '6900000000'},
+    ]
+    f = tmp_path / 'sent.json'; f.write_text(json.dumps(msgs, ensure_ascii=False), encoding='utf-8')
+    repo = tmp_path / 'data-repo'
+    out = json.loads(subprocess.run(['node', str(ROOT / 'corfu-2026/tools/dinner-from-sent.mjs'), str(f), '--data', str(repo), '--live', '3'],
+                                    capture_output=True, text=True, check=True).stdout)
+    assert out['registrations'] == 2 and out['partners'] == 2 and out['total'] == 4 and out['difference'] == 1 and out['written'], out
+    text = (repo / 'files/corfu-2026/dinner-sent.json').read_text(encoding='utf-8')
+    assert '69000' not in text and '@example.com' not in text, text
+    data = json.loads(text)
+    fotis = next(r for r in data['rows'] if r['surname'] == 'Δοκιμάκης')
+    assert fotis['partners'] == 2 and fotis['office'] == 'Σεβάσμιος' and fotis['updated'], fotis
+    # σταδιακή ενημέρωση (--merge): μόνο το νέο μήνυμα, η ίδια εγγραφή (ίδιο κινητό) ενημερώνεται
+    f2 = tmp_path / 'sent2.json'; f2.write_text(json.dumps([{**msgs[0], 'date': '2026-12-05T10:00:00Z', 'kind': 'update', 'partners': 0}], ensure_ascii=False), encoding='utf-8')
+    out2 = json.loads(subprocess.run(['node', str(ROOT / 'corfu-2026/tools/dinner-from-sent.mjs'), str(f2), '--data', str(repo), '--merge', '--dry-run'],
+                                     capture_output=True, text=True, check=True).stdout)
+    assert out2['registrations'] == 2 and out2['partners'] == 0 and out2['last_message'] == '2026-12-05T10:00:00Z', out2
+    app.connect_local()
+    n = app.page.evaluate("""async (d) => { const m = await import('./modules/corfu-remind.js');
+      localStorage.removeItem('corfu2026-gala'); return [m.cacheDinner(d), JSON.parse(localStorage.getItem('corfu2026-gala'))]; }""", data)
+    assert n[0] == 2 and n[1]['sent'] and n[1]['rows'][0]['name'] and 'mobile' not in n[1]['rows'][0], n
+    # πιο πρόσφατη ζωντανή λίστα («🔑 Σύνδεση δείπνου») δεν αντικαθίσταται
+    kept = app.page.evaluate("""async (d) => { const m = await import('./modules/corfu-remind.js');
+      localStorage.setItem('corfu2026-gala', JSON.stringify({ ts: '2099-01-01T00:00:00Z', auto: true, rows: [{ name: 'Χ', surname: 'Ψ' }] }));
+      return m.cacheDinner(d); }""", data)
+    assert kept == 0
+

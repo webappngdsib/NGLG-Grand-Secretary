@@ -26,6 +26,23 @@ export const OUTGOING_PROTOCOL_URL = 'https://drive.google.com/drive/folders/1kK
 export const outgoingProtocolBtn = (label = 'ΠΡΩΤΟΚΟΛΛΟ ΕΞΕΡΧΟΜΕΝΩΝ', cls = '') => `<a class="btn noprint${cls ? ' ' + cls : ''}" target="_blank" rel="noopener" href="${OUTGOING_PROTOCOL_URL}">${label}</a>`;
 // Πράσινο κουμπί «Πρωτ ΜΓραμμ Εξερχόμενα» (φάκελος Drive του Πρωτοκόλλου Εξερχομένων της Μεγάλης Γραμματείας)
 export const protocolGreenBtn = () => outgoingProtocolBtn('📂 Πρωτ ΜΓραμμ Εξερχόμενα', 'protogreen');
+// Μεγάλη κάρτα-κουμπί με τη Γραμματέα (Νέο / Επεξεργασία Διατάγματος): να μη χάνεται το Πρωτόκολλο Εξερχομένων σε κανένα μέγεθος οθόνης
+const SECRETARY_SVG = `<svg class="proto-secretary" viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" focusable="false">
+<defs><clipPath id="psClip"><circle cx="48" cy="48" r="46"/></clipPath></defs>
+<circle cx="48" cy="48" r="46" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+<g clip-path="url(#psClip)">
+<path d="M29 46c0-17 8-27 19-27s19 10 19 27v20c-5 3-10 4-15 4h-8c-5 0-10-1-15-4z" fill="#5b3a26"/>
+<rect x="43" y="53" width="10" height="11" rx="3" fill="#efc3a0"/>
+<path d="M20 98c0-20 12-33 28-33s28 13 28 33z" fill="#166534"/>
+<path d="M41 65l7 11 7-11z" fill="#fff"/>
+<ellipse cx="48" cy="42" rx="12" ry="14" fill="#f6d2b5"/>
+<path d="M35 40c1-11 7-16 14-16 7 0 12 6 13 13-7-1-12-4-15-9-2 6-6 10-12 12z" fill="#5b3a26"/>
+<circle cx="43.5" cy="43" r="1.7" fill="#1f2937"/><circle cx="52.5" cy="43" r="1.7" fill="#1f2937"/>
+<path d="M44 49.5q4 3 8 0" stroke="#b45309" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<g transform="rotate(-12 66 78)"><rect x="54" y="68" width="28" height="21" rx="2" fill="#f59e0b"/><path d="M54 70h10l3-4h-11a2 2 0 0 0-2 2z" fill="#d97706"/><rect x="58" y="75" width="18" height="2.4" rx="1" fill="#fff7ed"/><rect x="58" y="80" width="13" height="2.4" rx="1" fill="#fff7ed"/></g>
+<circle cx="57" cy="84" r="4" fill="#f6d2b5"/>
+</g></svg>`;
+export const protocolSecretaryBtn = () => `<a class="btn noprint protogreen proto-hero" target="_blank" rel="noopener" href="${OUTGOING_PROTOCOL_URL}">${SECRETARY_SVG}<span class="proto-hero-text"><span class="proto-hero-bubble">Εδώ είναι τα πρωτόκολλα! 👋</span><b class="proto-hero-title">📂 Πρωτ ΜΓραμμ Εξερχόμενα</b><span class="proto-hero-sub">Πρωτόκολλο Εξερχομένων της Μεγάλης Γραμματείας — πατήστε για να ανοίξει ο φάκελος</span></span><span class="proto-hero-arrow" aria-hidden="true">➜</span></a>`;
 
 export const EMAIL_RE = /^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/;
 export const splitEmails = (s) => String(s || '').split(/[\s,;]+/).filter(Boolean);

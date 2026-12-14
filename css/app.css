@@ -899,3 +899,21 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 /* ✝ Επετηρίδα: σταυρός δίπλα στο όνομα όσων μετέστησαν (εκτός του επεξεργάσιμου κειμένου) */
 #epg tr.deadrow td.c-full_name::after{content:' ✝';font-weight:700;color:#333}
 #epg tr.deadrow td{color:#666}
+
+/* Πρωτόκολλο Εξερχομένων: το πράσινο να μην το σκεπάζει το θέμα (.btn:not(.paper *) έχει ίδια ισχύ και ερχόταν μετά → έβγαινε λευκό) */
+.btn.protogreen:not(.paper *){background:#15803d;border-color:#15803d;color:#fff;font-weight:700}
+.btn.protogreen:not(.paper *):hover{background:#166534;border-color:#166534;color:#fff}
+/* Μεγάλη κάρτα-κουμπί με τη Γραμματέα (Νέο / Επεξεργασία Διατάγματος) */
+.btn.proto-hero:not(.paper *){display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;margin:12px 0 4px;padding:12px 20px;border-radius:16px;text-align:left;text-decoration:none;
+  background:linear-gradient(90deg,#15803d,#16a34a);border:3px solid #facc15;box-shadow:0 10px 24px -10px rgba(21,128,61,.7);font-size:1rem;line-height:1.3}
+.btn.proto-hero:not(.paper *):hover{background:linear-gradient(90deg,#166534,#15803d);border-color:#fde047}
+.btn.proto-hero:focus-visible{outline:3px solid #074ce0;outline-offset:3px}
+.proto-hero .proto-secretary{flex:0 0 auto;width:96px;height:96px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.proto-hero-text{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.proto-hero-bubble{align-self:flex-start;background:#fff;color:#14532d;font-weight:700;font-size:.9rem;padding:3px 10px;border-radius:12px 12px 12px 2px}
+.proto-hero-title{font-size:1.45rem;color:#fff;letter-spacing:.01em}
+.proto-hero-sub{font-size:.92rem;font-weight:500;color:#dcfce7}
+.proto-hero-arrow{flex:0 0 auto;font-size:2rem;color:#fde047}
+@media screen and (prefers-reduced-motion:no-preference){.proto-hero .proto-secretary{animation:protoWave 2.4s ease-in-out 3}}
+@keyframes protoWave{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}}
+@media screen and (max-width:600px){.btn.proto-hero:not(.paper *){gap:10px;padding:10px 12px}.proto-hero .proto-secretary{width:72px;height:72px}.proto-hero-title{font-size:1.15rem}.proto-hero-sub{font-size:.85rem}.proto-hero-arrow{display:none}}

@@ -3327,8 +3327,13 @@ def test_decree_number_editable_and_protocol_button(app):
       await db.save('x', (tx) => { tx.insert('decree_documents', { decree_no: 520, decree_year: 2026, decree_date: '2026-10-01', matter: 'υπάρχον', body: 'x', template_key: 'decree-general', rules: '{"action":"general"}' }); }); }""")
     app.go('/decrees')
     assert app.page.locator('a.btn.protogreen:has-text("Πρωτ ΜΓραμμ Εξερχόμενα")').count() == 1
+    assert app.page.eval_on_selector('a.btn.protogreen', 'e => getComputedStyle(e).backgroundColor') == 'rgb(21, 128, 61)'  # πράσινο, όχι λευκό από το θέμα
     app.go('/decrees/new?kind=decree-general')
     assert app.page.locator('a.btn.protogreen').count() == 1 and app.page.input_value('[name=decree_no]') == '521'
+    # μεγάλη κάρτα με τη Γραμματέα, ορατή χωρίς κύλιση
+    hero = app.page.locator('a.proto-hero')
+    assert hero.locator('svg.proto-secretary').count() == 1 and 'Εδώ είναι τα πρωτόκολλα' in hero.inner_text()
+    assert hero.bounding_box()['y'] + hero.bounding_box()['height'] < 900
     app.page.fill('[name=g_matter]', 'δοκιμής αριθμού')
     app.page.fill('[name=decree_no]', '520')
     app.page.click('button:has-text("Έκδοση Διατάγματος")')

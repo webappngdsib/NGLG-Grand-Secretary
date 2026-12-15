@@ -563,6 +563,13 @@ def test_portal_and_old_links(browser, base_url):
     for s in ['Ψηφιακό Έντυπο Διατάγματος', 'Τεκτονικές Ομιλίες', 'Φόρμες εγγραφής', 'Bear Bell Ritual', 'Μέγας Καγκελάριος', 'ΣΓΥ · Ροή Συνεδρίασης & Αναφορά Μεγάλου Γραμματέως']:
         assert page.get_by_text(s).count(), s
     assert (ROOT / 'diatagma' / 'index.html').exists() and page.locator('a[href="diatagma/"]').count()
+    gc = page.locator('a.portal-card[href="grand-communication-2026/"]')  # Μεγάλη Σύνοδος 19/12/2026, σε νέα καρτέλα
+    assert gc.count() == 1 and gc.get_attribute('target') == '_blank'
+    page.goto(base_url + 'grand-communication-2026/')  # Επίσημο Πρόγραμμα Φιλοξενίας, 5 γλώσσες
+    assert '19 Δεκεμβρίου 2026' in page.locator('main.card').inner_text()
+    page.goto(base_url + 'grand-communication-2026/#en')
+    page.wait_for_function("document.documentElement.lang === 'en'")
+    assert 'Official Hospitality Programme' in page.title() and 'Saturday 19 December 2026' in page.locator('main.card').inner_text()
     page.goto(base_url + 'app/#/letters')  # παλιοί σύνδεσμοι …/app/#/… → κεντρική διεύθυνση
     page.wait_for_url(base_url + '#/connect')
     assert page.url.startswith(base_url + '#/')

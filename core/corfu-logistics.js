@@ -107,7 +107,7 @@ export function buildRoomPlan(records) {
       rooms.push({ kind: 'special', names: [row.name], occupant: 0, hosted: Number(row.hosted_rate) || 0, note: row.room_note || row.price_label || 'ειδική ρύθμιση' });
     } else {
       const spouse = /συζυγ/.test(plain(row.room)) || /συζυγ/.test(plain(row.comments));
-      rooms.push({ kind: 'paid', names: [row.name], occupant: ROOM_RATE, hosted: ROOM_RATE, note: spouse ? 'με τη σύζυγο' : '' });
+      rooms.push({ kind: 'paid', names: [row.name], occupant: ROOM_RATE, hosted: ROOM_RATE, note: [spouse ? 'με τη σύζυγο' : '', row.room_note || ''].filter(Boolean).join(' · ') });
     }
   }
   for (const room of rooms) {

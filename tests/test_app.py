@@ -6070,9 +6070,10 @@ def test_corfu_room_plan_groups_roommates_and_totals(browser, base_url):
     assert r['rows'] == ['Δωμάτιο 1Α Α κ. Β Β18/1220/122ΕΜΣτΕ 180 €2 × 90 €', 'Δωμάτιο 2Γ Γ18/1220/122ΕΜΣτΕ 90 € · 2 × 45 €αδελφός 90 €2 × 45 €'], r
     # σύνολα: 1) ΕΜΣτΕ (συγκατοίκηση 180 € + μερίδιο 45 € × 2 = 90 €), 2) διαμένοντες 90 €, 3) εισπράξεις ξενοδοχείου
     t = r['totals']
-    assert '1. Χρέωση ΕΜΣτΕ προς το ξενοδοχείο' in t and '2. Χρέωση διαμενόντων (ΜΑΞ) προς το ξενοδοχείο' in t and '3. Το ξενοδοχείο εισπράττει' in t, t
-    assert 'Σύνολο ΕΜΣτΕ270 €' in t and 'Σύνολο διαμενόντων90 €' in t, t
-    assert 'από την ΕΜΣτΕ270 €' in t and 'από τους διαμένοντες (ΜΑΞ)90 €' in t and 'Σύνολο ξενοδοχείου360 €' in t, t
+    assert 'ΟΦΕΙΛΗ ΠΡΟΣ ΞΕΝΟΔΟΧΕΙΟ: 2 ΔΩΜΑΤΙΑ × 90 € ΑΝΑ ΒΡΑΔΙΑ × 2 ΒΡΑΔΙΕΣ = 360 €' in t, t
+    assert 'Η ΕΜΣΤΕ ΘΑ ΧΟΡΗΓΗΣΕΙ ΟΛΕΣ ΤΙΣ ΠΡΑΣΙΝΕΣ ΧΡΕΩΣΕΙΣ = ΣΥΝΟΛΟ 270 €' in t, t
+    assert '(ΟΦΕΙΛΗ ΠΡΟΣ ΞΕΝΟΔΟΧΕΙΟ − ΧΟΡΗΓΙΑ ΕΜΣΤΕ) = 360 € − 270 € = 90 € ΘΑ ΕΙΣΠΡΑΧΘΟΥΝ ΑΠΟ ΤΟΥΣ ΔΙΑΜΕΝΟΝΤΕΣ' in t, t
+    assert 'Χρέωση ΕΜΣτΕ προς το ξενοδοχείο' not in t and 'Δωματιονύχτες' not in t, t
     bus = page.evaluate("() => [...document.querySelectorAll('#busTable td.name')].map(td => td.textContent)")
     assert bus == ['Α Α', 'Β Β'], bus
     mob = page.evaluate("""() => { localStorage.setItem('corfu2026-registry-emails', JSON.stringify({ map: {}, mobiles: { 'Α Α': '6900000000' } }));

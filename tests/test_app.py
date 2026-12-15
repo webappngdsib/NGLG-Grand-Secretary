@@ -7236,3 +7236,14 @@ def test_corfu_room_calc_button_editable_text(browser, base_url):
     page.click('#roomCalcBtn'); page.click('#roomCalcReset')
     assert 'Συνολικό κόστος ξενοδοχείου' in page.input_value('#roomCalcText')
     page.close()
+
+
+def test_home_gala_tile_opens_full_width(app):
+    """Αρχική: το πλακίδιο «ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ» ανοίγει σε όλο το πλάτος (ενότητες σε στήλες), όχι στενό και μακρύ."""
+    app.page.set_viewport_size({'width': 1280, 'height': 900})
+    app.connect_local().go('/')
+    tile = app.page.locator('details.dchip[data-tile="grand-lodge-2026"]')
+    tile.locator(':scope > summary').click()
+    app.page.wait_for_selector('details.dchip[data-tile="grand-lodge-2026"][open] > .dchip-body')
+    w = app.page.evaluate("() => [document.querySelector('.dash').getBoundingClientRect().width, document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body').getBoundingClientRect().width, getComputedStyle(document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body')).gridTemplateColumns.split(' ').length]")
+    assert w[1] >= w[0] - 4 and w[2] >= 3, w

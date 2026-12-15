@@ -899,3 +899,11 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 /* ✝ Επετηρίδα: σταυρός δίπλα στο όνομα όσων μετέστησαν (εκτός του επεξεργάσιμου κειμένου) */
 #epg tr.deadrow td.c-full_name::after{content:' ✝';font-weight:700;color:#333}
 #epg tr.deadrow td{color:#666}
+
+/* Πλακίδιο «ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ»: ανοιχτό απλώνεται σε όλο το πλάτος της οθόνης (ενότητες σε στήλες), όχι σε μακριά στενή λίστα */
+@media screen{
+  .dash>details.dchip[data-tile="grand-lodge-2026"][open]{grid-column:1/-1}
+  .dash>details.dchip[data-tile="grand-lodge-2026"]>.dchip-body{left:-1px!important;right:-1px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-items:start}
+  .dash>details.dchip[data-tile="grand-lodge-2026"]>.dchip-body>.gl-section{margin-top:0}
+  .dash>details.dchip[data-tile="grand-lodge-2026"]>.dchip-body>.dchip-open{grid-column:1/-1;justify-self:end}
+}

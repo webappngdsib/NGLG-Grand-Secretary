@@ -7208,3 +7208,31 @@ def test_corfu_room_table_ems_only_rows_green_bold(browser, base_url):
     assert d['Α ΑΛΦΑ'][0] is False and d['Α ΑΛΦΑ'][2] != '800', r
     assert 'πληρώνει μόνο η ΕΜΣτΕ' in page.inner_text('#diamoni .sub')
     page.close()
+
+
+def test_corfu_room_calc_button_editable_text(browser, base_url):
+    """🛏 Πίνακας Διαμονής: κουμπί «🧮 Υπολογισμοί» κάτω από τα δωμάτια → επεξεργάσιμο κείμενο κόστους (νύχτες × 90 €, ΕΜΣτΕ / αδελφοί)."""
+    page = browser.new_page()
+    page.goto(base_url + 'corfu-2026/#diamoni')
+    page.wait_for_selector('#roomTable tbody tr')
+    page.evaluate("""() => { localStorage.removeItem('corfu2026-roomcalc'); rawAttendees = [
+        { name: 'Α ΑΛΦΑ', room: 'Δίκλινο — αποκλειστική χρήση (45 €/βράδυ)' },
+        { name: 'Δ ΔΕΛΤΑ', room: 'Δίκλινο — αποκλειστική χρήση (45 €/βράδυ)' },
+        { name: 'Ε ΕΨΙΛΟΝ', room: 'Δίκλινο — αποκλειστική χρήση (45 €/βράδυ)' },
+        { name: 'Β ΒΗΤΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό', roommate: 'Γ ΓΑΜΜΑ' },
+        { name: 'Γ ΓΑΜΜΑ', room: 'Δίκλινο — φιλοξενούμενος ΕΜΣτΕ, με άλλον αδελφό' }];
+      overrideRows = [{ name: 'Α ΑΛΦΑ', check_in: '17', check_out: '20' }]; applyRecords(); render(); }""")
+    assert page.locator('#roomCalc').is_hidden()
+    page.click('#roomCalcBtn')
+    text = page.input_value('#roomCalcText')
+    assert '1. Δωμάτια όπου πληρώνει μόνο η ΕΜΣτΕ' in text and '2 νύχτες × 90 = 180 € (όλα η ΕΜΣτΕ)' in text, text
+    assert '3 νύχτες (17–20/12): δωμάτιο 2 → 1 × 3 = 3 νύχτες' in text and 'τα υπόλοιπα 2 δωμάτια → 2 × 2 = 4 νύχτες' in text, text
+    assert 'Σύνολο 7 νύχτες → 7 × 90 = 630 €' in text and 'ΕΜΣτΕ: 7 × 45 = 315 €' in text, text
+    assert 'Συνολικό κόστος ξενοδοχείου: 9 νύχτες → 9 × 90 = 810 €' in text and 'ΕΜΣτΕ: 180 + 315 = 495 €' in text, text
+    assert 'Έλεγχος: 495 + 315 = 810 € ✓' in text, text
+    page.fill('#roomCalcText', 'δική μου σημείωση')
+    page.reload(); page.wait_for_selector('#roomTable tbody tr')
+    assert page.input_value('#roomCalcText') == 'δική μου σημείωση'
+    page.click('#roomCalcBtn'); page.click('#roomCalcReset')
+    assert 'Συνολικό κόστος ξενοδοχείου' in page.input_value('#roomCalcText')
+    page.close()

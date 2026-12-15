@@ -129,7 +129,7 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 <section class="panel" id="diamoni" aria-labelledby="roomHeading">
 <div class="top"><div><h2 id="roomHeading">🛏 Πίνακας Διαμονής</h2><p class="sub">Ανά δωμάτιο, από τις δηλώσεις και τους συγκατοίκους · όπου διαμένει ένας αδελφός: η ΕΜΣτΕ δίνει 45 € τη βραδιά ανά δωμάτιο και τα υπόλοιπα 45 € ο αδελφός · <span class="emsnote">πράσινα έντονα: πληρώνει μόνο η ΕΜΣτΕ</span></p></div><div class="tools"><button type="button" class="xls" data-xls="room">⬇ Excel</button></div></div>
 <div class="tablebox"><table id="roomTable"><thead><tr><th>Δωμάτιο</th><th>Διαμένοντες</th><th style="text-align:center">Check-in</th><th style="text-align:center">Check-out</th><th style="text-align:center">Νύχτες</th><th style="text-align:right">Χρέωση (σύνολο)</th></tr></thead><tbody id="roomRows"><tr><td colspan="6" class="empty">Φόρτωση…</td></tr></tbody></table></div>
-<div class="roomtot" id="roomTotals"></div>
+
 </section>
 <section class="panel" id="teletarchis" aria-labelledby="telHeading">
 <div class="top"><div><h2 id="telHeading">🎖 ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ</h2><p class="sub" id="telSource">Εν ενεργεία Μεγάλοι Επιμελητές · δήλωση ξενοδοχείου/μετακίνησης και δείπνου 19/12</p></div><div class="tools"><button type="button" class="xls" data-xls="tel">⬇ Excel</button></div></div>
@@ -353,16 +353,6 @@ function renderRooms(){
   const ems=x.kind!=="paid"&&!x.occupant&&x.hosted>0;
   return `<tr class="${x.kind==="paid"?"":"free"}${ems?" ems":""}"><td class="rn">Δωμάτιο ${i+1}</td><td class="who">${who}</td><td class="dt">${x.checkIn}/12</td><td class="dt">${x.checkOut}/12</td><td class="nn">${x.nights}</td><td class="fee">${fee}</td></tr>`;
  }).join(""):'<tr><td colspan="6" class="empty">Δεν υπάρχουν δηλώσεις δίκλινου.</td></tr>';
- // Σύνολα διαμονής: 1) οφειλή προς το ξενοδοχείο (δωμάτια × 90 €/βράδυ × βραδιές), 2) χορηγία ΕΜΣτΕ = όλες οι πράσινες χρεώσεις,
- // 3) τα υπόλοιπα (οφειλή − χορηγία) εισπράττονται από τους διαμένοντες, όπως στον πίνακα
- const billed=rooms.filter(x=>x.hosted+x.occupant>0);
- const owed=billed.reduce((k,x)=>k+(x.hosted+x.occupant)*x.nights,0),grant=billed.reduce((k,x)=>k+x.hosted*x.nights,0);
- const nights=billed.reduce((k,x)=>k+x.nights,0),same=billed.length&&billed.every(x=>x.nights===billed[0].nights);
- const formula=same?`${billed.length} ΔΩΜΑΤΙΑ × ${HOSTED_ROOM_RATE} € ΑΝΑ ΒΡΑΔΙΑ × ${billed[0].nights} ΒΡΑΔΙΕΣ`
-  :`${billed.length} ΔΩΜΑΤΙΑ · ${nights} ΒΡΑΔΙΕΣ ΔΩΜΑΤΙΩΝ ΣΥΝΟΛΙΚΑ × ${HOSTED_ROOM_RATE} € ΑΝΑ ΒΡΑΔΙΑ`;
- el("roomTotals").innerHTML=`<p class="tline"><b>ΟΦΕΙΛΗ ΠΡΟΣ ΞΕΝΟΔΟΧΕΙΟ: ${formula} = ${eur(owed)}</b></p>`
-  +`<p class="tline emsnote"><b>Η ΕΜΣΤΕ ΘΑ ΧΟΡΗΓΗΣΕΙ ΟΛΕΣ ΤΙΣ ΠΡΑΣΙΝΕΣ ΧΡΕΩΣΕΙΣ = ΣΥΝΟΛΟ ${eur(grant)}</b></p>`
-  +`<p class="tline"><b>ΤΑ ΥΠΟΛΟΙΠΑ (ΟΦΕΙΛΗ ΠΡΟΣ ΞΕΝΟΔΟΧΕΙΟ − ΧΟΡΗΓΙΑ ΕΜΣΤΕ) = ${eur(owed)} − ${eur(grant)} = ${eur(owed-grant)} ΘΑ ΕΙΣΠΡΑΧΘΟΥΝ ΑΠΟ ΤΟΥΣ ΔΙΑΜΕΝΟΝΤΕΣ, ΟΠΩΣ ΣΤΟΝ ΠΙΝΑΚΑ.</b></p>`;
 }
 const busPassengers=()=>records.filter(r=>!isResident(r)&&!isPrivate(r)&&!isUnknownTravel(r)).sort((a,b)=>a.name.localeCompare(b.name,"el"));
 // ── Email σε επιβάτες λεωφορείου (άνοιγμα έτοιμου μηνύματος στο Gmail της Μεγάλης Γραμματείας, παραλήπτες σε Bcc) ──

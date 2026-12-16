@@ -7272,6 +7272,7 @@ def test_corfu_friday_dinner_tile_2026_12_16():
     root = Path(__file__).resolve().parent.parent
     html = (root / "corfu-2026" / "index.html").read_text(encoding="utf-8")
     assert 'id="nFriday"' in html and 'id="fridayLink"' in html and "dinner-friday.json" in html
+    assert "/gviz/tq?" in html and "setInterval(loadFridayLive,10*60*1000)" in html
     data = json.loads((root / "corfu-2026" / "dinner-friday.json").read_text(encoding="utf-8"))
     assert isinstance(data["persons"], int) and data["persons"] >= 0
     assert data["sheet"].startswith("https://docs.google.com/spreadsheets/")

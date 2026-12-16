@@ -631,15 +631,31 @@ async function loadGalaStats(){
  try{const r=await fetch(GALA_STATS_URL,{cache:"no-store"});if(!r.ok)return;const j=await r.json();const d=j&&j.ok&&j.dec2026;
   if(d&&Number.isFinite(+d.total)){galaLive={registrations:+d.registrations||0,partners:+d.partners||0,total:+d.total,ts:j.updated||new Date().toISOString()};render()}}catch(e){}
 }
-// Δείπνο Παρασκευής 18/12 (καλεσμένοι ΜΔ): μόνο ο αριθμός συμμετοχών από το dinner-friday.json (χωρίς ονόματα)
+// Δείπνο Παρασκευής 18/12 (καλεσμένοι ΜΔ): ο αριθμός συμμετοχών διαβάζεται ΖΩΝΤΑΝΑ κάθε 10 λεπτά από το Google Sheet
+// (καρτέλα «Εστιατόριο», κελί E1 «Σύνολο ατόμων» — μόνο αυτό το κελί)· αν δεν απαντήσει, μένει ο αριθμός του dinner-friday.json.
+const FRIDAY_TAB="Εστιατόριο",FRIDAY_CELL="E1";
+let fridaySheetId="";
+const fridayStamp=t=>"Καλεσμένοι του ΜΔ · ενημ. "+new Date(t).toLocaleString("el-GR",{timeZone:"Europe/Athens",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function loadFridayLive(){
+ if(!fridaySheetId)return;
+ const cb="__friday"+Date.now(),s=document.createElement("script");
+ const done=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
+ window[cb]=resp=>{try{const v=resp&&resp.status==="ok"&&resp.table&&resp.table.rows&&resp.table.rows[0]&&resp.table.rows[0].c&&resp.table.rows[0].c[0]&&resp.table.rows[0].c[0].v;
+  if(Number.isFinite(+v)&&v!==null&&v!==""){el("nFriday").textContent=+v;el("fridaySub").textContent=fridayStamp(Date.now())+" (ζωντανά)"}}finally{done()}};
+ s.onerror=done;
+ s.src="https://docs.google.com/spreadsheets/d/"+fridaySheetId+"/gviz/tq?sheet="+encodeURIComponent(FRIDAY_TAB)+"&range="+FRIDAY_CELL+"&headers=0&tqx=responseHandler:"+cb;
+ document.head.appendChild(s);
+}
 async function loadFriday(){
  try{const r=await fetch("./dinner-friday.json?fresh="+Date.now(),{cache:"no-store"});if(!r.ok)return;const d=await r.json();
   el("nFriday").textContent=Number.isFinite(+d.persons)?d.persons:"—";
-  if(d.updated)el("fridaySub").textContent="Καλεσμένοι του ΜΔ · ενημ. "+new Date(d.updated).toLocaleString("el-GR",{timeZone:"Europe/Athens",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-  const a=el("fridayLink");if(d.sheet&&/^https:\/\/docs\.google\.com\//.test(d.sheet)){a.href=d.sheet;a.hidden=false}
+  if(d.updated)el("fridaySub").textContent=fridayStamp(d.updated);
+  const a=el("fridayLink");if(d.sheet&&/^https:\/\/docs\.google\.com\//.test(d.sheet)){a.href=d.sheet;a.hidden=false;
+   const m=/\/spreadsheets\/d\/([\w-]+)/.exec(d.sheet);fridaySheetId=m?m[1]:""}
  }catch(e){}
+ loadFridayLive();
 }
-loadFriday();
+loadFriday();setInterval(loadFridayLive,10*60*1000);
 const dinnerCount=()=>galaLive?galaLive.total:gala?dinnerTotal():null;
 const dinnerRegs=()=>galaLive?galaLive.registrations:gala?galaRows().length:null;
 // Ταύτιση ονομάτων ανεξάρτητα από τη σειρά (Επώνυμο Όνομα / Όνομα Επώνυμο): ≥2 κοινά στοιχεία, με υποκοριστικά

@@ -61,7 +61,7 @@ span.nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px;margin:0 0 8px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:1px;min-width:0}
 .kpi strong{font-size:30px;line-height:1.1;color:var(--navy);font-weight:800}.kpi span{font-size:13.5px;font-weight:700;color:#2b3f5c}.kpi small{font-size:11.5px;color:var(--muted)}
-.kpi.bus{border:2px solid var(--navy);background:#eef4ff}.kpi.friday{border:2px solid #7a3e9d;background:#f7f0fb}.kpi.dinner{border:2px solid var(--gold);background:#fdf8ee}
+.kpi.bus{border:2px solid var(--navy);background:#eef4ff}.kpi.friday{border:2px solid #7a3e9d;background:#f7f0fb}.kpi .fcost{font-size:13.5px;color:#5a2a78;font-weight:800}.kpi.dinner{border:2px solid var(--gold);background:#fdf8ee}
 .dacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center}.dacts button{padding:4px 9px;font-size:12.5px}.dacts a{font-size:12.5px;color:var(--blue)}
 .allx{display:flex;justify-content:flex-end;margin:0 0 10px}
 .busmail{margin:0 14px 12px;padding:12px 14px;border:1px solid #d7dee8;border-radius:10px;background:#f8fafc}.busmail h3{margin:0 0 4px;font-size:15px;color:var(--navy)}.busmail label{display:block;font-weight:650;font-size:13px;margin:8px 0 0;color:#142c48}.busmail input,.busmail textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px}.bm-note,.bm-to{font-size:12.5px;color:#475569;margin:4px 0}.bm-prev pre{white-space:pre-wrap;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:9px 11px;margin:4px 0 0;font:13px/1.5 inherit;font-family:inherit}.bm-prev{margin-top:8px;font-size:13px}.bm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bm-acts .primary{background:#0b57d0;color:#fff;border-color:#0b57d0}
@@ -102,7 +102,7 @@ button.xls{background:#1d6f42;color:#fff;border-color:#1d6f42}button.xls:hover{b
 <div class="kpi bus" title="Όσοι δήλωσαν μετακίνηση με το λεωφορείο (χωρίς ιδιωτικά μέσα, κατοίκους Κέρκυρας και όσους δεν δήλωσαν τρόπο)"><strong id="nBus">—</strong><span>🚌 Επιβάτες λεωφορείου</span><small>18–20/12/2026</small></div>
 <div class="kpi dinner"><strong id="nDinner">—</strong><span>🍽 Δείπνο 19/12 μέχρι τώρα</span><small id="dinnerSrc">Φορτώστε το Excel της Εξαγωγής δηλώσεων δείπνου</small>
 <div class="dacts"><button id="galaLinkBtn" type="button" title="Αυτόματη λίστα ονομάτων δείπνου από τις εγγραφές (μόνο όνομα, Στοά, συνοδοί) — ζητά μία φορά το κλειδί της Εξαγωγής">🔑 Σύνδεση δείπνου</button><button id="galaBtn" type="button" title="Το αρχείο NGLG-GALA-REGISTRATIONS.xlsx από την «Εξαγωγή δηλώσεων» — διαβάζεται μόνο σε αυτή τη συσκευή">📥 Excel δείπνου</button><a href="https://nglg-gala-registrations.dskiad.workers.dev/export" target="_blank" rel="noopener" title="Λήψη του Excel με τον κωδικό εξαγωγής">Εξαγωγή ↗</a><input type="file" id="galaFile" accept=".xlsx,.xls" hidden></div></div>
-<div class="kpi friday" title="Δείπνο Παρασκευής 18/12/2026 — καλεσμένοι του Μεγάλου Διδασκάλου: εν ενεργεία Μεγάλοι Αξιωματικοί και Επιμελητές, πρώην Μεγάλοι Αξιωματικοί, Μεγάλοι Επαρχιακοί Αξιωματικοί"><strong id="nFriday">—</strong><span>🥂 Δείπνο Παρασκευής 18/12</span><small id="fridaySub">Καλεσμένοι του ΜΔ · συμμετοχές</small>
+<div class="kpi friday" title="Δείπνο Παρασκευής 18/12/2026 — καλεσμένοι του Μεγάλου Διδασκάλου: εν ενεργεία Μεγάλοι Αξιωματικοί και Επιμελητές, πρώην Μεγάλοι Αξιωματικοί, Μεγάλοι Επαρχιακοί Αξιωματικοί"><strong id="nFriday">—</strong><span>🥂 Δείπνο Παρασκευής 18/12</span><b id="fridayCost" class="fcost"></b><small id="fridaySub">Καλεσμένοι του ΜΔ · συμμετοχές</small>
 <div class="dacts"><a id="fridayLink" href="#" target="_blank" rel="noopener" hidden title="Ο πίνακας συμμετοχών (Google Sheet)">Ανάπτυξη ↗</a></div></div>
 <div class="kpi"><strong id="nTotal">—</strong><span>📋 Δηλώσεις μετακίνησης &amp; διαμονής</span><small id="lastSyncShort"></small></div>
 </div>
@@ -634,6 +634,8 @@ async function loadGalaStats(){
 // Δείπνο Παρασκευής 18/12 (καλεσμένοι ΜΔ): ο αριθμός συμμετοχών διαβάζεται ΖΩΝΤΑΝΑ κάθε 10 λεπτά από το Google Sheet
 // (καρτέλα «Εστιατόριο», κελί E1 «Σύνολο ατόμων» — μόνο αυτό το κελί)· αν δεν απαντήσει, μένει ο αριθμός του dinner-friday.json.
 const FRIDAY_TAB="Εστιατόριο",FRIDAY_CELL="E1";
+let fridayPrice=50;
+function setFriday(n){el("nFriday").textContent=n;el("fridayCost").textContent=n+" άτομα × "+eur(fridayPrice)+" = "+eur(n*fridayPrice)}
 let fridaySheetId="";
 const fridayStamp=t=>"Καλεσμένοι του ΜΔ · ενημ. "+new Date(t).toLocaleString("el-GR",{timeZone:"Europe/Athens",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function loadFridayLive(){
@@ -641,14 +643,15 @@ function loadFridayLive(){
  const cb="__friday"+Date.now(),s=document.createElement("script");
  const done=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()};
  window[cb]=resp=>{try{const v=resp&&resp.status==="ok"&&resp.table&&resp.table.rows&&resp.table.rows[0]&&resp.table.rows[0].c&&resp.table.rows[0].c[0]&&resp.table.rows[0].c[0].v;
-  if(Number.isFinite(+v)&&v!==null&&v!==""){el("nFriday").textContent=+v;el("fridaySub").textContent=fridayStamp(Date.now())+" (ζωντανά)"}}finally{done()}};
+  if(Number.isFinite(+v)&&v!==null&&v!==""){setFriday(+v);el("fridaySub").textContent=fridayStamp(Date.now())+" (ζωντανά)"}}finally{done()}};
  s.onerror=done;
  s.src="https://docs.google.com/spreadsheets/d/"+fridaySheetId+"/gviz/tq?sheet="+encodeURIComponent(FRIDAY_TAB)+"&range="+FRIDAY_CELL+"&headers=0&tqx=responseHandler:"+cb;
  document.head.appendChild(s);
 }
 async function loadFriday(){
  try{const r=await fetch("./dinner-friday.json?fresh="+Date.now(),{cache:"no-store"});if(!r.ok)return;const d=await r.json();
-  el("nFriday").textContent=Number.isFinite(+d.persons)?d.persons:"—";
+  if(Number.isFinite(+d.price_per_person)&&+d.price_per_person>0)fridayPrice=+d.price_per_person;
+  if(Number.isFinite(+d.persons))setFriday(+d.persons);
   if(d.updated)el("fridaySub").textContent=fridayStamp(d.updated);
   const a=el("fridayLink");if(d.sheet&&/^https:\/\/docs\.google\.com\//.test(d.sheet)){a.href=d.sheet;a.hidden=false;
    const m=/\/spreadsheets\/d\/([\w-]+)/.exec(d.sheet);fridaySheetId=m?m[1]:""}

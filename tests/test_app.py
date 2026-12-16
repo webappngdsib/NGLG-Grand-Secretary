@@ -7273,7 +7273,28 @@ def test_corfu_friday_dinner_tile_2026_12_16():
     html = (root / "corfu-2026" / "index.html").read_text(encoding="utf-8")
     assert 'id="nFriday"' in html and 'id="fridayLink"' in html and "dinner-friday.json" in html
     assert "/gviz/tq?" in html and "setInterval(loadFridayLive,10*60*1000)" in html
+    assert 'id="fridayCost"' in html and "άτομα × " in html
     data = json.loads((root / "corfu-2026" / "dinner-friday.json").read_text(encoding="utf-8"))
     assert isinstance(data["persons"], int) and data["persons"] >= 0
+    assert data["price_per_person"] == 50
     assert data["sheet"].startswith("https://docs.google.com/spreadsheets/")
     assert not any(key in data for key in ("names", "rows", "emails"))
+
+
+def test_corfu_friday_dinner_tile_renders_cost(browser, base_url):
+    """Πλακίδιο «Δείπνο Παρασκευής 18/12»: ζωντανός αριθμός από το Sheet (gviz) και «N άτομα × 50 € = … €», χωρίς σφάλμα JS."""
+    import re as _re
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+
+    def gviz(route):
+        cb = _re.search(r'responseHandler:(\w+)', route.request.url).group(1)
+        route.fulfill(content_type='application/javascript',
+                      body=cb + '({"status":"ok","table":{"rows":[{"c":[{"v":17}]}]}});')
+    page.route('**/gviz/tq*', gviz)
+    page.goto(base_url + 'corfu-2026/')
+    expect(page.locator('#fridayCost')).to_have_text('17 άτομα × 50 € = 850 €')
+    expect(page.locator('#nFriday')).to_have_text('17')
+    assert page.locator('#fridayLink').get_attribute('href').startswith('https://docs.google.com/spreadsheets/')
+    assert not errors, errors

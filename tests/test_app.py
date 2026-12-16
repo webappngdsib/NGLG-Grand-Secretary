@@ -7138,8 +7138,7 @@ import(process.argv[1]).then(L => { const fs = require('fs');
   const rows = L.applyLogisticsOverrides(a, o), p = rows.find(r => r.name === 'ΒΑΣΙΛΕΙΟΣ ΠΙΠΕΡΗΣ'), d = rows.find(r => r.name === 'ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ');
   console.log(JSON.stringify({ p: [p.travel, p.room, L.roomCategory(p)], d: [d.travel, d.room, L.stayOf(d), L.roomCategory(d)],
     w: ['ΝΙΚΟΛΑΟΣ ΧΑΤΖΗΔΗΜΗΤΡΙΟΥ', 'ΒΑΣΙΛΕΙΟΣ ΖΑΧΑΡΙΑΣ', 'ΔΗΜΗΤΡΙΟΣ ΖΩΓΡΑΦΑΚΗΣ', 'ΔΗΜΗΤΡΙΟΣ ΣΚΙΑΔΟΠΟΥΛΟΣ'].map(n => L.buildRoomPlan(rows).rooms.find(x => x.names[0] === n).note),
-    rooms: L.buildRoomPlan(rows).rooms.filter(x => /ΔΟΥΒΑΡΑΣ|ΡΟΗΣ|ΓΕΡΑΚΙΟΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted, x.note]),
-    lamb: L.buildRoomPlan(rows).rooms.filter(x => /ΛΑΜΠΙΡΗΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted]) })); });
+    rooms: L.buildRoomPlan(rows).rooms.filter(x => /ΔΟΥΒΑΡΑΣ|ΡΟΗΣ|ΓΕΡΑΚΙΟΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted, x.note]) })); });
 """, str(ROOT / 'core/corfu-logistics.js'), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')], capture_output=True, text=True, check=True)
     v = json.loads(r.stdout)
     assert v['p'][0].startswith('Πούλμαν ΕΜΣτΕ') and '45 €' in v['p'][1] and v['p'][2] == 'paid', v
@@ -7147,8 +7146,7 @@ import(process.argv[1]).then(L => { const fs = require('fs');
     assert 'όχι πούλμαν' in v['d'][0] and 'συγκατοίκησης ΕΜΣτΕ' in v['d'][1] and 'χωρίς χρέωση' in v['d'][1] and v['d'][3] == 'shared', v
     assert v['w'] == ['με τη σύζυγο'] * 4, v
     # Γεράκιος: ειδική συνθήκη, χρεώνει η ΕΜΣτΕ 90 €/βραδιά (hosted_rate)· Σφυράκης + Δουβάρας στο ίδιο δίκλινο (Δουβάρας 45 €, ΕΜΣτΕ 45 €)· Ρόης μόνος, χωρίς χρέωση (ΕΜΣτΕ 90 €)
-    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 0, 90, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΣΠΥΡΙΔΩΝ ΡΟΗΣ'], 0, 90, 'διαθέσιμη 2η κλίνη']], v  # 16/12: Ροής μόνος (ο Ν. Λαμπίρης μεταφέρθηκε στο δίκλινο του Δ. Βυθούλκα)
-    assert v['lamb'] == [[['ΔΙΟΝΥΣΙΟΣ ΒΥΘΟΥΛΚΑΣ', 'ΝΙΚΟΛΑΟΣ ΛΑΜΠΙΡΗΣ'], 0, 90]], v  # 16/12: Λαμπίρης + Βυθούλκας
+    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 0, 90, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΝΙΚΟΛΑΟΣ ΛΑΜΠΙΡΗΣ', 'ΣΠΥΡΙΔΩΝ ΡΟΗΣ'], 0, 90, '']], v  # 15/12: Ροής με συγκάτοικο τον Ν. Λαμπίρη
     gr = json.loads((ROOT / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
     assert any(o['name'] == 'ΔΗΜΟΣΘΕΝΗΣ ΓΡΗΓΟΡΙΟΥ' and 'πατέρα' in o.get('room_note', '') for o in gr['overrides'])  # σημείωση σε δίκλινο 45 €
     assert '18' in json.dumps(v['d'][2]) and '20' in json.dumps(v['d'][2]), v
@@ -7249,3 +7247,20 @@ def test_home_gala_tile_opens_full_width(app):
     app.page.wait_for_selector('details.dchip[data-tile="grand-lodge-2026"][open] > .dchip-body')
     w = app.page.evaluate("() => [document.querySelector('.dash').getBoundingClientRect().width, document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body').getBoundingClientRect().width, getComputedStyle(document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body')).gridTemplateColumns.split(' ').length]")
     assert w[1] >= w[0] - 4 and w[2] >= 3, w
+
+
+def test_corfu_vythoulkas_paid_single_room_2026_12_16():
+    """16/12/2026: Δ. Βυθούλκας — δίκλινο μόνος, 45 € ο ίδιος + 45 € η ΕΜΣτΕ (όχι πράσινο)· ο Ν. Λαμπίρης παραμένει με τον Σ. Ροή."""
+    r = subprocess.run(['node', '-e', """
+import(process.argv[1]).then(L => { const fs = require('fs');
+  const a = JSON.parse(fs.readFileSync(process.argv[2])).attendees, o = JSON.parse(fs.readFileSync(process.argv[3])).overrides;
+  const rows = L.applyLogisticsOverrides(a, o), rooms = L.buildRoomPlan(rows).rooms;
+  const v = rooms.find(x => x.names.includes('ΔΙΟΝΥΣΙΟΣ ΒΥΘΟΥΛΚΑΣ')), l = rooms.find(x => x.names.includes('ΝΙΚΟΛΑΟΣ ΛΑΜΠΙΡΗΣ'));
+  console.log(JSON.stringify({ v: [v.names, v.kind, v.occupant, v.hosted, v.nights], l: l.names.slice().sort() })); });
+""", str(ROOT / 'core/corfu-logistics.js'), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')], capture_output=True, text=True, check=True)
+    v = json.loads(r.stdout)
+    assert v['v'] == [['ΔΙΟΝΥΣΙΟΣ ΒΥΘΟΥΛΚΑΣ'], 'paid', 45, 45, 2], v
+    assert v['l'] == ['ΝΙΚΟΛΑΟΣ ΛΑΜΠΙΡΗΣ', 'ΣΠΥΡΙΔΩΝ ΡΟΗΣ'], v
+    # «ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ»: δωμάτιο με «χωρίς χρέωση» μετρά ως ξενοδοχείο (όχι «Χωρίς ξενοδοχείο»)
+    html = (ROOT / 'corfu-2026/index.html').read_text(encoding='utf-8')
+    assert '/Δεν δηλώθηκε|Δεν χρειάζεται|Χωρίς ξενοδοχείο|^\\s*όχι/i' in html

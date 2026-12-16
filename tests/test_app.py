@@ -7264,3 +7264,15 @@ import(process.argv[1]).then(L => { const fs = require('fs');
     # «ΕΝΗΜΕΡΩΣΗ ΜΕΓΑΛΟΥ ΤΕΛΕΤΑΡΧΗ»: δωμάτιο με «χωρίς χρέωση» μετρά ως ξενοδοχείο (όχι «Χωρίς ξενοδοχείο»)
     html = (ROOT / 'corfu-2026/index.html').read_text(encoding='utf-8')
     assert '/Δεν δηλώθηκε|Δεν χρειάζεται|Χωρίς ξενοδοχείο|^\\s*όχι/i' in html
+
+
+def test_corfu_friday_dinner_tile_2026_12_16():
+    """Δείπνο Παρασκευής 18/12: πλακίδιο με αριθμό συμμετοχών και «Ανάπτυξη» προς το Google Sheet."""
+    import json
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "corfu-2026" / "index.html").read_text(encoding="utf-8")
+    assert 'id="nFriday"' in html and 'id="fridayLink"' in html and "dinner-friday.json" in html
+    data = json.loads((root / "corfu-2026" / "dinner-friday.json").read_text(encoding="utf-8"))
+    assert isinstance(data["persons"], int) and data["persons"] >= 0
+    assert data["sheet"].startswith("https://docs.google.com/spreadsheets/")
+    assert not any(key in data for key in ("names", "rows", "emails"))

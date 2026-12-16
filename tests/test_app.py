@@ -7138,7 +7138,8 @@ import(process.argv[1]).then(L => { const fs = require('fs');
   const rows = L.applyLogisticsOverrides(a, o), p = rows.find(r => r.name === 'ΒΑΣΙΛΕΙΟΣ ΠΙΠΕΡΗΣ'), d = rows.find(r => r.name === 'ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ');
   console.log(JSON.stringify({ p: [p.travel, p.room, L.roomCategory(p)], d: [d.travel, d.room, L.stayOf(d), L.roomCategory(d)],
     w: ['ΝΙΚΟΛΑΟΣ ΧΑΤΖΗΔΗΜΗΤΡΙΟΥ', 'ΒΑΣΙΛΕΙΟΣ ΖΑΧΑΡΙΑΣ', 'ΔΗΜΗΤΡΙΟΣ ΖΩΓΡΑΦΑΚΗΣ', 'ΔΗΜΗΤΡΙΟΣ ΣΚΙΑΔΟΠΟΥΛΟΣ'].map(n => L.buildRoomPlan(rows).rooms.find(x => x.names[0] === n).note),
-    rooms: L.buildRoomPlan(rows).rooms.filter(x => /ΔΟΥΒΑΡΑΣ|ΡΟΗΣ|ΓΕΡΑΚΙΟΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted, x.note]) })); });
+    rooms: L.buildRoomPlan(rows).rooms.filter(x => /ΔΟΥΒΑΡΑΣ|ΡΟΗΣ|ΓΕΡΑΚΙΟΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted, x.note]),
+    lamb: L.buildRoomPlan(rows).rooms.filter(x => /ΛΑΜΠΙΡΗΣ/.test(x.names.join())).map(x => [x.names.slice().sort(), x.occupant, x.hosted]) })); });
 """, str(ROOT / 'core/corfu-logistics.js'), str(ROOT / 'corfu-2026/attendees.json'), str(ROOT / 'corfu-2026/overrides.json')], capture_output=True, text=True, check=True)
     v = json.loads(r.stdout)
     assert v['p'][0].startswith('Πούλμαν ΕΜΣτΕ') and '45 €' in v['p'][1] and v['p'][2] == 'paid', v
@@ -7146,7 +7147,8 @@ import(process.argv[1]).then(L => { const fs = require('fs');
     assert 'όχι πούλμαν' in v['d'][0] and 'συγκατοίκησης ΕΜΣτΕ' in v['d'][1] and 'χωρίς χρέωση' in v['d'][1] and v['d'][3] == 'shared', v
     assert v['w'] == ['με τη σύζυγο'] * 4, v
     # Γεράκιος: ειδική συνθήκη, χρεώνει η ΕΜΣτΕ 90 €/βραδιά (hosted_rate)· Σφυράκης + Δουβάρας στο ίδιο δίκλινο (Δουβάρας 45 €, ΕΜΣτΕ 45 €)· Ρόης μόνος, χωρίς χρέωση (ΕΜΣτΕ 90 €)
-    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 0, 90, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΝΙΚΟΛΑΟΣ ΛΑΜΠΙΡΗΣ', 'ΣΠΥΡΙΔΩΝ ΡΟΗΣ'], 0, 90, '']], v  # 15/12: Ροής με συγκάτοικο τον Ν. Λαμπίρη
+    assert sorted(v['rooms']) == [[['ΕΜΜΑΝΟΥΗΛ ΓΕΡΑΚΙΟΣ'], 0, 90, 'Ειδική συνθήκη — 90 €/βράδυ, εξοφλεί η ΕΜΣτΕ'], [['ΝΙΚΟΛΑΟΣ ΔΟΥΒΑΡΑΣ', 'ΣΦΥΡΑΚΗΣ ΙΩΑΝΝΗΣ'], 0, 90, 'Σημείωση προς το ξενοδοχείο: ο Αδ. Ν. Δουβάρας μένει και τη νύχτα της 17/12 με δική του κράτηση'], [['ΣΠΥΡΙΔΩΝ ΡΟΗΣ'], 0, 90, 'διαθέσιμη 2η κλίνη']], v  # 16/12: Ροής μόνος (ο Ν. Λαμπίρης μεταφέρθηκε στο δίκλινο του Δ. Βυθούλκα)
+    assert v['lamb'] == [[['ΔΙΟΝΥΣΙΟΣ ΒΥΘΟΥΛΚΑΣ', 'ΝΙΚΟΛΑΟΣ ΛΑΜΠΙΡΗΣ'], 0, 90]], v  # 16/12: Λαμπίρης + Βυθούλκας
     gr = json.loads((ROOT / 'corfu-2026/overrides.json').read_text(encoding='utf-8'))
     assert any(o['name'] == 'ΔΗΜΟΣΘΕΝΗΣ ΓΡΗΓΟΡΙΟΥ' and 'πατέρα' in o.get('room_note', '') for o in gr['overrides'])  # σημείωση σε δίκλινο 45 €
     assert '18' in json.dumps(v['d'][2]) and '20' in json.dumps(v['d'][2]), v

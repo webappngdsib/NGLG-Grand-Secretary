@@ -47,7 +47,9 @@ export function senderFor(kind = 'general') {
 
 // Κάθε κείμενο email ξεκινά με την επικεφαλίδα του Τεκτονικού Σώματος
 export const MAIL_HEADER = 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ\nΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ';
-export const withMailHeader = (body) => { const b = String(body || '').replace(/^\s+/, ''); return b.startsWith(MAIL_HEADER) ? b : `${MAIL_HEADER}\n\n${b}`; };
+// Επιστολή με υπογράφοντα τον Μέγα Διδάσκαλο: κεφαλίδα «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ» αντί για «ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ»
+export const GM_MAIL_HEADER = 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ\nΟ ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ';
+export const withMailHeader = (body) => { const b = String(body || '').replace(/^\s+/, ''); return b.startsWith(MAIL_HEADER) || b.startsWith(GM_MAIL_HEADER) ? b : `${MAIL_HEADER}\n\n${b}`; };
 
 const list = (x) => (Array.isArray(x) ? x : splitEmails(x)).filter(Boolean).join(',');
 export function gmailUrl({ to = '', cc = '', bcc = '', subject = '', body = '', kind = 'general' }) {

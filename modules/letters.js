@@ -7,10 +7,12 @@ import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
 import { approvalBlock, approvalImage } from '../core/approval-mail.js';
-import { regHistoryText, letterPaper, printPaper, signerProfile, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
+import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
-import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS } from '../core/mail.js';
+import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS, GM_MAIL_HEADER } from '../core/mail.js';
+// Υπογράφοντες επιστολής: όσοι υπογράφουν από τη συσκευή + ο Μέγας Διδάσκαλος (υπογραφή του, επιστολόχαρτο «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ»)
+const LETTER_SIGNERS = () => ({ ...ACTORS, [GM_SIGNER]: `Ο Μέγας Διδάσκαλος — ${signerProfile(GM_SIGNER).name}` });
 import { sgyEmails, SGY_TO_NAME } from './sgy.js';
 import { mailSheet, bccWithout } from '../core/gmail.js';
 import { attachPicker, contactItems, memberItems, recipientGroup } from '../core/pickers.js';
@@ -79,7 +81,7 @@ const fileName = (x) => (x.protocol_seq ? docTitle(x.protocol_seq, category(x), 
 // Word (.docx) για επεξεργασία, με το επιστολόχαρτο της ΕΜΣτΕ
 export async function letterDocxBlob(x) {
   const S = (k) => db.setting(k) || '', p = signerProfile(x.signer);
-  const blocks = letterBlocks({ org: S('organization_name'), founded: S('founded_year'), gmTitle: S('grand_master_title'), gmName: S('grand_master_name'),
+  const blocks = letterBlocks({ org: S('organization_name'), founded: S('founded_year'), gmTitle: isGmSigner(x.signer) ? 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' : S('grand_master_title'), gmName: S('grand_master_name'),
     number: x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || ''), date: fmtDate(x.letter_date || today()), place: 'Εν Αθήναις', to: x.recipient_name, cc: x.cc_name || '', subject: letterFields(x.subject, x),
     paragraphs: [{ text: letterFields(x.body, x) }, ...(regHistoryText(x) ? [{ text: regHistoryText(x) }] : [])], closing: x.closing || S('closing'), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x) });
   return makeDocx(blocks, { title: letterFields(x.subject, x), author: p.name });
@@ -370,7 +372,7 @@ ${fillPanel(x, query)}
 <div class="full"><label>Κείμενο</label><textarea name="body" required>${esc(x.body || '')}</textarea><div class="toolbar noprint" style="margin-top:4px"><button type="button" class="btn small" data-act="linkword" title="Επιλέξτε μια λέξη στο Κείμενο και πατήστε">🔗 Link σε λέξη</button></div><small class="muted">Επιλέξτε μια λέξη (π.χ. ΔΗΛΩΣΗ) και πατήστε «🔗 Link σε λέξη»: γράφεται [ΔΗΛΩΣΗ](https://…) και στο PDF/στην επιστολή η λέξη γίνεται σύνδεσμος που ανοίγει με κλικ. Και οι σύνδεσμοι (https://… ή www.…) μένουν ενεργοί στο τελικό έγγραφο.</small></div>
 ${protoImageBox(x)}
 <div><label>Κατάσταση</label><select name="status"><option value="draft"${x.status !== 'ready' ? ' selected' : ''}>Πρόχειρη</option><option value="ready"${x.status === 'ready' ? ' selected' : ''}>Έτοιμη</option></select></div>
-<div><label>Υπογράφων</label><select name="signer">${Object.entries(ACTORS).map(([k, v]) => `<option value="${k}"${(x.signer || actor()) === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+<div><label>Υπογράφων</label><select name="signer">${Object.entries(LETTER_SIGNERS()).map(([k, v]) => `<option value="${k}"${(x.signer || actor()) === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
 ${pageModeBox(x)}
 <div class="full toolbar"><button class="btn${x.protocol_seq ? ' primary' : ''}">💾 Αποθήκευση</button>${x.protocol_seq ? '' : '<button type="button" class="btn primary" data-act="ready">✅ Έτοιμη: Αποθήκευση & απόδοση αρ. πρωτοκόλλου</button>'}<button type="button" class="btn" data-act="preview">👁 Προεπισκόπηση</button><button type="button" class="btn" data-act="form">🖋 Ψηφιακό Έντυπο</button><button type="button" class="btn" data-act="word">⬇ Word</button>
 <a class="btn" href="${x.id ? '#/letters/' + x.id : '#/letters'}">Ακύρωση</a></div></form>
@@ -529,7 +531,7 @@ function mountLetterForm(el, x, isNew) {
 const mailBody = (x) => { const p = signerProfile(x.signer);
   // Επιστολή Επίσκεψης: «Κοιν.: Επαρχιακή Μεγάλη Γραμματεία …» κάτω από την προσφώνηση
   const body = category(x) === 'ΕΠΙΣΚΕΨΗ' ? withCcUnderGreeting(letterFields(x.body, x), x.cc_name) : letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
-  return [m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
+  return [isGmSigner(x.signer) ? GM_MAIL_HEADER : '', m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
 const MAIL_KINDS = { official: 1, general: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;

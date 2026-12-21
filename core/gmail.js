@@ -3,7 +3,7 @@
 // με Προς / Κοιν. / Bcc / θέμα / κείμενο και το PDF συνημμένο, και ανοίγει στο Gmail (σελίδα ή εφαρμογή)· ο χρήστης πατά «Αποστολή».
 // Χωρίς Client ID: κινητό → κοινοποίηση του PDF στην εφαρμογή Gmail (οι διευθύνσεις αντιγράφονται)· υπολογιστής → λήψη PDF + Gmail έτοιμο.
 import { esc, download } from './util.js';
-import { senderFor, gmailUrl, withMailHeader, MAIL_HEADER, MAIL_SENDERS } from './mail.js';
+import { senderFor, gmailUrl, withMailHeader, MAIL_HEADER, GM_MAIL_HEADER, MAIL_SENDERS } from './mail.js';
 import { richPlain, richHtml } from './rich.js';
 import { googleToken, driveReady } from './drive.js';
 import { copyText } from './mail.js';
@@ -30,7 +30,8 @@ const LOGO_CID = 'nglg-emblem';
 export const STAMP_CID = 'nglg-approval-stamp';
 const STAMP_AT = /^[ \t]*(?:\[b\])?(?:Σύντομο ιστορικό εγκρίσεων|Στον εγκεκριμ)/mu;
 export function mailHtml(body, stamp = '') {
-  const t = String(body || '').replace(/^\s+/, '').replace(new RegExp('^' + MAIL_HEADER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
+  const t0 = String(body || '').replace(/^\s+/, ''), gm = t0.startsWith(GM_MAIL_HEADER);
+  const t = t0.replace(new RegExp('^' + (gm ? GM_MAIL_HEADER : MAIL_HEADER).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
   const br = (x) => richHtml(x).replace(/\r?\n/g, '<br>');
   // Έγκριση Εσωτ. Κανονισμού: το κείμενο για το τέλος του Κανονισμού + οι δύο υπογραφές → ενσωματωμένη εικόνα (σκούρα μπλε γράμματα)
   const ab = approvalBlock(t);
@@ -40,7 +41,7 @@ export function mailHtml(body, stamp = '') {
   const txt = ab ? `${before}<div style="margin:14px 0"><img src="cid:${APPROVAL_CID}" alt="${esc(richPlain(ab.block))}" width="600" style="display:block;width:600px;max-width:100%;height:auto;border:0"></div>${br(ab.after.replace(/^\n/, ''))}` : br(t);
   return `<!doctype html><html><body style="margin:0;padding:0"><div style="font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.55;color:#1f2a44">
 <div style="text-align:center;margin:0 0 18px"><img src="cid:${LOGO_CID}" alt="ΕΜΣτΕ" height="96" style="height:96px;width:auto;display:block;margin:0 auto 6px">
-<div style="color:#1d2f5e;font-weight:bold;font-size:16px;letter-spacing:.02em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:14px;font-weight:normal;color:#1f2a44">Μεγάλη Γραμματεία</div></div>
+<div style="color:#1d2f5e;font-weight:bold;font-size:16px;letter-spacing:.02em">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-size:14px;font-weight:normal;color:#1f2a44">${gm ? 'Ο Μέγας Διδάσκαλος' : 'Μεγάλη Γραμματεία'}</div></div>
 <div>${txt}</div></div></body></html>`;
 }
 // Θυρεός στην κεφαλίδα του κειμένου: από το info@nglgreece.gr ο έγχρωμος θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ» (img/email_emblem.png), αλλιώς ο κλασικός

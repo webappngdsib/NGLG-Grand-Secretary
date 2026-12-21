@@ -7298,3 +7298,20 @@ def test_corfu_friday_dinner_tile_renders_cost(browser, base_url):
     expect(page.locator('#nFriday')).to_have_text('17')
     assert page.locator('#fridayLink').get_attribute('href').startswith('https://docs.google.com/spreadsheets/')
     assert not errors, errors
+
+
+def test_letter_signed_by_grand_master(app):
+    """Επιστολή με Υπογράφοντα «Ο Μέγας Διδάσκαλος»: υπογραφή του ΜΔ, επιστολόχαρτο «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ», email χωρίς «Μεγάλη Γραμματεία»."""
+    app.connect_local()
+    app.go('/letters/new').fill(subject='Επιστολή Μεγάλου Διδασκάλου', body='Αγαπητοί Αδελφοί, κείμενο.')
+    assert app.page.locator('select[name=signer] option[value=grandmaster]').count() == 1
+    app.page.select_option('select[name=signer]', 'grandmaster')
+    app.click('👁 Προεπισκόπηση')
+    app.page.wait_for_selector('#pv .paper .gm-office')
+    assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#pv .paper .head')
+    assert app.page.get_attribute('#pv .paper .signature-img', 'src').endswith('signature_grand_master.png')
+    assert 'Μπενετάτος' in app.page.inner_text('#pv .paper .sign')
+    r = app.page.evaluate("""async () => { const G = await import('./core/gmail.js'); const M = await import('./core/mail.js');
+      const h = G.mailHtml(M.GM_MAIL_HEADER + '\\n\\nΚείμενο'), g = G.mailHtml('Κείμενο');
+      return [h.includes('Ο Μέγας Διδάσκαλος'), h.includes('Μεγάλη Γραμματεία'), g.includes('Μεγάλη Γραμματεία'), M.withMailHeader(M.GM_MAIL_HEADER + '\\n\\nx').startsWith(M.GM_MAIL_HEADER)]; }""")
+    assert r == [True, False, True, True], r

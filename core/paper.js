@@ -28,15 +28,21 @@ db.migrate('gs-name-honours-2026-10', (tx) => {
 
 export const IMG = { emblem: 'img/emblem.png', seal: 'img/seal.png', signature: 'img/signature.png', nikolaos: 'img/signature_nikolaos.png', grandMaster: 'img/signature_grand_master.png', gsNatural: 'img/signature_gs_natural.png', gmNatural: 'img/signature_grand_master_natural.png', hmeis: 'img/hmeis.png', diorizomen: 'img/diorizomen.png', aponemei: 'img/aponemei.png', evarestoumetha: 'img/evarestoumetha.png' };
 
+// Υπογράφοντες επιστολών: όσοι υπογράφουν από τη συσκευή (ACTORS) και ο Μέγας Διδάσκαλος (επιστολή «εκ μέρους του Μ. Διδασκάλου»)
+export const GM_SIGNER = 'grandmaster';
+export const isGmSigner = (key) => key === GM_SIGNER;
 export function signerProfile(key) {
+  if (key === GM_SIGNER) return { key, name: db.setting('grand_master_name') || 'Σεβτ. Αδ. Ιωάννης Μπενετάτος', title: db.setting('grand_master_title') || 'Μέγας Διδάσκαλος', img: IMG.grandMaster };
   if (key === 'nikolaos') return { key, name: 'Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδημητρίου', title: 'Αν. Μέγας Γραμματεύς', img: IMG.nikolaos };
   return { key: 'dimitrios', name: db.setting('grand_secretary_name'), title: db.setting('grand_secretary_title'), img: IMG.signature };
 }
 
-export function letterhead() {
+// Επιστολόχαρτο· με υπογράφοντα τον Μέγα Διδάσκαλο η γραμμή του γραφείου γίνεται «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ» (όχι Μεγάλη Γραμματεία)
+export function letterhead(signer = '') {
   const s = (k) => esc(db.setting(k));
+  const gm = isGmSigner(signer) ? `<div class="gm-office"><b>Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</b></div>` : `<div>${s('grand_master_title')}</div>`;
   return `<div class="head"><img src="${IMG.emblem}" alt=""><h1>${s('organization_name')}</h1><div class="gold">Έτος Ιδρύσεως ${s('founded_year')}</div>
-<div>${s('grand_master_title')}</div><div>${s('grand_master_name')}</div><div class="rule"></div></div>`;
+${gm}<div>${s('grand_master_name')}</div><div class="rule"></div></div>`;
 }
 
 // Κεφαλίδα κειμένων που διαμορφώνεται στη «Σχεδίαση σελίδας» του προτύπου (builder):
@@ -118,7 +124,7 @@ function kanonismosBody(x, ab) {
 export function letterPaper(x) {
   const paged = pageMode(x) === 'a4';
   const full = letterFields(x.body, x), ab = approvalBlock(full);
-  const inner = `${letterhead()}
+  const inner = `${letterhead(x.signer)}
 <div class="meta"><div>Αρ. Πρωτ.: <b class="official-number">${esc(x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || 'θα δοθεί όταν οριστεί «Έτοιμη»'))}</b></div><div>Ημερομηνία: <b class="official-number">${esc(fmtDate(x.letter_date))}</b></div></div>
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
 ${ab ? kanonismosBody(x, ab) : `<div class="body">${dualSignatures(richHtml(full))}</div>${regHistoryHtml(x)}`}`;

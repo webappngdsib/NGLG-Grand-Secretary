@@ -7311,6 +7311,10 @@ def test_letter_signed_by_grand_master(app):
     app.page.wait_for_selector('#pv .paper .gm-office')
     assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#pv .paper .head')
     assert 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ' in app.page.inner_text('#pv .paper .head .gm-bureau').upper()
+    assert app.page.locator('#pv .paper .head .gm-jewel').count() == 2  # κόσμημα ΜΔ πάνω αριστερά και δεξιά
+    assert app.page.locator('#pv .paper .sigrow.sigrow-gm').count() == 1
+    gm = app.page.evaluate("async () => { const P = await import('./core/paper.js'); return [P.protoLabel({ protocol_seq: 20630, signer: 'grandmaster' }), P.protoLabel({ protocol_seq: 20630, signer: 'dimitrios' })]; }")
+    assert gm == ['20630 GM', '20630'], gm
     assert app.page.get_attribute('#pv .paper .signature-img', 'src').endswith('signature_grand_master.png')
     assert 'Μπενετάτος' in app.page.inner_text('#pv .paper .sign')
     assert 'Με αδελφική αγάπη και εκτίμηση,' in app.page.inner_text('#pv .paper') and 'Με αφοσίωση και εκτίμηση' not in app.page.inner_text('#pv .paper')

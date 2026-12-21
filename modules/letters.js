@@ -7,7 +7,7 @@ import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
 import { approvalBlock, approvalImage } from '../core/approval-mail.js';
-import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, letterClosing, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
+import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, letterClosing, protoLabel, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
 import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS, GM_MAIL_HEADER } from '../core/mail.js';
@@ -76,13 +76,13 @@ function assignProtocol(tx, id, manual = 0) {
   const p = nextProtocol(tx, 'Επιστολή', '', manual);
   return tx.update('letters', id, { protocol_seq: p.seq, protocol_year: p.year, protocol_no: p.no, letter_date: r.letter_date_manual && r.letter_date ? r.letter_date : today() }); // ημερομηνία που όρισε ο χρήστης μένει
 }
-const fileName = (x) => (x.protocol_seq ? docTitle(x.protocol_seq, category(x), letterFields(x.subject, x)) : safeFileName(`${category(x)} ${letterFields(x.subject, x)}`));
+const fileName = (x) => (x.protocol_seq ? docTitle(protoLabel(x), category(x), letterFields(x.subject, x)) : safeFileName(`${category(x)} ${letterFields(x.subject, x)}`));
 
 // Word (.docx) για επεξεργασία, με το επιστολόχαρτο της ΕΜΣτΕ
 export async function letterDocxBlob(x) {
   const S = (k) => db.setting(k) || '', p = signerProfile(x.signer);
   const blocks = letterBlocks({ org: S('organization_name'), founded: S('founded_year'), gmTitle: isGmSigner(x.signer) ? 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' : S('grand_master_title'), gmName: S('grand_master_name'),
-    number: x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || ''), date: fmtDate(x.letter_date || today()), place: 'Εν Αθήναις', to: x.recipient_name, cc: x.cc_name || '', subject: letterFields(x.subject, x),
+    number: protoLabel(x), date: fmtDate(x.letter_date || today()), place: 'Εν Αθήναις', to: x.recipient_name, cc: x.cc_name || '', subject: letterFields(x.subject, x),
     paragraphs: [{ text: letterFields(x.body, x) }, ...(regHistoryText(x) ? [{ text: regHistoryText(x) }] : [])], closing: letterClosing(x), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x), office: isGmSigner(x.signer) ? GM_BUREAU : '' });
   return makeDocx(blocks, { title: letterFields(x.subject, x), author: p.name });
 }
@@ -91,7 +91,7 @@ export async function letterDocx(x) { download(fileName(x) + '.docx', await lett
 export function openInDigitalForm(x) {
   const p = signerProfile(x.signer);
   try {
-    localStorage.setItem('nglg-diatagma-prefill', JSON.stringify({ num: x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || ''), date: x.letter_date || today(), place: 'Εν Αθήναις', doctype: 'ΕΠΙΣΤΟΛΗ', subject: letterFields(x.subject, x),
+    localStorage.setItem('nglg-diatagma-prefill', JSON.stringify({ num: protoLabel(x), date: x.letter_date || today(), place: 'Εν Αθήναις', doctype: 'ΕΠΙΣΤΟΛΗ', subject: letterFields(x.subject, x),
       p0: [x.recipient_name && `Προς: ${x.recipient_name}`, x.cc_name && `Κοιν.: ${x.cc_name}`].filter(Boolean).join('\n'), p1: richPlain(letterFields(x.body, x)), p2: '', greet: letterClosing(x) || '', signer: p.name, sigtitle: p.title,
       useSig: p.img === IMG.signature, mailto: x.recipient_email || '' }));
   } catch { /* χωρίς localStorage: ανοίγει κενό */ }
@@ -738,7 +738,7 @@ function archive({ query }) {
 <small class="muted">Ενιαία αρίθμηση Επιστολών και Διαταγμάτων. Όταν γράφετε αριθμό σε ένα έγγραφο, η αρίθμηση συνεχίζει από εκεί· οι αριθμοί που υπάρχουν ήδη παραλείπονται.</small></div>
 <form class="filters" id="flt"><input name="q" value="${esc(query.q || '')}" placeholder="Αρ. πρωτ., θέμα, παραλήπτης" autofocus><input type="date" name="from" value="${esc(query.from || '')}"><input type="date" name="to" value="${esc(query.to || '')}"><button>Αναζήτηση</button></form>
 <p class="muted">${xs.length} επιστολές${ds.length ? ` και <span class="decree-tag">${ds.length} διατάγματα</span> (με μπλε)` : ''}${all.length > 500 ? ' (εμφανίζονται οι 500 πιο πρόσφατες)' : ''}</p>
-${table(['Αρ. Πρωτ.', 'Ημερομηνία', 'Θέμα', 'Παραλήπτης', 'Κατάσταση', 'Ενέργειες'], shown.map(({ x, d }) => d ? decreeRow(d) : [`<span class="official-number">${esc(x.protocol_no)}</span> <button type="button" class="btn small" data-act="dlpdf" data-id="${x.id}" title="Λήψη PDF">⬇ PDF</button>${x.reg_file ? ` <button type="button" class="btn small" data-act="regpdf" data-id="${x.id}" title="${esc(x.reg_name || '')}">📎 Κανονισμός</button>` : ''}`, esc(fmtDate(x.letter_date)), esc(letterFields(x.subject, x)), esc(x.recipient_name), statusPill(x.status),
+${table(['Αρ. Πρωτ.', 'Ημερομηνία', 'Θέμα', 'Παραλήπτης', 'Κατάσταση', 'Ενέργειες'], shown.map(({ x, d }) => d ? decreeRow(d) : [`<span class="official-number">${esc(x.protocol_seq ? protoLabel(x) : x.protocol_no)}</span> <button type="button" class="btn small" data-act="dlpdf" data-id="${x.id}" title="Λήψη PDF">⬇ PDF</button>${x.reg_file ? ` <button type="button" class="btn small" data-act="regpdf" data-id="${x.id}" title="${esc(x.reg_name || '')}">📎 Κανονισμός</button>` : ''}`, esc(fmtDate(x.letter_date)), esc(letterFields(x.subject, x)), esc(x.recipient_name), statusPill(x.status),
   `<a href="#/letters/${x.id}">Άνοιγμα</a> · <a href="#/letters/${x.id}/edit">Επεξεργασία</a> · <a href="#/letters/new?copy_from=${x.id}">Νέα πάνω σε αυτή</a> · ${x.protocol_seq ? `<button type="button" class="btn small" data-act="proto" data-id="${x.id}">✏ Αλλαγή αρ. πρωτ.</button>` : `<button type="button" class="btn small" data-act="addproto" data-id="${x.id}">➕ Αρ. πρωτοκόλλου</button>`} · <button type="button" class="btn wa-btn" data-act="wapdf" data-id="${x.id}">🟢 WhatsApp / Business PDF</button> · <button type="button" class="btn small danger" data-act="dellet" data-id="${x.id}">🗑 Διαγραφή</button>`]), 'Δεν βρέθηκαν επιστολές.')}`,
     mount(el) {
       onSubmit(el.querySelector('#flt'), (d) => go('/letters', d));

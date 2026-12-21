@@ -38,7 +38,12 @@ export function letterClosing(x) {
   if (isGmSigner(x && x.signer) && (!own || own === def || /^Με αφοσίωση και εκτίμηση,?$/.test(own))) return GM_CLOSING;
   return own || def;
 }
-export const GM_BUREAU = 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ'; // κάτω από το όνομα του ΜΔ, χρυσά έντονα, στο επιστολόχαρτο του ΜΔ
+export const GM_BUREAU = 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ';
+// Κόσμημα του Μεγάλου Διδασκάλου: πάνω αριστερά και πάνω δεξιά σε κάθε σελίδα των επιστολών του ΜΔ (ίδιο ύψος με τον θυρεό)
+export const GM_JEWEL = 'img/gm_jewel.png';
+const gmJewels = () => `<img class="gm-jewel gm-jewel-l" src="${GM_JEWEL}" alt="" aria-hidden="true"><img class="gm-jewel gm-jewel-r" src="${GM_JEWEL}" alt="" aria-hidden="true">`;
+// Αριθμός πρωτοκόλλου όπως εμφανίζεται: οι επιστολές του Μεγάλου Διδασκάλου με «GM» στο τέλος (π.χ. «20630 GM»)
+export const protoLabel = (x) => { const n = x && (x.protocol_seq ? String(x.protocol_seq) : x.protocol_no || ''); return n && isGmSigner(x.signer) && !/\bGM$/.test(n) ? `${n} GM` : n || ''; }; // κάτω από το όνομα του ΜΔ, χρυσά έντονα, στο επιστολόχαρτο του ΜΔ
 export function signerProfile(key) {
   if (key === GM_SIGNER) return { key, name: db.setting('grand_master_name') || 'Σεβτ. Αδ. Ιωάννης Μπενετάτος', title: db.setting('grand_master_title') || 'Μέγας Διδάσκαλος', img: IMG.grandMaster };
   if (key === 'nikolaos') return { key, name: 'Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδημητρίου', title: 'Αν. Μέγας Γραμματεύς', img: IMG.nikolaos };
@@ -49,7 +54,7 @@ export function signerProfile(key) {
 export function letterhead(signer = '') {
   const s = (k) => esc(db.setting(k));
   const gm = isGmSigner(signer) ? `<div class="gm-office"><b>Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</b></div>` : `<div>${s('grand_master_title')}</div>`;
-  return `<div class="head"><img src="${IMG.emblem}" alt=""><h1>${s('organization_name')}</h1><div class="gold">Έτος Ιδρύσεως ${s('founded_year')}</div>
+  return `<div class="head${isGmSigner(signer) ? ' gm-head' : ''}">${isGmSigner(signer) ? gmJewels() : ''}<img class="head-emblem" src="${IMG.emblem}" alt=""><h1>${s('organization_name')}</h1><div class="gold">Έτος Ιδρύσεως ${s('founded_year')}</div>
 ${gm}<div>${s('grand_master_name')}</div>${isGmSigner(signer) ? `<div class="gm-bureau"><span>${GM_BUREAU}</span></div>` : ''}<div class="rule"></div></div>`;
 }
 
@@ -73,7 +78,7 @@ export function customHead(h) {
 
 export function signatureBlock(signer, protoImg = '') {
   const p = signerProfile(signer);
-  return `<div class="sigrow"><div class="sign"><img class="signature-img" src="${p.img}" alt=""><div class="signature-line"></div>
+  return `<div class="sigrow${isGmSigner(signer) ? ' sigrow-gm' : ''}"><div class="sign"><img class="signature-img" src="${p.img}" alt=""><div class="signature-line"></div>
 <b>${esc(p.name)}</b><div class="gs-title">${esc(p.title)}</div>${esc(db.setting('organization_name'))}</div>
 <div class="seal"><img class="seal-img" src="${IMG.seal}" alt=""></div></div>${protoImg ? `<div class="proto-stamp"><img class="proto-img" src="${esc(protoImg)}" alt=""></div>` : ''}`;
 }
@@ -133,16 +138,16 @@ export function letterPaper(x) {
   const paged = pageMode(x) === 'a4';
   const full = letterFields(x.body, x), ab = approvalBlock(full);
   const inner = `${letterhead(x.signer)}
-<div class="meta"><div>Αρ. Πρωτ.: <b class="official-number">${esc(x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || 'θα δοθεί όταν οριστεί «Έτοιμη»'))}</b></div><div>Ημερομηνία: <b class="official-number">${esc(fmtDate(x.letter_date))}</b></div></div>
+<div class="meta"><div>Αρ. Πρωτ.: <b class="official-number">${esc(protoLabel(x) || 'θα δοθεί όταν οριστεί «Έτοιμη»')}</b></div><div>Ημερομηνία: <b class="official-number">${esc(fmtDate(x.letter_date))}</b></div></div>
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
 ${ab ? kanonismosBody(x, ab) : `<div class="body">${dualSignatures(richHtml(full))}</div>${regHistoryHtml(x)}`}`;
   // στην Έγκριση Εσωτ. Κανονισμού το ΕΙΔΙΚΟ ΣΗΜΑ έχει ήδη μπει μέσα στο κείμενο (μετά το «Σας υπενθυμίζεται…»)
   const close = `<p style="margin-top:10mm">${esc(letterClosing(x))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
-  if (!paged) return `<article class="paper">${inner}${close}</article>`;
+  if (!paged) return `<article class="paper${isGmSigner(x.signer) ? ' gm-letter' : ''}">${inner}${close}</article>`;
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
   // Αποφώνηση + υπογραφή + σφραγίδα μένουν πάντα μαζί στην ίδια σελίδα.
-  const proto = x.protocol_seq ? String(x.protocol_seq) : '';
-  return `<article class="paper paged" data-proto="${esc(proto)}"><template class="paged-src">${inner}<div class="keep">${close}</div></template></article>`;
+  const proto = x.protocol_seq ? protoLabel(x) : '';
+  return `<article class="paper paged${isGmSigner(x.signer) ? ' gm-letter" data-gm="1' : ''}" data-proto="${esc(proto)}"><template class="paged-src">${inner}<div class="keep">${close}</div></template></article>`;
 }
 
 // ── Σελιδοποίηση Α4 ─────────────────────────────────────────────────────────────────────────────────────
@@ -158,6 +163,7 @@ function flowSheets(p) {
   const content = src.content.cloneNode(true);
   const newSheet = () => {
     const sh = document.createElement('div'); sh.className = 'sheet';
+    if (p.dataset.gm && p.querySelector(':scope > .sheet')) { sh.classList.add('gm-next'); sh.insertAdjacentHTML('beforeend', gmJewels()); } // επόμενες σελίδες επιστολής ΜΔ: το κόσμημα πάνω αριστερά/δεξιά
     box = document.createElement('div'); box.className = 'sheet-in';
     sh.appendChild(box); p.appendChild(sh);
   };

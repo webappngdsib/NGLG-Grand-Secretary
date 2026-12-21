@@ -7389,3 +7389,18 @@ def test_letter_body_alignment_buttons(app):
     assert app.page.input_value('textarea[name=body]') == '[align=right]Πρώτη γραμμή\nΔεύτερη γραμμή\nΤρίτη γραμμή[/align]'
     segs = app.page.evaluate("async () => (await import('./core/rich.js')).alignSegments('α\\n[align=center]β[/align]\\nγ')")
     assert [s['align'] for s in segs] == [None, 'center', None], segs
+
+
+def test_letter_sender_account_choice(app):
+    """Επιστολή: «Αποστολή email από» — προεπιλογή το info@· για ειδικές περιπτώσεις (π.χ. επιστολή ΜΔ) το grand.secretary@."""
+    app.connect_local()
+    app.go('/letters/new').fill(subject='Επιλογή αποστολέα', body='Κείμενο.')
+    opts = app.page.eval_on_selector_all('select[name=mail_kind] option', 'xs => xs.map((o) => [o.value, o.textContent])')
+    assert opts[0][0] == '' and 'info@nglgreece.gr' in opts[0][1], opts
+    assert any(v == 'secretary' and 'grand.secretary@nglgreece.gr' in t for v, t in opts), opts
+    assert app.page.input_value('select[name=mail_kind]') == ''
+    app.page.select_option('select[name=mail_kind]', 'secretary')
+    app.click('💾 Αποθήκευση')
+    app.page.wait_for_function("async () => { const {db} = await import('./core/store.js'); const l = db.all('letters').at(-1); return l && l.subject === 'Επιλογή αποστολέα'; }")
+    r = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const M = await import('./core/mail.js'); return [db.all('letters').at(-1).mail_kind, M.senderFor('secretary'), M.senderFor('general')]; }")
+    assert r == ['secretary', 'grand.secretary@nglgreece.gr', 'info@nglgreece.gr'], r

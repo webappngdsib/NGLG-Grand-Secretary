@@ -376,6 +376,7 @@ ${fillPanel(x, query)}
 ${protoImageBox(x)}
 <div><label>Κατάσταση</label><select name="status"><option value="draft"${x.status !== 'ready' ? ' selected' : ''}>Πρόχειρη</option><option value="ready"${x.status === 'ready' ? ' selected' : ''}>Έτοιμη</option></select></div>
 <div><label>Υπογράφων</label><select name="signer">${Object.entries(LETTER_SIGNERS()).map(([k, v]) => `<option value="${k}"${(x.signer || actor()) === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+<div><label>Αποστολή email από</label><select name="mail_kind" data-help="Από ποιον λογαριασμό θα σταλεί το email της επιστολής. Προεπιλογή: info@· για ειδικές περιπτώσεις (π.χ. επιστολή του ΜΔ) επιλέξτε grand.secretary@.">${[['', `${senderFor('general')} — προεπιλογή`], ...Object.entries(MAIL_SENDERS).filter(([k]) => senderFor(k) !== senderFor('general')).map(([k, v]) => [k, `${senderFor(k)} — ${v.label}`])].map(([k, v]) => `<option value="${k}"${(MAIL_KINDS[x.mail_kind] && senderFor(x.mail_kind) !== senderFor('general') ? x.mail_kind : '') === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
 ${pageModeBox(x)}
 <div class="full toolbar"><button class="btn${x.protocol_seq ? ' primary' : ''}">💾 Αποθήκευση</button>${x.protocol_seq ? '' : '<button type="button" class="btn primary" data-act="ready">✅ Έτοιμη: Αποθήκευση & απόδοση αρ. πρωτοκόλλου</button>'}<button type="button" class="btn" data-act="preview">👁 Προεπισκόπηση</button><button type="button" class="btn" data-act="form">🖋 Ψηφιακό Έντυπο</button><button type="button" class="btn" data-act="word">⬇ Word</button>
 <a class="btn" href="${x.id ? '#/letters/' + x.id : '#/letters'}">Ακύρωση</a></div></form>
@@ -520,6 +521,7 @@ function mountLetterForm(el, x, isNew) {
     if (bad.length || badB.length || badC.length) throw new Error('Μη έγκυρο email: ' + [...bad, ...badB, ...badC].join(', '));
     const row = { bcc_email: bccs.join(', '), subject: d.subject.trim(), body: d.body.trim(), template_id: d.template_id ? Number(d.template_id) : null, recipient_name: d.recipient_name.trim(),
       recipient_email: emails.join(', '), recipient_member_id: d.recipient_member_id ? Number(d.recipient_member_id) : null, visit_id: Number(d.visit_id) || x.visit_id || null, cc_name: String(d.cc_name || '').trim(), closing: String(d.closing || '').trim(), category: LETTER_CATEGORIES[d.category] ? d.category : 'ΕΠΙΣΤΟΛΗ', status: d.status, signer: d.signer, protocol_image: String(d.protocol_image || ''), approval_lodge: String(d.approval_lodge || '').trim(), cc_email: splitEmails(d.cc_email).join(', '), reg_history: String(d.reg_history || '').trim(), rcpt_lodge: String(d.rcpt_lodge || '').trim(), deceased_member_id: Number(d.deceased_member_id) || null, page_mode: pageMode(d) };
+    if ('mail_kind' in d) row.mail_kind = MAIL_KINDS[d.mail_kind] ? d.mail_kind : ''; // '' = προεπιλογή (info@ ή του προτύπου)
     // Ημερομηνία: επεξεργάσιμη· αν αλλάξει από τον χρήστη μένει και όταν δοθεί αριθμός πρωτοκόλλου
     const ld = /^\d{4}-\d{2}-\d{2}$/.test(String(d.letter_date || '')) ? d.letter_date : (x.letter_date || today());
     row.letter_date = ld;
@@ -552,7 +554,7 @@ const mailBody = (x) => { const p = signerProfile(x.signer);
   const body = category(x) === 'ΕΠΙΣΚΕΨΗ' ? withCcUnderGreeting(letterFields(x.body, x), x.cc_name) : letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
   return [isGmSigner(x.signer) ? GM_MAIL_HEADER : '', m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, letterClosing(x), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
-const MAIL_KINDS = { official: 1, general: 1 };
+const MAIL_KINDS = { official: 1, general: 1, secretary: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;
   return MAIL_KINDS[x.mail_kind] ? x.mail_kind : t && MAIL_KINDS[t.mail_kind] ? t.mail_kind : 'general'; };
 // ΣΓΥ: όλα τα μέλη του Συμβουλίου σε Bcc (όχι ορατά μεταξύ τους)· Επίσκεψη: οι σταθεροί παραλήπτες Bcc των Ρυθμίσεων

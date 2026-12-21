@@ -8,11 +8,13 @@ import { richPlain } from './rich.js';
 export const MAIL_SENDERS = {
   official: { key: 'mail_from_official', def: 'info@nglgreece.gr', label: 'Διατάγματα' },
   general: { key: 'mail_from_general', def: 'info@nglgreece.gr', label: 'Γενικά εξερχόμενα' },
+  // ειδικές περιπτώσεις (π.χ. επιστολή του Μεγάλου Διδασκάλου): επιλέγεται ανά επιστολή — η προεπιλογή μένει το info@
+  secretary: { key: 'mail_from_secretary', def: 'grand.secretary@nglgreece.gr', label: 'Μεγάλη Γραμματεία — ειδικές περιπτώσεις (π.χ. επιστολές ΜΔ)' },
 };
 // Κανόνες κοινοποίησης επιστολών: όταν ένα email είναι στους παραλήπτες (Προς/Κοιν.), μπαίνει πάντα και το άλλο στην Κοιν.
 // (χωρίς προεπιλεγμένο κανόνα — ορίζονται, αν χρειαστεί, στις Ρυθμίσεις)
 export const LETTER_CC_RULES_DEFAULT = '';
-db.defaultSettings({ mail_from_official: MAIL_SENDERS.official.def, mail_from_general: MAIL_SENDERS.general.def, letter_cc_rules: LETTER_CC_RULES_DEFAULT });
+db.defaultSettings({ mail_from_official: MAIL_SENDERS.official.def, mail_from_general: MAIL_SENDERS.general.def, mail_from_secretary: MAIL_SENDERS.secretary.def, letter_cc_rules: LETTER_CC_RULES_DEFAULT });
 // Εφάπαξ: καταργείται η μόνιμη κοινοποίηση των επιστολών της Επαρχίας Ιονίων Νήσων σε προσωπικό email (ο κανόνας του 2026)
 db.migrate('letter-cc-no-ionian-personal-2026-12', (tx) => {
   const v = String(tx.setting('letter_cc_rules') || ''), keep = v.split(/\n/).filter((l) => !/^\s*ionian\.secretary@nglgreece\.gr\s*(=>|→|->)\s*(cc\s*:)?\s*spiros@/i.test(l)).join('\n');

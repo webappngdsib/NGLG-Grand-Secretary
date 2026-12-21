@@ -7303,16 +7303,24 @@ def test_corfu_friday_dinner_tile_renders_cost(browser, base_url):
 def test_letter_signed_by_grand_master(app):
     """Επιστολή με Υπογράφοντα «Ο Μέγας Διδάσκαλος»: υπογραφή του ΜΔ, επιστολόχαρτο «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ», email χωρίς «Μεγάλη Γραμματεία»."""
     app.connect_local()
+    app.page.evaluate("async () => { const m = await import('./core/store.js'); await m.db.save('x', (tx) => tx.setting('gm_email', 'gm@example.com')); }")
     app.go('/letters/new').fill(subject='Επιστολή Μεγάλου Διδασκάλου', body='Αγαπητοί Αδελφοί, κείμενο.')
     assert app.page.locator('select[name=signer] option[value=grandmaster]').count() == 1
     app.page.select_option('#topSigner', 'grandmaster')  # επιλογή από την κορυφή → και στο πεδίο της φόρμας
     assert app.page.input_value('select[name=signer]') == 'grandmaster'
+    assert app.page.input_value('[name=recipient_email]') == '' and app.page.input_value('[name=bcc_email]') == ''  # χωρίς τους σταθερούς παραλήπτες / Bcc της Γραμματείας
+    assert 'gm@example.com' in app.page.input_value('[name=cc_email]')  # πάντα Κοιν. στον ΜΔ
+    app.page.select_option('#topSigner', 'dimitrios')
+    assert 'gm@example.com' not in app.page.input_value('[name=cc_email]')
+    app.page.select_option('#topSigner', 'grandmaster')
     app.click('👁 Προεπισκόπηση')
     app.page.wait_for_selector('#pv .paper .gm-office')
     assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#pv .paper .head')
     assert 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ' in app.page.inner_text('#pv .paper .head .gm-bureau').upper()
     assert app.page.locator('#pv .paper .head .gm-jewel').count() == 2  # κόσμημα ΜΔ πάνω αριστερά και δεξιά
     assert app.page.locator('#pv .paper .sigrow.sigrow-gm').count() == 1
+    assert app.page.inner_text('#pv .paper .gm-pagefoot') == 'Σελίδα 1 από 1'  # αρίθμηση σελίδων, χρυσά μικρά γράμματα
+    assert app.page.evaluate("async () => { const P = await import('./core/paper.js'); const h = document.createElement('div'); h.innerHTML = P.letterPaper({ signer: 'grandmaster', page_mode: 'a4', body: 'x', protocol_seq: 5 }); document.body.append(h); await P.paginatePaper(h.firstElementChild); const n = h.querySelector('.sheet-no'); const c = getComputedStyle(n).color; h.remove(); return [n.textContent.includes('Σελίδα 1 από 1'), c]; }") == [True, 'rgb(177, 138, 67)']
     gm = app.page.evaluate("async () => { const P = await import('./core/paper.js'); return [P.protoLabel({ protocol_seq: 20630, signer: 'grandmaster' }), P.protoLabel({ protocol_seq: 20630, signer: 'dimitrios' })]; }")
     assert gm == ['20630 GM', '20630'], gm
     assert app.page.get_attribute('#pv .paper .signature-img', 'src').endswith('signature_grand_master.png')
@@ -7352,3 +7360,32 @@ def test_decree_ready_button_in_list(app):
     st = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const d = db.all('decree_documents').find((x) => x.decree_no === 777); return [d.status, d.protocol_seq]; }")
     assert st == ['ready', 20999], st
     assert app.page.locator('tr', has_text='777/2026').locator('[data-act=readyRow]').count() == 0
+
+
+def test_word_letter_of_grand_master_has_jewel_header(app):
+    """Word επιστολής ΜΔ: κόσμημα ΜΔ στην κεφαλίδα σελίδας (header1.xml, σε κάθε σελίδα)· οι άλλες επιστολές χωρίς κεφαλίδα."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const L = await import('./modules/letters.js');
+      const names = async (x) => { const t = new TextDecoder('latin1').decode(new Uint8Array(await (await L.letterDocxBlob(x)).arrayBuffer())); return [t.includes('word/header1.xml'), t.includes('word/_rels/header1.xml.rels'), t.includes('word/footer1.xml')]; };
+      const base = { subject: 'Δοκιμή', body: 'Κείμενο', letter_date: '2026-12-21', protocol_seq: 20640, status: 'ready' };
+      return [await names({ ...base, signer: 'grandmaster' }), await names({ ...base, signer: 'dimitrios' })]; }""")
+    assert r == [[True, True, True], [False, False, False]], r  # footer1.xml: «Σελίδα N από M» με χρυσά γράμματα
+
+
+def test_letter_body_alignment_buttons(app):
+    """Κείμενο επιστολής: κουμπιά στοίχισης (αριστερά/κέντρο/δεξιά/πλήρης) στο επιλεγμένο τμήμα ή σε όλο το κείμενο· σε έντυπο και Word."""
+    app.connect_local()
+    app.go('/letters/new').fill(subject='Στοίχιση', body='Πρώτη γραμμή\nΔεύτερη γραμμή\nΤρίτη γραμμή')
+    assert app.page.locator('.richbar [data-w=align]').count() == 4
+    app.page.evaluate("() => { const t = document.querySelector('textarea[name=body]'); const v = t.value; const a = v.indexOf('Δεύτερη'); t.focus(); t.setSelectionRange(a + 2, a + 6); }")
+    app.page.click('.richbar [data-w=align][data-a=center]')
+    assert app.page.input_value('textarea[name=body]') == 'Πρώτη γραμμή\n[align=center]Δεύτερη γραμμή[/align]\nΤρίτη γραμμή'
+    app.click('👁 Προεπισκόπηση')
+    app.page.wait_for_selector('#pv .body .ral')
+    assert app.page.eval_on_selector('#pv .body .ral', 'e => [e.style.textAlign, e.textContent]') == ['center', 'Δεύτερη γραμμή']
+    assert '[align' not in app.page.inner_text('#pv .paper')
+    app.page.evaluate("() => { const t = document.querySelector('textarea[name=body]'); t.focus(); t.setSelectionRange(0, 0); }")
+    app.page.click('.richbar [data-w=align][data-a=right]')  # χωρίς επιλογή: όλο το κείμενο (η παλιά στοίχιση αντικαθίσταται)
+    assert app.page.input_value('textarea[name=body]') == '[align=right]Πρώτη γραμμή\nΔεύτερη γραμμή\nΤρίτη γραμμή[/align]'
+    segs = app.page.evaluate("async () => (await import('./core/rich.js')).alignSegments('α\\n[align=center]β[/align]\\nγ')")
+    assert [s['align'] for s in segs] == [None, 'center', None], segs

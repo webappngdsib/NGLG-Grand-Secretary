@@ -41,6 +41,14 @@ export function letterClosing(x) {
 export const GM_BUREAU = 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ';
 // Κόσμημα του Μεγάλου Διδασκάλου: πάνω αριστερά και πάνω δεξιά σε κάθε σελίδα των επιστολών του ΜΔ (ίδιο ύψος με τον θυρεό)
 export const GM_JEWEL = 'img/gm_jewel.png';
+// Word: το κόσμημα στην κεφαλίδα σελίδας (σε κάθε σελίδα), πάνω αριστερά/δεξιά στο ύψος του θυρεού (περιθώρια 22 mm, πάνω 17,6 mm)
+export async function gmJewelAnchors() {
+  try {
+    const r = await fetch(GM_JEWEL); if (!r.ok) return [];
+    const bytes = new Uint8Array(await r.arrayBuffer()), h = 22, w = 21.7;
+    return [{ bytes, x: 22, y: 17.6, w, h }, { bytes, x: 210 - 22 - w, y: 17.6, w, h }];
+  } catch { return []; }
+}
 const gmJewels = () => `<img class="gm-jewel gm-jewel-l" src="${GM_JEWEL}" alt="" aria-hidden="true"><img class="gm-jewel gm-jewel-r" src="${GM_JEWEL}" alt="" aria-hidden="true">`;
 // Αριθμός πρωτοκόλλου όπως εμφανίζεται: οι επιστολές του Μεγάλου Διδασκάλου με «GM» στο τέλος (π.χ. «20630 GM»)
 export const protoLabel = (x) => { const n = x && (x.protocol_seq ? String(x.protocol_seq) : x.protocol_no || ''); return n && isGmSigner(x.signer) && !/\bGM$/.test(n) ? `${n} GM` : n || ''; }; // κάτω από το όνομα του ΜΔ, χρυσά έντονα, στο επιστολόχαρτο του ΜΔ
@@ -55,7 +63,7 @@ export function letterhead(signer = '') {
   const s = (k) => esc(db.setting(k));
   const gm = isGmSigner(signer) ? `<div class="gm-office"><b>Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</b></div>` : `<div>${s('grand_master_title')}</div>`;
   return `<div class="head${isGmSigner(signer) ? ' gm-head' : ''}">${isGmSigner(signer) ? gmJewels() : ''}<img class="head-emblem" src="${IMG.emblem}" alt=""><h1>${s('organization_name')}</h1><div class="gold">Έτος Ιδρύσεως ${s('founded_year')}</div>
-${gm}<div>${s('grand_master_name')}</div>${isGmSigner(signer) ? `<div class="gm-bureau"><span>${GM_BUREAU}</span></div>` : ''}<div class="rule"></div></div>`;
+${gm}<div>${s('grand_master_name')}</div>${isGmSigner(signer) ? `<div class="gm-bureau"><span>${GM_BUREAU}</span></div>` : '<div class="rule"></div>'}</div>`;
 }
 
 // Κεφαλίδα κειμένων που διαμορφώνεται στη «Σχεδίαση σελίδας» του προτύπου (builder):
@@ -143,7 +151,7 @@ ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x
 ${ab ? kanonismosBody(x, ab) : `<div class="body">${dualSignatures(richHtml(full))}</div>${regHistoryHtml(x)}`}`;
   // στην Έγκριση Εσωτ. Κανονισμού το ΕΙΔΙΚΟ ΣΗΜΑ έχει ήδη μπει μέσα στο κείμενο (μετά το «Σας υπενθυμίζεται…»)
   const close = `<p style="margin-top:10mm">${esc(letterClosing(x))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
-  if (!paged) return `<article class="paper${isGmSigner(x.signer) ? ' gm-letter' : ''}">${inner}${close}</article>`;
+  if (!paged) return `<article class="paper${isGmSigner(x.signer) ? ' gm-letter' : ''}">${inner}${close}${isGmSigner(x.signer) ? '<div class="gm-pagefoot">Σελίδα 1 από 1</div>' : ''}</article>`; // συνεχόμενο = ένα φύλλο
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
   // Αποφώνηση + υπογραφή + σφραγίδα μένουν πάντα μαζί στην ίδια σελίδα.
   const proto = x.protocol_seq ? protoLabel(x) : '';

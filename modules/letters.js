@@ -7,7 +7,7 @@ import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
 import { approvalBlock, approvalImage } from '../core/approval-mail.js';
-import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, letterClosing, protoLabel, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
+import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, letterClosing, protoLabel, gmJewelAnchors, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
 import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS, GM_MAIL_HEADER } from '../core/mail.js';
@@ -48,6 +48,9 @@ db.defaultSettings({ letter_default_to: 'athens.secretary@nglgreece.gr, piraeus.
   letter_default_bcc: 'administration@nglgreece.gr' });
 // Κρυφή Κοιν. (Bcc) της επιστολής: το πεδίο της φόρμας· παλιές επιστολές χωρίς πεδίο → η προεπιλογή των Ρυθμίσεων
 const letterBcc = (x) => (typeof x.bcc_email === 'string' ? x.bcc_email : db.setting('letter_default_bcc') || '');
+// Επιστολή με υπογράφοντα τον ΜΔ: πάντα Κοιν. (Cc) στο email του ΜΔ (Ρυθμίσεις → «Email Μεγάλου Διδασκάλου»)
+const gmCcOf = () => splitEmails(db.setting('gm_email')).filter((e) => EMAIL_RE.test(e)).join(', ');
+const letterCcEmails = (x) => (isGmSigner(x.signer) ? mergeEmails(x.cc_email || '', gmCcOf()) : x.cc_email || '');
 const mergeEmails = (...xs) => { const seen = new Set(); return xs.flatMap((x) => splitEmails(x)).filter((e) => { const k = e.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).join(', '); };
 const category = (x) => (LETTER_CATEGORIES[x.category] ? x.category : 'ΕΠΙΣΤΟΛΗ');
 // Ο αριθμός πρωτοκόλλου δίνεται μόνο όταν η επιστολή οριστεί «Έτοιμη»· οι πρόχειρες δεν δεσμεύουν αριθμό.
@@ -84,7 +87,7 @@ export async function letterDocxBlob(x) {
   const blocks = letterBlocks({ org: S('organization_name'), founded: S('founded_year'), gmTitle: isGmSigner(x.signer) ? 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' : S('grand_master_title'), gmName: S('grand_master_name'),
     number: protoLabel(x), date: fmtDate(x.letter_date || today()), place: 'Εν Αθήναις', to: x.recipient_name, cc: x.cc_name || '', subject: letterFields(x.subject, x),
     paragraphs: [{ text: letterFields(x.body, x) }, ...(regHistoryText(x) ? [{ text: regHistoryText(x) }] : [])], closing: letterClosing(x), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x), office: isGmSigner(x.signer) ? GM_BUREAU : '' });
-  return makeDocx(blocks, { title: letterFields(x.subject, x), author: p.name });
+  return makeDocx(blocks, { title: letterFields(x.subject, x), author: p.name, headerAnchors: isGmSigner(x.signer) ? await gmJewelAnchors() : [], pageFooter: isGmSigner(x.signer) ? 'B18A43' : '' });
 }
 export async function letterDocx(x) { download(fileName(x) + '.docx', await letterDocxBlob(x)); }
 // Άνοιγμα στο Ψηφιακό Έντυπο (diatagma/) με τα στοιχεία της επιστολής
@@ -385,6 +388,22 @@ function mountLetterForm(el, x, isNew) {
   const defTo = isNew ? db.setting('letter_default_to') || '' : '', defSet = new Set(splitEmails(defTo).map((e) => e.toLowerCase()));
   const withDef = (v) => (defTo ? mergeEmails(v, defTo) : v);
   const onlyDef = () => splitEmails(f.recipient_email.value).every((e) => defSet.has(e.toLowerCase()));
+  // Υπογράφων ο Μέγας Διδάσκαλος (νέα επιστολή): χωρίς τους σταθερούς παραλήπτες και το Bcc της Γραμματείας· επιστροφή σε άλλον υπογράφοντα → ξανά οι προεπιλογές
+  if (isNew && f.signer) {
+    const defBcc = db.setting('letter_default_bcc') || '';
+    f.signer.addEventListener('change', () => {
+      if (isGmSigner(f.signer.value)) {
+        if (onlyDef()) f.recipient_email.value = '';
+        if (!f.bcc_email.value.trim() || f.bcc_email.value.trim() === defBcc.trim()) f.bcc_email.value = '';
+        if (f.cc_email) f.cc_email.value = mergeEmails(f.cc_email.value, gmCcOf());
+      } else {
+        if (f.cc_email) { const g = new Set(splitEmails(gmCcOf()).map((e) => e.toLowerCase())); f.cc_email.value = splitEmails(f.cc_email.value).filter((e) => !g.has(e.toLowerCase())).join(', '); }
+        if (!f.recipient_email.value.trim() && defTo) f.recipient_email.value = defTo;
+        if (!f.bcc_email.value.trim() && defBcc) f.bcc_email.value = defBcc;
+      }
+      f.recipient_email.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
   attachPicker(el.querySelector('#rcptPick'), contactItems, (c) => {
     f.recipient_name.value = c.name || ''; f.recipient_email.value = withDef(c.email || ''); f.recipient_member_id.value = c.member_id || '';
     const l = c.lodge_number && lodgeByNumber(c.lodge_number); // Στοά ως παραλήπτης → και τα {Στοά}, {Αρ. Στοάς} του προτύπου (θέμα, κείμενο)
@@ -667,7 +686,7 @@ function viewLetter({ params }) {
   return {
     title: letterFields(x.subject, x),
     html: `<section class="card send-panel noprint"><h3>Αποστολή & Αποθήκευση</h3>${senderBanner(mailKind(x))}
-<div class="toolbar">${isKanFull(x) ? `<span class="pdf-choice"><select name="pdf_scope" aria-label="Ποιο PDF" title="Ποιο PDF / εκτύπωση"><option value="full">Ολικό PDF: εισαγωγική επιστολή + εγκεκριμένος Κανονισμός</option><option value="intro">Μόνο η εισαγωγική επιστολή</option></select><button class="btn primary" data-act="pdfpick">⬇ PDF / Εκτύπωση</button></span>` : `<button class="btn primary" data-act="${ext ? 'extdl' : 'pdf'}">⬇ PDF${ext ? ' (πρωτότυπο)' : ' / Εκτύπωση'}</button>`}${mailButtons(withLetterCc({ to: x.recipient_email, cc: x.cc_email || '', bcc: mailBcc(x, x.recipient_email, x.cc_email || ''), subject: letterFields(x.subject, x), body: mailBody(x), kind: mailKind(x) }), '✉ Αποστολή με Email')}
+<div class="toolbar">${isKanFull(x) ? `<span class="pdf-choice"><select name="pdf_scope" aria-label="Ποιο PDF" title="Ποιο PDF / εκτύπωση"><option value="full">Ολικό PDF: εισαγωγική επιστολή + εγκεκριμένος Κανονισμός</option><option value="intro">Μόνο η εισαγωγική επιστολή</option></select><button class="btn primary" data-act="pdfpick">⬇ PDF / Εκτύπωση</button></span>` : `<button class="btn primary" data-act="${ext ? 'extdl' : 'pdf'}">⬇ PDF${ext ? ' (πρωτότυπο)' : ' / Εκτύπωση'}</button>`}${mailButtons(withLetterCc({ to: x.recipient_email, cc: letterCcEmails(x), bcc: mailBcc(x, x.recipient_email, letterCcEmails(x)), subject: letterFields(x.subject, x), body: mailBody(x), kind: mailKind(x) }), '✉ Αποστολή με Email')}
 ${x.reg_file ? `<button class="btn" data-act="regpdf">📎 Εσωτ. Κανονισμός (PDF${regFinal(x) ? ' με εξώφυλλο & σήμα' : ''})</button>${regFinal(x) ? '<button class="btn" data-act="regorig">📄 Αρχικό PDF Κανονισμού</button>' : ''}` : ''}${ext ? '' : `<button class="btn" data-act="word">⬇ Word (επεξεργασία)</button><button class="btn" data-act="form">🖋 Ψηφιακό Έντυπο</button>`}
 <button class="btn" data-act="wapdf">🟢 WhatsApp / Business με PDF</button><a class="btn" target="_blank" rel="noopener" href="${wa}">WhatsApp μήνυμα</a>${x.status === 'ready' ? '' : '<button class="btn primary" data-act="ready">✅ Έτοιμη: απόδοση αρ. πρωτοκόλλου</button>'}</div>
 ${ext ? '' : pageModeBox(x, 'pm-view')}
@@ -681,7 +700,7 @@ ${ext ? `<div class="card ext-pdf"><p class="muted" style="margin-top:0">📎 Έ
         extras: x.reg_file ? [{ label: `Εσωτερικός Κανονισμός: ${(regFinal(x) && x.reg_final_name) || x.reg_name || 'PDF'}`, name: (regFinal(x) && x.reg_final_name) || x.reg_name || 'Εσωτερικός Κανονισμός.pdf', load: () => regPdf(x) }] : [],
         // μετά την αποστολή: η επιστολή σημειώνεται «στάλθηκε» και, αν ανήκει σε Επίσκεψη, η Επίσκεψη «ενημερώθηκε» (ενιαία κατάσταση)
         onSent: () => markLetterSent(x),
-        onKind: async (k) => { await db.save(`Επιστολή ${x.protocol_no || x.id}: λογαριασμός αποστολής`, (tx) => { tx.update('letters', x.id, { mail_kind: k }); }); toast(`Η επιστολή θα στέλνεται από ${senderFor(k)}.`); go(`/letters/${x.id}`); }, getMsg: () => withLetterCc({ to: x.recipient_email, cc: x.cc_email || '', bcc: mailBcc(x, x.recipient_email, x.cc_email || ''), subject: letterFields(x.subject, x), body: mailBody(x), stamp: protocolImage(x) }),
+        onKind: async (k) => { await db.save(`Επιστολή ${x.protocol_no || x.id}: λογαριασμός αποστολής`, (tx) => { tx.update('letters', x.id, { mail_kind: k }); }); toast(`Η επιστολή θα στέλνεται από ${senderFor(k)}.`); go(`/letters/${x.id}`); }, getMsg: () => withLetterCc({ to: x.recipient_email, cc: letterCcEmails(x), bcc: mailBcc(x, x.recipient_email, letterCcEmails(x)), subject: letterFields(x.subject, x), body: mailBody(x), stamp: protocolImage(x) }),
         getPdf: async () => (ext ? extPdf(x) : { blob: await (await import('../core/pdf.js')).paperPdf(el.querySelector('.print-area .paper'), { title: fileName(x) }), name: fileName(x) + '.pdf' }) });
       if (!ext) {
         pageNote(el.querySelector('.print-area .paper'), el.querySelector('.pm-note'));

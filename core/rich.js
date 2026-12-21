@@ -1,10 +1,22 @@
 // Μορφοποίηση κειμένου (Έντονα, Πλάγια, Μέγεθος) σε επιλεγμένο τμήμα: το κείμενο μένει απλό, με σημάνσεις
 //   [b]…[/b]  [i]…[/i]  [size=14]…[/size]   (μέγεθος σε pt)
+//   [align=left|center|right|justify]…[/align]   στοίχιση ολόκληρων γραμμών/παραγράφων
 // richHtml → έντυπο/PDF/email HTML · richPlain → απλό κείμενο (email χωρίς HTML, WhatsApp) · richRuns → Word
 import { linkify, linkPlain } from './util.js';
 
 export const SIZES = [['9', 'Μικρά'], ['13', 'Μεγάλα'], ['16', 'Πολύ μεγάλα'], ['20', 'Τίτλος']];
-const TAG = /\[(\/?)(b|i|size)(?:=(\d{1,2}))?\]/g;
+const TAG = /\[(\/?)(b|i|size|align)(?:=(\d{1,2}|left|center|right|justify))?\]/g;
+export const ALIGNS = [['left', '⇤', 'Στοίχιση αριστερά'], ['center', '↔', 'Στοίχιση στο κέντρο'], ['right', '⇥', 'Στοίχιση δεξιά'], ['justify', '☰', 'Πλήρης στοίχιση']];
+const ALIGN_RE = /\[align=(left|center|right|justify)\]([\s\S]*?)\[\/align\]\n?/g;
+// Τμήματα κειμένου με τη στοίχισή τους (για το Word): [{ align: 'center' | null, text }]
+export function alignSegments(t) {
+  const s = String(t ?? ''), out = [];
+  let last = 0, m;
+  ALIGN_RE.lastIndex = 0;
+  while ((m = ALIGN_RE.exec(s))) { if (m.index > last) out.push({ align: null, text: s.slice(last, m.index) }); out.push({ align: m[1], text: m[2] }); last = ALIGN_RE.lastIndex; }
+  if (last < s.length) out.push({ align: null, text: s.slice(last) });
+  return out;
+}
 const okSize = (n) => Math.min(36, Math.max(6, Number(n) || 11.5));
 
 export const richPlain = (t) => linkPlain(String(t ?? '').replace(TAG, ''));
@@ -17,6 +29,7 @@ export function richHtml(t, { links = true } = {}) {
     h = h.replace(/\[b\]([\s\S]*?)\[\/b\]/g, '<b>$1</b>').replace(/\[i\]([\s\S]*?)\[\/i\]/g, '<i>$1</i>')
       .replace(/\[size=(\d{1,2})\]([\s\S]*?)\[\/size\]/g, (_, n, x) => `<span style="font-size:${okSize(n)}pt">${x}</span>`);
   } while (h !== prev);
+  h = h.replace(ALIGN_RE, (_, a, x) => `<div class="ral" style="text-align:${a}">${x}</div>`);
   return h.replace(TAG, '');
 }
 
@@ -44,6 +57,7 @@ export function formatBar(ta) {
   bar.className = 'richbar noprint';
   bar.innerHTML = `<button type="button" data-w="b" title="Έντονα (Ctrl+B)"><b>B</b></button><button type="button" data-w="i" title="Πλάγια (Ctrl+I)"><i>I</i></button>
 <select data-w="size" title="Μέγεθος γραμμάτων"><option value="">Μέγεθος…</option>${SIZES.map(([v, l]) => `<option value="${v}">${l} (${v})</option>`).join('')}</select>
+<span class="rb-align">${ALIGNS.map(([a, sym, t]) => `<button type="button" data-w="align" data-a="${a}" title="${t} — του επιλεγμένου κειμένου (χωρίς επιλογή: όλο το κείμενο)">${sym}</button>`).join('')}</span>
 <button type="button" data-w="clear" title="Αφαίρεση μορφοποίησης από την επιλογή">✕ Καθαρισμός</button><small class="muted">Επιλέξτε κείμενο και πατήστε.</small>`;
   ta.before(bar);
   const wrap = (open, close) => {
@@ -59,10 +73,20 @@ export function formatBar(ta) {
     ta.value = a === z ? clean : v.slice(0, a) + clean + v.slice(z);
     ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true }));
   };
+  // Στοίχιση: ολόκληρες γραμμές της επιλογής (χωρίς επιλογή: όλο το κείμενο)· αντικαθιστά προηγούμενη στοίχιση στο ίδιο τμήμα
+  const align = (a) => {
+    let s = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+    if (s === z) { s = 0; z = v.length; } else { s = v.lastIndexOf('\n', s - 1) + 1; const e = v.indexOf('\n', z - (v[z - 1] === '\n' ? 1 : 0)); z = e < 0 ? v.length : e; }
+    const inner = v.slice(s, z).replace(/\[\/?align(?:=[a-z]+)?\]/g, '');
+    const ins = a === 'justify' && s === 0 && z === v.length ? inner : `[align=${a}]${inner}[/align]`;
+    ta.value = v.slice(0, s) + ins + v.slice(z);
+    ta.setSelectionRange(s, s + ins.length);
+    ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   bar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // να μη χαθεί η επιλογή
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.w === 'clear') clear(); else wrap(`[${b.dataset.w}]`, `[/${b.dataset.w}]`);
+    if (b.dataset.w === 'clear') clear(); else if (b.dataset.w === 'align') align(b.dataset.a); else wrap(`[${b.dataset.w}]`, `[/${b.dataset.w}]`);
   });
   const sel = bar.querySelector('select');
   sel.addEventListener('change', () => { // το textarea κρατά την επιλογή του και μετά την απώλεια εστίασης

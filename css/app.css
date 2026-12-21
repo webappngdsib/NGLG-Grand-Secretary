@@ -925,3 +925,8 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 .sigrow.sigrow-gm .sign{grid-column:2}
 .sigrow.sigrow-gm .seal{grid-column:3;justify-self:start}
 @media print{.gm-jewel{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.head.gm-head{padding-bottom:5mm}
+/* Επιστολή ΜΔ: αρίθμηση σελίδων «Σελίδα N από M» κάτω στο κέντρο, μικρά χρυσά γράμματα */
+.paper.paged.gm-letter .sheet-no{color:#b18a43;font-weight:600;letter-spacing:.3px;font-size:8pt}
+.paper.gm-letter:not(.paged){position:relative}
+.paper.gm-letter .gm-pagefoot{position:absolute;left:0;right:0;bottom:6mm;text-align:center;font-size:8pt;font-weight:600;letter-spacing:.3px;color:#b18a43}

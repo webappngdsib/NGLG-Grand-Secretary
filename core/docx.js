@@ -3,7 +3,7 @@
 // blocks: [{ text, align: 'left'|'center'|'right'|'both', bold, italic, size (pt), color, before, after (pt), rule }
 //          | { img: url, width (cm), align }]
 import { XLSX } from './util.js';
-import { richRuns } from './rich.js';
+import { alignSegments, richRuns } from './rich.js';
 
 const xe = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
@@ -56,7 +56,8 @@ function anchored(a, rid, n) {
 }
 
 // anchors: [{ bytes (PNG), x, y, w, h (mm), behind, opacity }] — εικόνες της «Σχεδίασης σελίδας»
-export async function makeDocx(blocks, { title = '', author = '', anchors = [] } = {}) {
+// headerAnchors: εικόνες στην κεφαλίδα σελίδας (επαναλαμβάνονται σε κάθε σελίδα), π.χ. το κόσμημα του ΜΔ πάνω αριστερά/δεξιά
+export async function makeDocx(blocks, { title = '', author = '', anchors = [], headerAnchors = [], pageFooter = '' } = {}) {
   const X = await XLSX(), C = X.CFB, z = C.utils.cfb_new(), enc = new TextEncoder();
   const add = (p, s) => C.utils.cfb_add(z, p, typeof s === 'string' ? enc.encode(s) : s);
   const rels = [['rIdStyles', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles', 'styles.xml']];
@@ -83,13 +84,38 @@ export async function makeDocx(blocks, { title = '', author = '', anchors = [] }
     runs += anchored(a, rid, n);
   }
   if (runs) { const i = body.indexOf('</w:pPr>'); body = i >= 0 ? body.slice(0, i + 8) + runs + body.slice(i + 8) : `<w:p>${runs}</w:p>` + body; }
+  let hdrRuns = '';
+  const hdrRels = [];
+  for (const a of headerAnchors) {
+    if (!a || !a.bytes || a.bytes[1] !== 0x50) continue;
+    n++;
+    const rid = `rIdHImg${n}`;
+    add(`/word/media/image${n}.png`, a.bytes);
+    hdrRels.push([rid, 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image', `media/image${n}.png`]);
+    hdrRuns += anchored(a, rid, n);
+  }
+  if (hdrRuns) {
+    add('/word/header1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}><w:p>${hdrRuns}</w:p></w:hdr>`);
+    add('/word/_rels/header1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + hdrRels.map(([id, t, tg]) => `<Relationship Id="${id}" Type="${t}" Target="${tg}"/>`).join('') + '</Relationships>');
+    rels.push(['rIdHdr1', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header', 'header1.xml']);
+  }
+  // pageFooter: χρώμα (hex) → υποσέλιδο «Σελίδα N από M» στο κέντρο, μικρά γράμματα (πεδία PAGE / NUMPAGES)
+  if (pageFooter) {
+    const rp = `<w:rPr><w:b/><w:color w:val="${pageFooter}"/><w:sz w:val="16"/></w:rPr>`, t = (x) => `<w:r>${rp}<w:t xml:space="preserve">${x}</w:t></w:r>`;
+    const fld = (c) => `<w:r>${rp}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${rp}<w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r>${rp}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rp}<w:t>1</w:t></w:r><w:r>${rp}<w:fldChar w:fldCharType="end"/></w:r>`;
+    add('/word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${t('Σελίδα ')}${fld('PAGE')}${t(' από ')}${fld('NUMPAGES')}</w:p></w:ftr>`);
+    rels.push(['rIdFtr1', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer', 'footer1.xml']);
+  }
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}`
-    + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1250" w:bottom="1000" w:left="1250" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    + `<w:sectPr>${hdrRuns ? '<w:headerReference w:type="default" r:id="rIdHdr1"/>' : ''}${pageFooter ? '<w:footerReference w:type="default" r:id="rIdFtr1"/>' : ''}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1250" w:bottom="1000" w:left="1250" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   add('/word/document.xml', doc);
   add('/[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>'
     + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
     + '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+    + (hdrRuns ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '')
+    + (pageFooter ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : '')
     + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>');
   add('/_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
     + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
@@ -118,15 +144,18 @@ export function letterBlocks({ base = '', org, founded, gmTitle, gmName, number,
     B.push({ img: base + 'img/emblem.png', width: 2.1 }, { text: org, align: 'center', bold: true, size: 15, color: '1D2F5E', after: 0 });
     if (founded) B.push({ text: `Έτος Ιδρύσεως ${founded}`, align: 'center', size: 10, color: 'B18A43', after: 0 });
     if (gmTitle || gmName) B.push({ text: [gmTitle, gmName].filter(Boolean).join('\n'), align: 'center', size: 10, after: 0 });
-    if (office) B.push({ text: office, align: 'center', bold: true, size: 12, color: 'B18A43', before: 4, after: 0 }); // «ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ» (χρυσά, έντονα)
-    B.push({ text: '', rule: true, after: 12 });
+    if (office) B.push({ text: office, align: 'center', bold: true, size: 12, color: 'B18A43', before: 4, after: 12 }); // «ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ» (χρυσά, έντονα) — χωρίς τη χρυσή γραμμή από κάτω
+    else B.push({ text: '', rule: true, after: 12 });
   } else B.push({ text: '', before: Math.max(0, topSpace), after: 0, size: 2 });
   B.push({ text: [number && `Αρ. Πρωτ.: ${number}`, [place, date].filter(Boolean).join(', ')].filter(Boolean).join('\n'), align: 'right', size: 11, after: 12 });
   if (title) B.push({ text: title, align: 'center', bold: true, size: 14, after: 10 });
   if (to) B.push({ text: `Προς: ${to}`, bold: true, after: cc ? 2 : 6 });
   if (cc) B.push({ text: `Κοιν.: ${cc}`, bold: true, after: 6 });
   if (subject) B.push({ text: `Θέμα: ${subject}`, bold: true, after: 12 });
-  for (const p of paragraphs) if (String(p.text || '').trim()) for (const t of String(p.text).split(/\n\s*\n/)) {
+  const JC = { left: 'left', center: 'center', right: 'right', justify: 'both' };
+  for (const p0 of paragraphs) if (String(p0.text || '').trim()) for (const seg of alignSegments(p0.text)) for (const t of String(seg.text).split(/\n\s*\n/)) {
+    if (!t.trim()) continue;
+    const p = seg.align ? { ...p0, align: JC[seg.align] } : p0; // [align=…] του κειμένου → στοίχιση της παραγράφου στο Word
     // λέξη στην αρχή της παραγράφου που γράφεται ως καλλιγραφική εικόνα (π.χ. «ΗΜΕΙΣ», «ΔΙΟΡΙΖΟΜΕΝ» στα Διατάγματα)
     const [first, ...more] = t.trim().split('\n'), w = Object.keys(artwork).find((k) => first.replace(/\[\/?[a-z]+(=\d+)?\]/g, '').trim() === k);
     if (w) { B.push({ img: artwork[w].img, width: artwork[w].width, offset: artwork[w].offset, align: 'center', after: 0 }); const rest = more.join('\n').trim(); if (rest) B.push({ align: 'both', after: 8, ...p, bold: false, text: rest }); continue; }

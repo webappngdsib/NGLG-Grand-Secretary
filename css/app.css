@@ -907,3 +907,4 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
   .dash>details.dchip[data-tile="grand-lodge-2026"]>.dchip-body>.gl-section{margin-top:0}
   .dash>details.dchip[data-tile="grand-lodge-2026"]>.dchip-body>.dchip-open{grid-column:1/-1;justify-self:end}
 }
+.signer-card select{width:auto;max-width:100%;margin-left:6px}

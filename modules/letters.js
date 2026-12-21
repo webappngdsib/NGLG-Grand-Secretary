@@ -793,8 +793,15 @@ module({
       if (LETTER_CATEGORIES[query.category]) x.category = query.category;
       // σταθεροί παραλήπτες κάθε νέας επιστολής — όχι στην επιστολή Επίσκεψης (Προς μόνο η Στοά · Κοιν. η Επαρχιακή Μ. Γραμματεία της)
       if (!query.copy_from && !vis) x.recipient_email = mergeEmails(x.recipient_email, db.setting('letter_default_to') || '');
-      return { title: 'Νέα Επιστολή', html: `${lodgeNosTitle('<h1>Νέα Επιστολή</h1>')}<div class="card signer-card noprint"><b>Υπογράφων:</b> ${esc(ACTORS[actor()])} <a class="btn small" href="#/identity">Αλλαγή</a></div>${outgoingBar()}${letterForm(x, query)}`,
-        mount: (el) => { bindLodgeNos(el); return mountLetterForm(el, x, true); } };
+      return { title: 'Νέα Επιστολή', html: `${lodgeNosTitle('<h1>Νέα Επιστολή</h1>')}<div class="card signer-card noprint"><label for="topSigner"><b>Υπογράφων:</b></label> <select id="topSigner" aria-label="Υπογράφων">${Object.entries(LETTER_SIGNERS()).map(([k, v]) => `<option value="${k}"${(x.signer || actor()) === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>${outgoingBar()}${letterForm(x, query)}`,
+        mount: (el) => { bindLodgeNos(el);
+          // Υπογράφων στην κορυφή ↔ πεδίο «Υπογράφων» της φόρμας (ίδια τιμή· π.χ. «Ο Μέγας Διδάσκαλος»)
+          const top = el.querySelector('#topSigner'), inForm = el.querySelector('select[name=signer]');
+          if (top && inForm) {
+            top.addEventListener('change', () => { inForm.value = top.value; inForm.dispatchEvent(new Event('change', { bubbles: true })); inForm.dispatchEvent(new Event('input', { bubbles: true })); });
+            inForm.addEventListener('change', () => { if (top.value !== inForm.value) top.value = inForm.value; });
+          }
+          return mountLetterForm(el, x, true); } };
     },
     '/letters/:id': viewLetter,
     // Μόνο το έντυπο της επιστολής (χωρίς μενού, αποστολή, παραλήπτες email) — π.χ. από τον Αρ. Πρωτ. της Αναφοράς εκπροσώπησης

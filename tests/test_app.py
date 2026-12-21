@@ -7305,7 +7305,8 @@ def test_letter_signed_by_grand_master(app):
     app.connect_local()
     app.go('/letters/new').fill(subject='Επιστολή Μεγάλου Διδασκάλου', body='Αγαπητοί Αδελφοί, κείμενο.')
     assert app.page.locator('select[name=signer] option[value=grandmaster]').count() == 1
-    app.page.select_option('select[name=signer]', 'grandmaster')
+    app.page.select_option('#topSigner', 'grandmaster')  # επιλογή από την κορυφή → και στο πεδίο της φόρμας
+    assert app.page.input_value('select[name=signer]') == 'grandmaster'
     app.click('👁 Προεπισκόπηση')
     app.page.wait_for_selector('#pv .paper .gm-office')
     assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#pv .paper .head')
@@ -7329,3 +7330,19 @@ def test_decree_signed_only_by_grand_master(app):
     assert len(srcs) == 1 and srcs[0].endswith('signature_grand_master.png'), srcs
     assert 'ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ' not in app.page.inner_text('#dprev .decsig').upper().replace('Ύ', 'Υ')
     assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#dprev .paper .head')
+
+
+def test_decree_ready_button_in_list(app):
+    """Αρχείο Διαταγμάτων: «✅ Έτοιμο» δίπλα σε κάθε Πρόχειρο — γίνεται Έτοιμο και κρατά τον αριθμό πρωτοκόλλου του."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => tx.insert('decree_documents', { decree_no: 777, decree_year: 2026, decree_date: '2026-12-20', subject: 'ΔΙΑΤΑΓΜΑ υπ’ αριθμ. 777/2026 – Δοκιμή', matter: 'Δοκιμή', body: 'x', status: 'draft', protocol_seq: 20999, rules: JSON.stringify({ action: 'general' }) })); }""")
+    app.go('/decrees')
+    row = app.page.locator('tr', has_text='777/2026')
+    assert 'Πρόχειρο' in row.inner_text()
+    app.page.once('dialog', lambda d: d.accept())
+    row.locator('[data-act=readyRow]').click()
+    app.page.wait_for_function("() => [...document.querySelectorAll('tr')].some((r) => r.innerText.includes('777/2026') && r.innerText.includes('✓ Έτοιμο'))")
+    st = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const d = db.all('decree_documents').find((x) => x.decree_no === 777); return [d.status, d.protocol_seq]; }")
+    assert st == ['ready', 20999], st
+    assert app.page.locator('tr', has_text='777/2026').locator('[data-act=readyRow]').count() == 0

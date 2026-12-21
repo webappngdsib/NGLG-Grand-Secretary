@@ -7315,3 +7315,17 @@ def test_letter_signed_by_grand_master(app):
       const h = G.mailHtml(M.GM_MAIL_HEADER + '\\n\\nΚείμενο'), g = G.mailHtml('Κείμενο');
       return [h.includes('Ο Μέγας Διδάσκαλος'), h.includes('Μεγάλη Γραμματεία'), g.includes('Μεγάλη Γραμματεία'), M.withMailHeader(M.GM_MAIL_HEADER + '\\n\\nx').startsWith(M.GM_MAIL_HEADER)]; }""")
     assert r == [True, False, True, True], r
+
+
+def test_decree_signed_only_by_grand_master(app):
+    """Διάταγμα — «Υπογραφές: Μόνο ο Μέγας Διδάσκαλος»: χωρίς υπογραφή Μ. Γραμματέως, επιστολόχαρτο «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ»· η επιλογή αποθηκεύεται."""
+    app.connect_local()
+    app.go('/decrees/new')
+    app.page.wait_for_function("() => document.querySelector('#dprev .paper .decsig')")
+    assert app.page.locator('#dprev .decsig .signature-img').count() == 2  # προεπιλογή: ΜΓ + ΜΔ
+    app.page.select_option('#dSigner', 'grandmaster')
+    app.page.wait_for_function("() => document.querySelector('#dprev .decsig-gm')")
+    srcs = app.page.eval_on_selector_all('#dprev .decsig .signature-img', 'xs => xs.map((x) => x.getAttribute("src"))')
+    assert len(srcs) == 1 and srcs[0].endswith('signature_grand_master.png'), srcs
+    assert 'ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ' not in app.page.inner_text('#dprev .decsig').upper().replace('Ύ', 'Υ')
+    assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#dprev .paper .head')

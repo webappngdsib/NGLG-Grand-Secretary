@@ -6,7 +6,7 @@ import { esc, today, fmtDate, matches, sortBy, safeFileName, parseIso, MONTHS_GE
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { richHtml } from '../core/rich.js';
 import { docTitle, driveBox, saveDocToDrive } from '../core/drive.js';
-import { letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
+import { GM_SIGNER, isGmSigner, letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
 import { senderBanner } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
@@ -282,11 +282,11 @@ async function decreeDocxBlob(d) {
       text: t.trim(), align: /^Ο Σεβασμιώτατος Αδελφός /.test(t.trim()) ? 'both' : 'center', indent, bold: /^(ΗΜΕΙΣ|ΔΙΟΡΙΖΟΜΕΝ|ΑΠΟΝΕΜΕΙ|ΑΠΟΝΕΜΟΜΕΝ|ΕΥΑΡΕΣΤΟΥΜΕΘΑ)/.test(t.trim()),
     }));
   });
-  const blocks = letterBlocks({ noHead: top != null, topSpace: top != null ? (top - MARGIN_TOP) * PT : 0, org: S('organization_name'), founded: S('founded_year'), gmTitle: S('grand_master_title'), gmName: S('grand_master_name'),
+  const blocks = letterBlocks({ noHead: top != null, topSpace: top != null ? (top - MARGIN_TOP) * PT : 0, org: S('organization_name'), founded: S('founded_year'), gmTitle: isGmSigner(d.signer) ? 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' : S('grand_master_title'), gmName: S('grand_master_name'),
     number: d.protocol_seq ? String(d.protocol_seq) : (d.protocol_no || ''), date: fmtDate(d.decree_date), place: 'Εν Αθήναις', title: `ΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${decreeNo(d)}${protoPhrase(d)}`,
     paragraphs,
     artwork: wordArt,
-    signature: IMG.signature, signer: 'Δημήτριος Σκιαδόπουλος', signerTitle: SECRETARY_TITLE,
+    ...(isGmSigner(d.signer) ? { signature: IMG.grandMaster, signer: gmName(), signerTitle: 'Ο Μέγας Διδάσκαλος' } : { signature: IMG.signature, signer: 'Δημήτριος Σκιαδόπουλος', signerTitle: SECRETARY_TITLE }),
     head: headOn(L.head) ? { ...L.head, lines: L.head.lines.map((l) => ({ ...l, hex: (HEAD_COLORS[l.color] || HEAD_COLORS.navy).slice(1).toUpperCase() })) } : null });
   try { return await makeDocx(blocks, { title: d.subject, author: 'Μεγάλη Γραμματεία', anchors }); }
   finally { for (const url of temporary) URL.revokeObjectURL(url); }
@@ -311,6 +311,12 @@ function formDecreeNo(tx, data, d) {
 
 // Έντυπο Διατάγματος· η σελίδα (φόντο/κεφαλίδα) από τη «Σχεδίαση σελίδας» του προτύπου του
 // opts: { layout, urls } για ζωντανή προβολή στη σχεδίαση πριν την αποθήκευση
+// Υπογραφές Διατάγματος: Μ. Γραμματεύς + σφραγίδα + Μέγας Διδάσκαλος (προεπιλογή)· «Μόνο ο Μέγας Διδάσκαλος» → σφραγίδα + ΜΔ
+const gmSig = () => `<div><div class="t">Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</div><img class="signature-img" src="${IMG.grandMaster}" alt=""><div class="signature-line"></div><b>${esc(gmName())}</b></div>`;
+export const decreeSignatures = (d) => (isGmSigner(d && d.signer)
+  ? `<div class="decsig decsig-gm"><div></div><div><img class="seal-img" src="${IMG.seal}" alt=""></div>${gmSig()}</div>`
+  : `<div class="decsig"><div><div class="t">${SECRETARY_TITLE}</div><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><b>Δημήτριος Σκιαδόπουλος</b></div>
+<div><img class="seal-img" src="${IMG.seal}" alt=""></div>${gmSig()}</div>`);
 export function decreePaper(d, opts = {}) {
   const action = meta(d).action, general = isGeneralDecree(d);
   const L = opts.layout || layoutOf(decreeTemplate(decreeKey(d))), urls = opts.urls || {}, layers = pageLayers(L, urls), top = layoutTop(L, urls);
@@ -342,11 +348,10 @@ export function decreePaper(d, opts = {}) {
   // Κόκκινη διάφανη διαγώνια ταινία (4 εκ.) μέχρι την αποδοχή και την εξόφληση (επιβεβαίωση Μεγάλου Θησαυροφύλακα) — βλ. decreeStage
   const stage = general || opts.noPending ? 'final' : decreeStage(d);
   const pending = STAGE_BAND[stage] ? `<div class="dec-pending" aria-label="${STAGE_BAND[stage]}"><span>${STAGE_BAND[stage]}</span></div>` : '';
-  return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${pending}${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead()}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
+  return `<article class="paper decree${layers ? ' has-layers' : ''}"${top != null ? ` style="--pt:${top}mm"` : ''}>${pending}${layers}${logoHtml}${top != null ? '' : headOn(L.head) ? customHead(L.head) : letterhead(d.signer)}<div class="dec-title">ΔΙΑΤΑΓΜΑ</div>
 <div class="dec-no official-number">${action === 'service_award' ? 'υπ’ αριθ. ' : 'υπ’ αριθμ. '}${esc(decreeNo(d))}, ημερ. ${esc(fmtDate(d.decree_date))}${esc(protoPhrase(d))}</div>
 <div class="decbody"${+bodyDy ? ` style="margin-top:${+bodyDy}mm"` : ''}>${withOffice}</div>
-<div class="decsig"><div><div class="t">${SECRETARY_TITLE}</div><img class="signature-img" src="${IMG.signature}" alt=""><div class="signature-line"></div><b>Δημήτριος Σκιαδόπουλος</b></div>
-<div><img class="seal-img" src="${IMG.seal}" alt=""></div><div><div class="t">Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</div><img class="signature-img" src="${IMG.grandMaster}" alt=""><div class="signature-line"></div><b>${esc(gmName())}</b></div></div></article>`;
+${decreeSignatures(d)}</article>`;
 }
 
 // «Εικόνα αξιώματος» της Σχεδίασης σελίδας: δίπλα στη γραμμή του αξιώματος (μετά το «ως» του ΔΙΟΡΙΖΟΜΕΝ ή «τον Τίτλον του …»),
@@ -788,7 +793,8 @@ ${choices.map((t) => { const k = t.formKey || templateKey(t); return `<option va
 <small class="muted">${d && d.id && d.protocol_seq ? 'Ο αριθμός του Διατάγματος στο Βιβλίο Πρωτοκόλλου· μπορείτε να τον διορθώσετε.' : 'Προτείνεται ο επόμενος ελεύθερος του Βιβλίου Πρωτοκόλλου· γράψτε τον τελικό αριθμό.'} Ενιαία αρίθμηση Επιστολών και Διαταγμάτων: η αρίθμηση συνεχίζει από τον αριθμό που γράφετε.</small></div></div>
 <div class="card"><label for="dAction">Πράξη Διατάγματος</label>
 <select name="action" id="dAction">${Object.entries({ ...ACTIONS, general: 'Γενική πράξη', characterize: 'ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ' }).map(([k, v]) =>
-  `<option value="${k}"${k === (gen ? (storedForm(d).characterize || query.action === 'characterize' ? 'characterize' : 'general') : m.action) ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+  `<option value="${k}"${k === (gen ? (storedForm(d).characterize || query.action === 'characterize' ? 'characterize' : 'general') : m.action) ? ' selected' : ''}>${v}</option>`).join('')}</select>
+<label for="dSigner" style="margin-top:10px">Υπογραφές</label><select name="signer" id="dSigner"><option value="">Μέγας Γραμματεύς και Μέγας Διδάσκαλος</option><option value="${GM_SIGNER}"${d && isGmSigner(d.signer) ? ' selected' : ''}>Μόνο ο Μέγας Διδάσκαλος (επιστολόχαρτο «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ»)</option></select></div>
 <div class="card"><div class="grid">${Object.entries(FORM_ART).map(([k, a]) =>
   `<div data-art-field="${k}"><label>Εικόνα «${a.label}»<input type="file" data-decree-art="${k}" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn small" hidden>Αφαίρεση εικόνας «${a.label}»</button></div>`).join('')}
 <label>Πλάτος «ΗΜΕΙΣ» (mm)<input name="hmeis_width" type="number" min="5" max="175" step="any" placeholder="Προεπιλογή" value="${esc(storedForm(d).hmeisWidth ?? '')}"></label>
@@ -958,6 +964,7 @@ function mountDecreeForm(el, d, m0) {
     tmr = setTimeout(() => {
       try {
         const doc = draft();
+        doc.signer = f.elements.signer && f.elements.signer.value === GM_SIGNER ? GM_SIGNER : '';
         doc.rules = JSON.stringify({ ...storedForm(doc), artwork: artwork.saved(), characterize: act.value === 'characterize', hmeisWidth: f.elements.hmeis_width.valueAsNumber || undefined, hmeisOffset: f.elements.hmeis_offset.valueAsNumber || undefined, ...jewelAdj() });
         pv.innerHTML = decreePaper(doc, { urls: { lodgeLogo: extra.previewUrl(), formArtwork: artwork.previews() } });
         resolveFileImages(pv).catch(console.warn);
@@ -966,6 +973,7 @@ function mountDecreeForm(el, d, m0) {
   };
   const artwork = mountDecreeArtwork(f, m0.source, preview);
   const saveArtwork = (tx, row, art) => {
+    row.signer = f.elements.signer && f.elements.signer.value === GM_SIGNER ? GM_SIGNER : ''; // Υπογραφές: '' = ΜΓ + ΜΔ · grandmaster = μόνο ΜΔ
     row.rules = JSON.stringify({ ...storedForm(row), artwork: art.artwork, characterize: art.characterize, hmeisWidth: art.hmeisWidth, hmeisOffset: art.hmeisOffset, ...jewelAdj() });
     for (const file of art.files) tx.putFile(file.path, file.bytes);
   };

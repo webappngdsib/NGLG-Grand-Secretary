@@ -6,7 +6,7 @@ import { esc, today, fmtDate, matches, sortBy, safeFileName, parseIso, MONTHS_GE
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { richHtml } from '../core/rich.js';
 import { docTitle, driveBox, saveDocToDrive } from '../core/drive.js';
-import { GM_SIGNER, isGmSigner, letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
+import { GM_SIGNER, isGmSigner, GM_BUREAU, letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
 import { senderBanner } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
@@ -287,6 +287,7 @@ async function decreeDocxBlob(d) {
     paragraphs,
     artwork: wordArt,
     ...(isGmSigner(d.signer) ? { signature: IMG.grandMaster, signer: gmName(), signerTitle: 'Ο Μέγας Διδάσκαλος' } : { signature: IMG.signature, signer: 'Δημήτριος Σκιαδόπουλος', signerTitle: SECRETARY_TITLE }),
+    office: isGmSigner(d.signer) ? GM_BUREAU : '',
     head: headOn(L.head) ? { ...L.head, lines: L.head.lines.map((l) => ({ ...l, hex: (HEAD_COLORS[l.color] || HEAD_COLORS.navy).slice(1).toUpperCase() })) } : null });
   try { return await makeDocx(blocks, { title: d.subject, author: 'Μεγάλη Γραμματεία', anchors }); }
   finally { for (const url of temporary) URL.revokeObjectURL(url); }

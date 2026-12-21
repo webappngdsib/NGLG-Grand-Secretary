@@ -31,6 +31,14 @@ export const IMG = { emblem: 'img/emblem.png', seal: 'img/seal.png', signature: 
 // Υπογράφοντες επιστολών: όσοι υπογράφουν από τη συσκευή (ACTORS) και ο Μέγας Διδάσκαλος (επιστολή «εκ μέρους του Μ. Διδασκάλου»)
 export const GM_SIGNER = 'grandmaster';
 export const isGmSigner = (key) => key === GM_SIGNER;
+export const GM_CLOSING = 'Με αδελφική αγάπη και εκτίμηση,'; // αποφώνηση των επιστολών του Μεγάλου Διδασκάλου
+// Αποφώνηση επιστολής: ό,τι γράφτηκε· με Υπογράφοντα τον ΜΔ η κοινή αποφώνηση της Γραμματείας γίνεται «Με αδελφική αγάπη και εκτίμηση,»
+export function letterClosing(x) {
+  const own = String((x && x.closing) || '').trim(), def = String(db.setting('closing') || '').trim();
+  if (isGmSigner(x && x.signer) && (!own || own === def || /^Με αφοσίωση και εκτίμηση,?$/.test(own))) return GM_CLOSING;
+  return own || def;
+}
+export const GM_BUREAU = 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ'; // κάτω από το όνομα του ΜΔ, χρυσά έντονα, στο επιστολόχαρτο του ΜΔ
 export function signerProfile(key) {
   if (key === GM_SIGNER) return { key, name: db.setting('grand_master_name') || 'Σεβτ. Αδ. Ιωάννης Μπενετάτος', title: db.setting('grand_master_title') || 'Μέγας Διδάσκαλος', img: IMG.grandMaster };
   if (key === 'nikolaos') return { key, name: 'Λίαν Σεβάσμιος Αδ. Νικόλαος Χατζηδημητρίου', title: 'Αν. Μέγας Γραμματεύς', img: IMG.nikolaos };
@@ -42,7 +50,7 @@ export function letterhead(signer = '') {
   const s = (k) => esc(db.setting(k));
   const gm = isGmSigner(signer) ? `<div class="gm-office"><b>Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</b></div>` : `<div>${s('grand_master_title')}</div>`;
   return `<div class="head"><img src="${IMG.emblem}" alt=""><h1>${s('organization_name')}</h1><div class="gold">Έτος Ιδρύσεως ${s('founded_year')}</div>
-${gm}<div>${s('grand_master_name')}</div><div class="rule"></div></div>`;
+${gm}<div>${s('grand_master_name')}</div>${isGmSigner(signer) ? `<div class="gm-bureau"><span>${GM_BUREAU}</span></div>` : ''}<div class="rule"></div></div>`;
 }
 
 // Κεφαλίδα κειμένων που διαμορφώνεται στη «Σχεδίαση σελίδας» του προτύπου (builder):
@@ -129,7 +137,7 @@ export function letterPaper(x) {
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
 ${ab ? kanonismosBody(x, ab) : `<div class="body">${dualSignatures(richHtml(full))}</div>${regHistoryHtml(x)}`}`;
   // στην Έγκριση Εσωτ. Κανονισμού το ΕΙΔΙΚΟ ΣΗΜΑ έχει ήδη μπει μέσα στο κείμενο (μετά το «Σας υπενθυμίζεται…»)
-  const close = `<p style="margin-top:10mm">${esc(x.closing || db.setting('closing'))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
+  const close = `<p style="margin-top:10mm">${esc(letterClosing(x))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
   if (!paged) return `<article class="paper">${inner}${close}</article>`;
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
   // Αποφώνηση + υπογραφή + σφραγίδα μένουν πάντα μαζί στην ίδια σελίδα.

@@ -7,7 +7,7 @@ import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
 import { approvalBlock, approvalImage } from '../core/approval-mail.js';
-import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
+import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, letterClosing, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
 import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS, GM_MAIL_HEADER } from '../core/mail.js';
@@ -83,7 +83,7 @@ export async function letterDocxBlob(x) {
   const S = (k) => db.setting(k) || '', p = signerProfile(x.signer);
   const blocks = letterBlocks({ org: S('organization_name'), founded: S('founded_year'), gmTitle: isGmSigner(x.signer) ? 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' : S('grand_master_title'), gmName: S('grand_master_name'),
     number: x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || ''), date: fmtDate(x.letter_date || today()), place: 'Εν Αθήναις', to: x.recipient_name, cc: x.cc_name || '', subject: letterFields(x.subject, x),
-    paragraphs: [{ text: letterFields(x.body, x) }, ...(regHistoryText(x) ? [{ text: regHistoryText(x) }] : [])], closing: x.closing || S('closing'), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x) });
+    paragraphs: [{ text: letterFields(x.body, x) }, ...(regHistoryText(x) ? [{ text: regHistoryText(x) }] : [])], closing: letterClosing(x), signature: p.img, signer: p.name, signerTitle: p.title, protoImg: protocolImage(x), office: isGmSigner(x.signer) ? GM_BUREAU : '' });
   return makeDocx(blocks, { title: letterFields(x.subject, x), author: p.name });
 }
 export async function letterDocx(x) { download(fileName(x) + '.docx', await letterDocxBlob(x)); }
@@ -92,7 +92,7 @@ export function openInDigitalForm(x) {
   const p = signerProfile(x.signer);
   try {
     localStorage.setItem('nglg-diatagma-prefill', JSON.stringify({ num: x.protocol_seq ? String(x.protocol_seq) : (x.protocol_no || ''), date: x.letter_date || today(), place: 'Εν Αθήναις', doctype: 'ΕΠΙΣΤΟΛΗ', subject: letterFields(x.subject, x),
-      p0: [x.recipient_name && `Προς: ${x.recipient_name}`, x.cc_name && `Κοιν.: ${x.cc_name}`].filter(Boolean).join('\n'), p1: richPlain(letterFields(x.body, x)), p2: '', greet: x.closing || db.setting('closing') || '', signer: p.name, sigtitle: p.title,
+      p0: [x.recipient_name && `Προς: ${x.recipient_name}`, x.cc_name && `Κοιν.: ${x.cc_name}`].filter(Boolean).join('\n'), p1: richPlain(letterFields(x.body, x)), p2: '', greet: letterClosing(x) || '', signer: p.name, sigtitle: p.title,
       useSig: p.img === IMG.signature, mailto: x.recipient_email || '' }));
   } catch { /* χωρίς localStorage: ανοίγει κενό */ }
   location.href = 'diatagma/';
@@ -531,7 +531,7 @@ function mountLetterForm(el, x, isNew) {
 const mailBody = (x) => { const p = signerProfile(x.signer);
   // Επιστολή Επίσκεψης: «Κοιν.: Επαρχιακή Μεγάλη Γραμματεία …» κάτω από την προσφώνηση
   const body = category(x) === 'ΕΠΙΣΚΕΨΗ' ? withCcUnderGreeting(letterFields(x.body, x), x.cc_name) : letterFields(x.body, x), hist = regHistoryText(x), m = hist ? /^[ \t]*Στον εγκεκριμ/mu.exec(body) : null; // ιστορικό: πριν από το «Στον εγκεκριμένο…»
-  return [isGmSigner(x.signer) ? GM_MAIL_HEADER : '', m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, x.closing || db.setting('closing'), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
+  return [isGmSigner(x.signer) ? GM_MAIL_HEADER : '', m ? `${body.slice(0, m.index).replace(/\s+$/, '')}\n\n${hist}\n\n${body.slice(m.index)}` : body, m ? '' : hist, letterClosing(x), [p.name, p.title, db.setting('organization_name')].filter(Boolean).join('\n')].filter((t) => String(t || '').trim()).join('\n\n'); };
 // Λογαριασμός αποστολής: της επιστολής (επιλογή στην καρτέλα αποστολής) → του προτύπου → όλες οι επιστολές από info@ (γενικά εξερχόμενα)
 const MAIL_KINDS = { official: 1, general: 1 };
 const mailKind = (x) => { const t = x.template_id ? db.get('letter_templates', x.template_id) : null;

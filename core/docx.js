@@ -108,7 +108,7 @@ export async function makeDocx(blocks, { title = '', author = '', anchors = [] }
 
 // Επιστολόχαρτο ΕΜΣτΕ: κεφαλίδα + στοιχεία + κείμενο + κλείσιμο/υπογραφή
 // noHead: χωρίς την κανονική κεφαλίδα (τη θέση της παίρνει εικόνα της Σχεδίασης σελίδας)· topSpace: κενό (pt) πάνω από το κείμενο
-export function letterBlocks({ base = '', org, founded, gmTitle, gmName, number, date, place, title, to, cc, subject, paragraphs = [], closing, signature, signer, signerTitle, noHead = false, topSpace = 0, artwork = {}, protoImg = '', head = null }) {
+export function letterBlocks({ base = '', org, founded, gmTitle, gmName, number, date, place, title, to, cc, subject, paragraphs = [], closing, signature, signer, signerTitle, noHead = false, topSpace = 0, artwork = {}, protoImg = '', head = null, office = '' }) {
   const B = [];
   if (!noHead && head) { // κεφαλίδα από τον builder της Σχεδίασης σελίδας: { emblem, emblem_w (mm), lines: [{ text, size, bold, italic, hex }] }
     if (head.emblem !== false) B.push({ img: base + 'img/emblem.png', width: Math.max(0.6, (+head.emblem_w || 34) / 10 * 0.94 * 0.68 * 0.96) }); // θυρεός «ΕΓΩ ΕΙΜΙ Ο ΩΝ»: ίδιο ύψος με τον παλαιό
@@ -118,6 +118,7 @@ export function letterBlocks({ base = '', org, founded, gmTitle, gmName, number,
     B.push({ img: base + 'img/emblem.png', width: 2.1 }, { text: org, align: 'center', bold: true, size: 15, color: '1D2F5E', after: 0 });
     if (founded) B.push({ text: `Έτος Ιδρύσεως ${founded}`, align: 'center', size: 10, color: 'B18A43', after: 0 });
     if (gmTitle || gmName) B.push({ text: [gmTitle, gmName].filter(Boolean).join('\n'), align: 'center', size: 10, after: 0 });
+    if (office) B.push({ text: office, align: 'center', bold: true, size: 12, color: 'B18A43', before: 4, after: 0 }); // «ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ» (χρυσά, έντονα)
     B.push({ text: '', rule: true, after: 12 });
   } else B.push({ text: '', before: Math.max(0, topSpace), after: 0, size: 2 });
   B.push({ text: [number && `Αρ. Πρωτ.: ${number}`, [place, date].filter(Boolean).join(', ')].filter(Boolean).join('\n'), align: 'right', size: 11, after: 12 });

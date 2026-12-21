@@ -908,3 +908,8 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
   .dash>details.dchip[data-tile="grand-lodge-2026"]>.dchip-body>.dchip-open{grid-column:1/-1;justify-self:end}
 }
 .signer-card select{width:auto;max-width:100%;margin-left:6px}
+
+/* Επιστολόχαρτο Μεγάλου Διδασκάλου: «ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ» — χρυσά, έντονα, αραιά γράμματα με λεπτές χρυσές γραμμές δεξιά-αριστερά */
+.head .gm-bureau{display:flex;align-items:center;justify-content:center;gap:4mm;margin:2.2mm auto 0;color:#b18a43;font-weight:700;font-size:12.5pt;letter-spacing:.22em;font-variant:small-caps;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head .gm-bureau::before,.head .gm-bureau::after{content:'';flex:0 0 16mm;height:0;border-top:.5mm solid #b18a43;opacity:.85}
+.head .gm-bureau span{padding:0 .5mm;text-shadow:0 0 .2px #8a6a2c}

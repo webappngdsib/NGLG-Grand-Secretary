@@ -7310,8 +7310,10 @@ def test_letter_signed_by_grand_master(app):
     app.click('👁 Προεπισκόπηση')
     app.page.wait_for_selector('#pv .paper .gm-office')
     assert 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in app.page.inner_text('#pv .paper .head')
+    assert 'ΓΡΑΦΕΙΟ ΜΕΓΑΛΟΥ ΔΙΔΑΣΚΑΛΟΥ' in app.page.inner_text('#pv .paper .head .gm-bureau').upper()
     assert app.page.get_attribute('#pv .paper .signature-img', 'src').endswith('signature_grand_master.png')
     assert 'Μπενετάτος' in app.page.inner_text('#pv .paper .sign')
+    assert 'Με αδελφική αγάπη και εκτίμηση,' in app.page.inner_text('#pv .paper') and 'Με αφοσίωση και εκτίμηση' not in app.page.inner_text('#pv .paper')
     r = app.page.evaluate("""async () => { const G = await import('./core/gmail.js'); const M = await import('./core/mail.js');
       const h = G.mailHtml(M.GM_MAIL_HEADER + '\\n\\nΚείμενο'), g = G.mailHtml('Κείμενο');
       return [h.includes('Ο Μέγας Διδάσκαλος'), h.includes('Μεγάλη Γραμματεία'), g.includes('Μεγάλη Γραμματεία'), M.withMailHeader(M.GM_MAIL_HEADER + '\\n\\nx').startsWith(M.GM_MAIL_HEADER)]; }""")

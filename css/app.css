@@ -930,3 +930,10 @@ tr:has(.decree-mark) td a { color: #1747a6; font-weight: 600; }
 .paper.paged.gm-letter .sheet-no{color:#b18a43;font-weight:600;letter-spacing:.3px;font-size:8pt}
 .paper.gm-letter:not(.paged){position:relative}
 .paper.gm-letter .gm-pagefoot{position:absolute;left:0;right:0;bottom:6mm;text-align:center;font-size:8pt;font-weight:600;letter-spacing:.3px;color:#b18a43}
+/* Σεβάσμιοι & Γραμματείς Στοών (#/lodge-officers) */
+.lo-role legend,.lo-role+fieldset legend{padding:0 6px}
+fieldset.card{border:1px solid #dfe5f1}
+.lo-decl.pending{border-left:4px solid #e0a100;background:#fffaf0}
+.lo-cmp{width:100%;border-collapse:collapse;font-size:14px}.lo-cmp th,.lo-cmp td{padding:4px 8px;border-bottom:1px solid #eef1f6;text-align:left;vertical-align:top}
+.lo-cmp tr.diff td:last-child{background:#fff4d6}
+details.iss summary{cursor:pointer;color:#a15c00}

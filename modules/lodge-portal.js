@@ -189,9 +189,14 @@ export async function syncLodgeInfo() {
     const i = info[lodgeNoKey(l.number)] || info[l.number];
     if (!i || !i.at || String(l.portal_info_at || '') >= String(i.at)) continue;
     const d = i.docs || {};
-    upd.push([l.id, { ...(i.secretary_name ? { secretary: i.secretary_name } : {}), ...(i.secretary_mobile ? { secretary_mobile: i.secretary_mobile } : {}),
-      next_installation: i.next_installation || '', doc_kanonismos: (d.kanonismos || {}).url || l.doc_kanonismos || '', doc_charter: (d.charter || {}).url || l.doc_charter || '',
-      portal_info_at: i.at, portal_info_by: i.by || '' }]);
+    const v10 = !!(i.officers || i.installation_rule || i.kanonismos_checked); // έκδοση 10: Γραμματέας / Εγκατάσταση μόνο με έγκριση (#/lodge-officers)
+    upd.push([l.id, { ...(!v10 && i.secretary_name ? { secretary: i.secretary_name } : {}), ...(!v10 && i.secretary_mobile ? { secretary_mobile: i.secretary_mobile } : {}),
+      ...(!v10 ? { next_installation: i.next_installation || '' } : {}), doc_kanonismos: (d.kanonismos || {}).url || l.doc_kanonismos || '', doc_charter: (d.charter || {}).url || l.doc_charter || '',
+      portal_info_at: i.at, portal_info_by: i.by || '',
+      // Σεβάσμιος & Γραμματέας, Εγκατάσταση κατά τον Κανονισμό, ερώτημα Κανονισμού (Code.gs έκδοση 10): ΔΗΛΩΣΗ προς έλεγχο και έγκριση
+      // στη σελίδα «Σεβάσμιοι & Γραμματείς Στοών» (#/lodge-officers) — δεν αλλάζει τίποτα πριν την έγκριση
+      ...(i.officers || i.installation_rule || i.kanonismos_checked ? { portal_officers: { officers: i.officers || {}, installation_rule: i.installation_rule || '', kanonismos_checked: i.kanonismos_checked || '',
+        next_installation: i.next_installation || '', secretary_name: i.secretary_name || '', secretary_mobile: i.secretary_mobile || '', at: i.at, by: i.by || '' }, portal_officers_status: 'pending' } : {}) }]);
   }
   if (upd.length) await db.save(`Πύλη: στοιχεία ${upd.length} Στοών`, (tx) => { for (const [id, row] of upd) tx.update('lodges', id, row); });
   return upd.length;

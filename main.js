@@ -27,6 +27,7 @@ import './modules/settings.js';
 import './modules/portal.js';
 import './modules/lodge-portal.js';
 import './modules/lodge-secretaries.js';
+import './modules/lodge-officers.js';
 import './modules/registry-audit.js';
 import './modules/treasury.js';
 import './modules/corfu-remind.js';

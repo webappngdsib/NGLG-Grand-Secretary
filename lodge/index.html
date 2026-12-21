@@ -34,6 +34,9 @@
   :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .grid2 .full{grid-column:1/-1}
+  .ihead{margin:14px 0 2px;font-size:15px;color:var(--accent)}
+  .radios label{font-weight:500;margin:0 12px 0 0}.radios input{width:auto}
   .stats{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--ink2)}.stats b{color:var(--ink)}
   table{width:100%;border-collapse:collapse;background:#fff}
   th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
@@ -114,10 +117,32 @@
     <div class="stats" id="stats"></div>
     <details class="card infocard" id="infocard"><summary><b>📋 Στοιχεία Στοάς</b> <span id="infostate"></span></summary>
       <p class="muted" style="margin:8px 0 0">Παρακαλούμε συμπληρώστε τα στοιχεία της Στοάς σας, ώστε να επικαιροποιηθεί το Μητρώο της Μεγάλης Γραμματείας.</p>
+      <p class="muted" style="margin:6px 0 0">Ονόματα με πεζά και τόνο (π.χ. «Δημήτριος Παπαδόπουλος»)· ξένα ονόματα με λατινικά (π.χ. «John Smith»). Επιλέξτε από τα μέλη της Στοάς για να συμπληρωθούν μόνα τους κινητό και email.</p>
+      <datalist id="lodgeMembers"></datalist>
+      <h3 class="ihead">👑 Σεβάσμιος Διδάσκαλος</h3>
       <div class="grid2">
-        <div><label for="i_name">Ονοματεπώνυμο Γραμματέα</label><input id="i_name" autocomplete="name" placeholder="π.χ. Παπαδόπουλος Νικόλαος"></div>
+        <div><label for="m_name">Ονοματεπώνυμο Σεβασμίου</label><input id="m_name" list="lodgeMembers" autocomplete="off" placeholder="π.χ. Δημήτριος Παπαδόπουλος"></div>
+        <div><label for="m_mobile">Κινητό Σεβασμίου</label><input id="m_mobile" inputmode="tel" placeholder="69…"></div>
+        <div><label for="m_email">Email Σεβασμίου</label><input id="m_email" type="email" inputmode="email" placeholder="όνομα@…"></div>
+        <div><label for="m_since">Σεβάσμιος για πρώτη φορά από</label><input id="m_since" type="date"></div>
+        <div><label for="m_from">Τρέχουσα θητεία από</label><input id="m_from" type="date"></div>
+        <div><label for="m_to">Θητεία λήγει</label><input id="m_to" type="date"></div>
+      </div>
+      <h3 class="ihead">✒ Γραμματέας</h3>
+      <div class="grid2">
+        <div><label for="i_name">Ονοματεπώνυμο Γραμματέα</label><input id="i_name" list="lodgeMembers" autocomplete="off" placeholder="π.χ. Νικόλαος Παπαδόπουλος"></div>
         <div><label for="i_mobile">Κινητό Γραμματέα</label><input id="i_mobile" inputmode="tel" autocomplete="tel" placeholder="69…"></div>
-        <div><label for="i_next">Επόμενη Εγκατάσταση Σεβασμίου Διδασκάλου</label><input id="i_next" type="date"></div><div></div>
+        <div><label for="s_email">Email Γραμματέα</label><input id="s_email" type="email" inputmode="email" placeholder="όνομα@…"></div>
+        <div><label for="s_since">Γραμματέας για πρώτη φορά από</label><input id="s_since" type="date"></div>
+        <div><label for="s_from">Τρέχουσα θητεία από</label><input id="s_from" type="date"></div>
+        <div><label for="s_to">Θητεία λήγει</label><input id="s_to" type="date"></div>
+      </div>
+      <h3 class="ihead">🗓 Εγκατάσταση & Εσωτερικός Κανονισμός</h3>
+      <div class="grid2">
+        <div><label for="i_rule">Πότε γίνεται η Εγκατάσταση σύμφωνα με τον Εσωτερικό Κανονισμό</label><input id="i_rule" maxlength="200" placeholder="π.χ. το β΄ Σάββατο του Ιουνίου κάθε έτους"></div>
+        <div><label for="i_next">Επόμενη Εγκατάσταση Σεβασμίου Διδασκάλου</label><input id="i_next" type="date"></div>
+        <div class="full"><label>Έχετε ελέγξει ότι ο Εσωτερικός Κανονισμός της Στοάς σας είναι εγκεκριμένος από τη Μεγάλη Γραμματεία;</label>
+          <div class="row radios" id="i_kan"><label><input type="radio" name="kan" value="yes"> Ναι, είναι εγκεκριμένος</label><label><input type="radio" name="kan" value="no"> Όχι / δεν είναι εγκεκριμένος</label><label><input type="radio" name="kan" value="unknown"> Δεν το γνωρίζω</label></div></div>
         <div><label for="i_kanonismos">📜 Εσωτερικός Κανονισμός της Στοάς (PDF)</label><div class="doc" id="d_kanonismos"></div><input id="i_kanonismos" type="file" accept="application/pdf,image/jpeg,image/png"></div>
         <div><label for="i_charter">📃 Χάρτης λειτουργίας της Στοάς (PDF ή φωτογραφία)</label><div class="doc" id="d_charter"></div><input id="i_charter" type="file" accept="application/pdf,image/jpeg,image/png"></div>
       </div>
@@ -280,8 +305,39 @@
   // Στοιχεία Στοάς: Γραμματέας (πάνω δεξιά), επόμενη Εγκατάσταση, Εσωτερικός Κανονισμός, Χάρτης λειτουργίας
   const DOCS = { kanonismos: 'Εσωτερικός Κανονισμός', charter: 'Χάρτης λειτουργίας' };
   const fmtIso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v.split('-').reverse().join('/') : '');
+  // Σωστή γραφή ονοματεπωνύμου: πεζά με τόνο (από τα μέλη της Στοάς / το εορτολόγιο), ξένα «John Smith»
+  function properName(v) {
+    const dict = new Map();
+    for (const m of base || []) for (const w of `${m.first_name || ''} ${m.surname || ''}`.split(/[\s-]+/)) if (w && /[άέήίόύώΐΰ]/.test(w)) dict.set(foldx(w), w);
+    for (const [k, n] of NAMES) if (!dict.has(k)) dict.set(k, n);
+    return str(v).split(' ').map((word) => word.split('-').map((w) => {
+      if (!w) return w;
+      if (GR.test(w)) { const lw = w.toLocaleLowerCase('el'); const hit = dict.get(foldx(lw)); return cap1((hit || lw).toLocaleLowerCase('el')).replace(/σ$/, 'ς'); }
+      if (LAT.test(w)) return w.toLowerCase().replace(/(^|['’-])([a-z])/g, (m, p, c) => p + c.toUpperCase());
+      return w;
+    }).join('-')).join(' ');
+  }
+  const OFF = INFO_OFF();
+  function INFO_OFF() { return { master: { name: 'm_name', mobile: 'm_mobile', email: 'm_email', since: 'm_since', from: 'm_from', to: 'm_to' },
+    secretary: { name: 'i_name', mobile: 'i_mobile', email: 's_email', since: 's_since', from: 's_from', to: 's_to' } }; }
+  const memberLabel = (m) => `${m.first_name || ''} ${m.surname || ''}`.trim();
+  function fillMembers() { $('#lodgeMembers').innerHTML = (base || []).filter((m) => !/ΔΙΑΓΡΑΦ|ΜΕΤΕΣΘ/.test(foldx((m.lodge || {}).member_status || '').toUpperCase())).map((m) => `<option value="${esc(memberLabel(m))}">`).join(''); }
+  function bindOfficer(role) {
+    const f = OFF[role], el = $('#' + f.name);
+    el.addEventListener('change', () => {
+      el.value = properName(el.value);
+      const m = (base || []).find((x) => foldx(memberLabel(x)) === foldx(el.value) || foldx(`${x.surname || ''} ${x.first_name || ''}`) === foldx(el.value));
+      if (m) { el.value = memberLabel(m); if (m.mobile && !str($('#' + f.mobile).value)) $('#' + f.mobile).value = m.mobile; if (m.email && !str($('#' + f.email).value)) $('#' + f.email).value = String(m.email).split(/[;,\s]+/)[0]; el.dataset.mid = m.id; } else delete el.dataset.mid;
+    });
+  }
+  const offOf = (role) => ((INFO.officers || {})[role] || {});
   function infoMissing() {
     const m = [];
+    if (!str(offOf('master').name)) m.push('Σεβάσμιος');
+    if (!str(offOf('master').mobile)) m.push('κινητό Σεβασμίου');
+    if (!str(offOf('master').to)) m.push('λήξη θητείας Σεβασμίου');
+    if (!str(INFO.installation_rule)) m.push('Εγκατάσταση κατά τον Κανονισμό');
+    if (!str(INFO.kanonismos_checked)) m.push('ερώτημα Κανονισμού');
     if (!str(INFO.secretary_name)) m.push('ονοματεπώνυμο Γραμματέα');
     if (!str(INFO.secretary_mobile)) m.push('κινητό Γραμματέα');
     if (!str(INFO.next_installation)) m.push('επόμενη Εγκατάσταση');
@@ -298,15 +354,31 @@
     $('#infostate').innerHTML = miss.length ? `<span class="pill warn">⚠ Λείπουν: ${esc(miss.join(', '))}</span>` : '<span class="pill ok">✓ Πλήρη</span>';
     $('#infocard').classList.toggle('need', !!miss.length);
     if (fill) { $('#infocard').open = !!miss.length; $('#i_name').value = INFO.secretary_name || ''; $('#i_mobile').value = INFO.secretary_mobile || ''; $('#i_next').value = INFO.next_installation || '';
+      fillMembers();
+      for (const role of ['master', 'secretary']) { const o = offOf(role), f = OFF[role]; for (const k of ['email', 'since', 'from', 'to']) $('#' + f[k]).value = o[k] || ''; if (role === 'master') { $('#m_name').value = o.name || ''; $('#m_mobile').value = o.mobile || ''; } }
+      $('#i_rule').value = INFO.installation_rule || '';
+      document.querySelectorAll('#i_kan input').forEach((r) => { r.checked = r.value === INFO.kanonismos_checked; });
       if (!str($('#nby').value) && INFO.secretary_name) $('#nby').value = INFO.secretary_name; }
     Object.keys(DOCS).forEach((k) => { const d = (INFO.docs || {})[k];
       $('#d_' + k).innerHTML = d ? `<span class="pill ok">✓ Έχει ανέβει</span> ${esc(d.original || d.name)} <small class="muted">(${esc(fmtIso(String(d.at || '').slice(0, 10)))}) — για αντικατάσταση επιλέξτε νέο αρχείο</small>` : '<span class="pill warn">Δεν έχει ανέβει</span>'; });
   }
   const fileB64 = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Δεν διαβάστηκε το αρχείο.')); r.readAsDataURL(f); });
   async function saveInfo() {
+    ['m_name', 'i_name'].forEach((id) => { $('#' + id).value = properName($('#' + id).value); });
     const mob = str($('#i_mobile').value).replace(/[^\d+ ]/g, '');
     if (!str($('#i_name').value)) { show($('#imsg'), 'Γράψτε το ονοματεπώνυμο του Γραμματέα.'); return; }
     if (mob && mob.replace(/\D/g, '').length < 10) { show($('#imsg'), 'Το κινητό πρέπει να έχει τουλάχιστον 10 ψηφία.'); return; }
+    const officers = {};
+    for (const role of ['master', 'secretary']) {
+      const f = OFF[role], o = { name: str($('#' + f.name).value), mobile: str($('#' + f.mobile).value).replace(/[^\d+ ]/g, ''), email: str($('#' + f.email).value).toLowerCase(),
+        since: $('#' + f.since).value, from: $('#' + f.from).value, to: $('#' + f.to).value, member_id: $('#' + f.name).dataset.mid || '' };
+      const who = role === 'master' ? 'Σεβασμίου' : 'Γραμματέα';
+      if (o.mobile && o.mobile.replace(/\D/g, '').length < 10) { show($('#imsg'), `Το κινητό του ${who} πρέπει να έχει τουλάχιστον 10 ψηφία.`); return; }
+      if (o.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) { show($('#imsg'), `Μη έγκυρο email ${who}.`); return; }
+      if (o.from && o.to && o.to < o.from) { show($('#imsg'), `Η λήξη της θητείας του ${who} είναι πριν από την αρχή της.`); return; }
+      officers[role] = o;
+    }
+    const kan = (document.querySelector('#i_kan input:checked') || {}).value || '';
     const files = [];
     for (const k of Object.keys(DOCS)) {
       const f = $('#i_' + k).files[0]; if (!f) continue;
@@ -317,10 +389,10 @@
     $('#infoSave').disabled = true; show($('#imsg'), '⏳ Αποθήκευση…', 'ok');
     try {
       const r = await call({ action: 'lodge_info_save', lodge: S.lodge, session: S.session, by: str($('#i_name').value),
-        info: { secretary_name: str($('#i_name').value), secretary_mobile: mob, next_installation: $('#i_next').value }, files });
+        info: { secretary_name: str($('#i_name').value), secretary_mobile: mob, next_installation: $('#i_next').value, officers, installation_rule: str($('#i_rule').value), kanonismos_checked: kan }, files });
       if (!r.ok) { show($('#imsg'), errText(r.error)); return; }
       INFO = r.info || INFO; Object.keys(DOCS).forEach((k) => { $('#i_' + k).value = ''; }); renderInfo(false);
-      show($('#imsg'), r.test ? '🧪 ΔΟΚΙΜΗ: τα στοιχεία ελέγχθηκαν — δεν καταχωρίστηκαν· email μόνο σε εσάς.' : '✓ Τα στοιχεία της Στοάς αποθηκεύτηκαν και στάλθηκαν στη Μεγάλη Γραμματεία.', 'ok');
+      show($('#imsg'), r.test ? '🧪 ΔΟΚΙΜΗ: τα στοιχεία ελέγχθηκαν — δεν καταχωρίστηκαν· email μόνο σε εσάς.' : '✓ Τα στοιχεία της Στοάς αποθηκεύτηκαν και στάλθηκαν στη Μεγάλη Γραμματεία, η οποία θα τα ελέγξει και θα τα εγκρίνει.', 'ok');
     } catch (e) { show($('#imsg'), e.message || String(e)); }
     finally { $('#infoSave').disabled = false; }
   }
@@ -521,6 +593,7 @@
     try { $('#nby').value = localStorage.getItem('nglg-lodge-by') || ''; } catch (e) { /* */ }
     API = await config();
     if (PUB && Array.isArray(PUB.names)) NAMES = new Map(PUB.names.map((n) => [foldx(n), n]));
+    bindOfficer('master'); bindOfficer('secretary');
     const pre = new URLSearchParams(location.search).get('lodge');
     if (pre) { $('#lno').value = pre; if (API) lookup(); }
     let s = null; try { s = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { /* */ }

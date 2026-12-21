@@ -49,7 +49,7 @@ export function lodgeOfficer(l, role) {
   const text = lodgeText(l, role), { mid, linked } = resolve(l[role + '_id'], text, l.number), p = mid ? person(mid) : null;
   const roleEmail = role === 'secretary' ? T(l.secretary_email) : '', roleMobile = T(l[role + '_mobile']);
   return { role, id: p ? p.id : null, member: p ? p.member : null, linked, text, name: p ? p.name : text,
-    email: roleEmail || (p ? p.email : ''), personal_email: p ? p.email : '', mobile: (p && p.mobile) || roleMobile };
+    email: roleEmail || (p ? p.email : '') || T(l[role + '_email']), personal_email: p ? p.email : '', mobile: (p && p.mobile) || roleMobile };
 }
 
 // ΕπΜΔ (gm) / ΕπΜΓρ. (gs) Επαρχίας → ίδια μορφή· το email θέσης (master_email / secretary_email) υπερισχύει

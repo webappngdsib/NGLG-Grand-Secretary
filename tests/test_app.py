@@ -6885,7 +6885,7 @@ def test_lodge_portal_secretary_box_and_lodge_info(browser, base_url):
     page.click('#infoSave')
     page.wait_for_selector('#imsg:has-text("αποθηκεύτηκαν")')
     b = saved[0]
-    assert b['info'] == {'secretary_name': 'Δοκιμής Γεώργιος', 'secretary_mobile': '6900000111', 'next_installation': '2027-01-20'}
+    assert {k: b['info'][k] for k in ('secretary_name', 'secretary_mobile', 'next_installation')} == {'secretary_name': 'Δοκιμής Γεώργιος', 'secretary_mobile': '6900000111', 'next_installation': '2027-01-20'}
     assert b['files'][0]['kind'] == 'kanonismos' and _b.b64decode(b['files'][0]['data']).startswith(b'%PDF')
     sb = page.inner_text('#secbox')
     assert 'Δοκιμής Γεώργιος' in sb and '6900000111' in sb
@@ -6904,6 +6904,13 @@ def test_lodge_info_sync_into_lodges(app):
       const P = await import('./modules/lodge-portal.js'); const n = await P.syncLodgeInfo();
       const l = db.all('lodges').find((x) => x.number === '96'); return [n, l.secretary, l.secretary_mobile, l.next_installation, l.doc_kanonismos, l.doc_charter]; }""")
     assert r[0] >= 1 and r[1:] == ['Δοκιμής Γεώργιος', '6900000111', '2027-01-20', 'https://drive.google.com/k', 'https://drive.google.com/c'], r
+    # έκδοση 10: η δήλωση Σεβασμίου/Γραμματέα μένει «προς έγκριση» — δεν αλλάζει τα στοιχεία της Στοάς
+    r = app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      window.fetch = async () => new Response(JSON.stringify({ ok: true, info: { 96: { secretary_name: 'Άλλος Γραμματέας', secretary_mobile: '6900000999', next_installation: '2027-03-03',
+        officers: { master: { name: 'Νέος Σεβάσμιος' } }, installation_rule: 'τον Μάρτιο', kanonismos_checked: 'no', docs: {}, at: '2026-12-21T10:00:00Z', by: 'Γρ.' } } }));
+      const P = await import('./modules/lodge-portal.js'); await P.syncLodgeInfo();
+      const l = db.all('lodges').find((x) => x.number === '96'); return [l.secretary, l.next_installation, l.portal_officers_status, l.portal_officers.officers.master.name, l.portal_officers.installation_rule]; }""")
+    assert r == ['Δοκιμής Γεώργιος', '2027-01-20', 'pending', 'Νέος Σεβάσμιος', 'τον Μάρτιο'], r
 
 
 def test_apps_script_files_have_version_header():
@@ -7404,3 +7411,106 @@ def test_letter_sender_account_choice(app):
     app.page.wait_for_function("async () => { const {db} = await import('./core/store.js'); const l = db.all('letters').at(-1); return l && l.subject === 'Επιλογή αποστολέα'; }")
     r = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const M = await import('./core/mail.js'); return [db.all('letters').at(-1).mail_kind, M.senderFor('secretary'), M.senderFor('general')]; }")
     assert r == ['secretary', 'grand.secretary@nglgreece.gr', 'info@nglgreece.gr'], r
+
+
+def test_lodge_portal_officers_declaration(browser, base_url):
+    """Πύλη (Code.gs 10): ο Γραμματέας δηλώνει Σεβάσμιο & Γραμματέα (επιλογή από τα μέλη της Στοάς, σωστή γραφή ονομάτων), θητεία,
+    Εγκατάσταση κατά τον Κανονισμό και απαντά αν ο Κανονισμός είναι εγκεκριμένος."""
+    import json as _j
+    API = 'https://script.google.com/macros/s/TESTOFF/exec'
+    saved = []
+    members = [{'id': 1, 'surname': 'Αλφαίος', 'first_name': 'Γεώργιος', 'email': 'a@example.com', 'mobile': '6900000001', 'degree': 'Διδάσκαλος', 'date_ea': '2000-01-01', 'date_fc': '2000-02-01', 'date_mm': '2000-03-01',
+                'lodge': {'member_status': '1. ΤΑΚΤΙΚΟ', 'capacity': 'Τακτικό'}, 'ro': {}}]
+
+    def api(route):
+        b = _j.loads(route.request.post_data or '{}')
+        if b.get('action') == 'login':
+            return route.fulfill(json={'ok': True, 'lodge': {'number': '96', 'name': 'ΘΕΜΙΣΤΟΚΛΗΣ'}, 'members': members, 'version': 2, 'note_types': [], 'info': {}})
+        if b.get('action') == 'lodge_info_save':
+            saved.append(b)
+            return route.fulfill(json={'ok': True, 'info': {**b['info'], 'docs': {}, 'at': '2026-12-21T10:00:00Z'}})
+        return route.fulfill(json={'ok': True})
+    page = browser.new_page()
+    page.route('**/lodge/portal.json*', lambda r: r.fulfill(json={'api_url': API, 'lodges': [{'number': '96', 'name': 'ΘΕΜΙΣΤΟΚΛΗΣ'}], 'names': ['Γεώργιος', 'Δημήτριος']}))
+    page.route(API, api)
+    page.add_init_script("sessionStorage.setItem('nglg-lodge-session', JSON.stringify({ lodge: '96', session: 's'.repeat(40) }))")
+    page.goto(base_url + 'lodge/')
+    page.wait_for_selector('#ltitle:has-text("ΘΕΜΙΣΤΟΚΛΗΣ")')
+    st = page.inner_text('#infostate')
+    assert 'Σεβάσμιος' in st and 'ερώτημα Κανονισμού' in st
+    page.fill('#m_name', 'ΓΕΩΡΓΙΟΣ ΑΛΦΑΙΟΣ'); page.dispatch_event('#m_name', 'change')
+    assert page.input_value('#m_name') == 'Γεώργιος Αλφαίος'  # σωστή γραφή από τα μέλη της Στοάς + στοιχεία μέλους
+    assert page.input_value('#m_mobile') == '6900000001' and page.input_value('#m_email') == 'a@example.com'
+    page.fill('#m_since', '2025-06-14'); page.fill('#m_from', '2026-06-13'); page.fill('#m_to', '2027-06-12')
+    page.fill('#i_name', 'JOHN SMITH'); page.dispatch_event('#i_name', 'change')
+    assert page.input_value('#i_name') == 'John Smith'  # ξένο όνομα: proper case με λατινικά
+    page.fill('#i_mobile', '6900000111'); page.fill('#s_email', 'John@Example.com')
+    page.fill('#i_rule', 'το β΄ Σάββατο του Ιουνίου')
+    page.check('#i_kan input[value=yes]')
+    page.fill('#s_from', '2026-06-13'); page.fill('#s_to', '2026-01-01')
+    page.click('#infoSave')
+    page.wait_for_selector('#imsg:has-text("πριν από την αρχή")')  # έλεγχος θητείας
+    page.fill('#s_to', '2027-06-12')
+    page.click('#infoSave')
+    page.wait_for_selector('#imsg:has-text("θα τα ελέγξει")')
+    i = saved[-1]['info']
+    assert i['officers']['master'] == {'name': 'Γεώργιος Αλφαίος', 'mobile': '6900000001', 'email': 'a@example.com', 'since': '2025-06-14', 'from': '2026-06-13', 'to': '2027-06-12', 'member_id': '1'}, i
+    assert i['officers']['secretary']['name'] == 'John Smith' and i['officers']['secretary']['email'] == 'john@example.com'
+    assert i['installation_rule'] == 'το β΄ Σάββατο του Ιουνίου' and i['kanonismos_checked'] == 'yes'
+    page.close()
+
+
+def test_proper_names(app):
+    """Σωστή γραφή ονομάτων: «ΔΗΜΗΤΡΙΟΣ» → «Δημήτριος» (τόνοι από Μητρώο / Εορτολόγιο), ξένα «John Smith»."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const { db } = await import('./core/store.js'); const N = await import('./core/names.js');
+      await db.save('x', (tx) => { tx.insert('member_registry', { surname: 'Παπαδόπουλος', first_name: 'Δημήτριος', active: 1 }); });
+      return [N.properName('ΔΗΜΗΤΡΙΟΣ ΠΑΠΑΔΟΠΟΥΛΟΣ'), N.properName('δημητριος  παπαδοπουλος'), N.properName('JOHN McDONALD'), N.properName("o'brien jean-luc"),
+        N.nameIssue('ΔΗΜΗΤΡΙΟΣ'), N.nameIssue('Δημητριος'), N.nameIssue('Δημήτριος'), N.nameIssue('Jοhn')]; }""")
+    assert r[:4] == ['Δημήτριος Παπαδόπουλος', 'Δημήτριος Παπαδόπουλος', 'John McDonald', "O'Brien Jean-Luc"], r
+    assert r[4] == 'όλο κεφαλαία' and r[5] == 'χωρίς τόνο' and r[6] == '' and r[7] == 'ανάμεικτα ελληνικά-λατινικά', r
+
+
+def test_lodge_officers_page_entry_and_portal_approval(app):
+    """#/lodge-officers: γρήγορη εισαγωγή ανά Στοά (Μητρώο → κινητό/email, θητεία, Εγκατάσταση, Κανονισμός), ελλείψεις,
+    και έγκριση της δήλωσης της Πύλης (περνά στα πεδία μόνο με την έγκριση)."""
+    app.connect_local()
+    ids = app.page.evaluate("""async () => { const { db } = await import('./core/store.js'); let lid, mid;
+      await db.save('x', (tx) => { lid = tx.insert('lodges', { number: '901', name: 'ΔΟΚΙΜΗ', status: 'Ενεργή' }).id; tx.insert('lodges', { number: '902', name: 'ΕΠΟΜΕΝΗ', status: 'Ενεργή' });
+        mid = tx.insert('member_registry', { surname: 'Παπαδόπουλος', first_name: 'Δημήτριος', email: 'old@example.com', mobile: '6900000001', active: 1 }).id;
+        tx.insert('member_lodges', { member_id: mid, lodge_number: '901', member_status: '1. ΤΑΚΤΙΚΟ' }); });
+      return [lid, mid]; }""")
+    lid, mid = ids
+    app.go('/lodge-officers?q=901')
+    t = app.text()
+    assert 'ΔΟΚΙΜΗ' in t and 'δεν έχει δηλωθεί' in t
+    app.go(f'/lodge-officers/{lid}')
+    app.page.fill('[name=master_name]', 'ΔΗΜΗΤΡΙΟΣ ΠΑΠΑΔΟΠΟΥΛΟΣ'); app.page.dispatch_event('[name=master_name]', 'change')
+    assert app.page.input_value('[name=master_name]') == 'Δημήτριος Παπαδόπουλος' and app.page.input_value('[name=master_id]') == str(mid)
+    assert app.page.input_value('[name=master_mobile]') == '6900000001'
+    app.page.fill('[name=master_email]', 'new@example.com')
+    app.page.fill('[name=master_term_from]', '2026-06-13'); app.page.fill('[name=master_term_to]', '2027-06-12'); app.page.fill('[name=master_since]', '2025-06-14')
+    app.page.fill('[name=secretary_name]', 'JOHN SMITH'); app.page.dispatch_event('[name=secretary_name]', 'change')
+    assert app.page.input_value('[name=secretary_name]') == 'John Smith' and app.page.input_value('[name=secretary_id]') == ''
+    app.page.fill('[name=secretary_mobile]', '6900000222'); app.page.fill('[name=secretary_email]', 'john@example.com')
+    app.page.fill('[name=installation_rule]', 'το β΄ Σάββατο του Ιουνίου'); app.page.select_option('[name=kanonismos_checked]', 'yes')
+    app.page.click('#loform button.primary')  # «Αποθήκευση & επόμενη Στοά»
+    app.page.wait_for_selector('h1:has-text("ΕΠΟΜΕΝΗ")')
+    r = app.page.evaluate(f"""async () => {{ const {{ db }} = await import('./core/store.js'); const l = db.get('lodges', {lid}), m = db.get('member_registry', {mid});
+      return [l.master, l.master_id, l.master_term_to, l.master_since, l.secretary, l.secretary_mobile, l.secretary_email, l.installation_rule, l.kanonismos_checked, m.email, m.other_emails, l.officers_checked_at ? 1 : 0]; }}""")
+    assert r == ['Δημήτριος Παπαδόπουλος', mid, '2027-06-12', '2025-06-14', 'John Smith', '6900000222', 'john@example.com', 'το β΄ Σάββατο του Ιουνίου', 'yes', 'new@example.com', 'old@example.com', 0], r
+    # δήλωση από την Πύλη: εκκρεμεί · τίποτα δεν αλλάζει πριν την έγκριση
+    app.page.evaluate(f"""async () => {{ const {{ db }} = await import('./core/store.js'); await db.save('x', (tx) => tx.update('lodges', {lid}, {{ portal_officers_status: 'pending',
+      portal_officers: {{ officers: {{ master: {{ name: 'Δημήτριος Παπαδόπουλος', mobile: '6900000001', email: 'new@example.com', since: '2025-06-14', from: '2026-06-13', to: '2028-06-10' }},
+        secretary: {{ name: 'John Smith', mobile: '6900000333', email: 'john@example.com', since: '', from: '2026-06-13', to: '2027-06-12' }} }}, installation_rule: 'τον Ιούνιο', kanonismos_checked: 'yes', at: '2026-12-21T10:00:00Z', by: 'Γραμματέας 901' }} }})); }}""")
+    app.go('/lodge-officers?f=pending')
+    assert 'ΔΟΚΙΜΗ' in app.text() and 'ΕΠΟΜΕΝΗ' not in app.text()
+    app.go(f'/lodge-officers/{lid}')
+    app.page.wait_for_selector('.lo-decl.pending')
+    assert 'Γραμματέας 901' in app.page.inner_text('.lo-decl')
+    app.page.click('[data-act=useDecl]')
+    assert app.page.input_value('[name=master_term_to]') == '2028-06-10' and app.page.input_value('[name=secretary_mobile]') == '6900000333'
+    app.page.click('[data-act=saveStay]')
+    app.page.wait_for_selector('.lo-decl:not(.pending)')
+    r = app.page.evaluate(f"""async () => {{ const {{ db }} = await import('./core/store.js'); const l = db.get('lodges', {lid}); return [l.portal_officers_status, l.master_term_to, l.secretary_mobile, l.installation_rule, l.officers_checked_at ? 1 : 0]; }}""")
+    assert r == ['approved', '2028-06-10', '6900000333', 'τον Ιούνιο', 1], r

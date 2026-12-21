@@ -97,5 +97,19 @@ console.log('lodge email login: OK');
   const ts = E4.call({ action: 'lodge_otp_verify', email: 'tester@example.com', code: /(\d{6})/.exec(E4.mails[E4.mails.length - 1].subject)[1] }).session;
   const t4 = E4.call({ action: 'lodge_info_save', lodge: '96', session: ts, info: { secretary_name: 'Άλλος', next_installation: '2027-02-02' } });
   assert.ok(t4.ok && t4.test && E4.call({ action: 'admin_info', key: 'k' }).info['96'].secretary_name === 'Δοκιμής Γεώργιος');
+  // έκδοση 10: Σεβάσμιος & Γραμματέας (θητεία), Εγκατάσταση κατά τον Κανονισμό, ερώτημα Κανονισμού — καθαρισμένα, στο email και στο admin_info
+  const r5 = E4.call({ action: 'lodge_info_save', lodge: '96', session: s4, by: 'Γραμματέας Δοκιμής',
+    info: { secretary_name: 'Δοκιμής Γεώργιος', secretary_mobile: '6900000111', next_installation: '2027-01-20', installation_rule: 'το β΄ Σάββατο του Ιουνίου', kanonismos_checked: 'yes',
+      officers: { master: { name: 'Δημήτριος Παπαδόπουλος', mobile: '6911 111 111', email: 'DP@Example.com', since: '2025-06-14', from: '2026-06-13', to: '2027-06-12', member_id: '7' },
+        secretary: { name: 'Δοκιμής Γεώργιος', mobile: '6900000111', email: 'not-an-email', since: 'χθες', from: '', to: '' }, extra: { name: 'x' } } } });
+  assert.ok(r5.ok, JSON.stringify(r5));
+  const o5 = E4.call({ action: 'admin_info', key: 'k' }).info['96'];
+  assert.equal(o5.officers.master.email, 'dp@example.com'); assert.equal(o5.officers.master.to, '2027-06-12'); assert.equal(o5.officers.master.member_id, '7');
+  assert.equal(o5.officers.secretary.email, ''); assert.equal(o5.officers.secretary.since, ''); assert.ok(!o5.officers.extra);
+  assert.equal(o5.installation_rule, 'το β΄ Σάββατο του Ιουνίου'); assert.equal(o5.kanonismos_checked, 'yes');
+  assert.ok(o5.docs.kanonismos, 'τα έγγραφα μένουν');
+  const m5 = E4.mails[E4.mails.length - 1].body;
+  assert.ok(/Σεβάσμιος: Δημήτριος Παπαδόπουλος/.test(m5) && /Θητεία: 13\/06\/2026 – 12\/06\/2027/.test(m5) && /εγκεκριμένος από τη Μεγάλη Γραμματεία: Ναι/.test(m5), m5);
+  assert.equal(E4.call({ action: 'lodge_info_save', lodge: '96', session: s4, info: { kanonismos_checked: 'maybe' } }).info.kanonismos_checked, '');
   console.log('lodge info & documents: OK');
 }

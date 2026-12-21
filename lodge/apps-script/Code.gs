@@ -1,4 +1,4 @@
-// ═══ ΠΥΛΗ ΓΡΑΜΜΑΤΕΩΝ ΣΤΟΩΝ (lodge/apps-script/Code.gs) · ΕΚΔΟΣΗ 9 · γράφτηκε 7 Δεκεμβρίου 2026 ═══
+// ═══ ΠΥΛΗ ΓΡΑΜΜΑΤΕΩΝ ΣΤΟΩΝ (lodge/apps-script/Code.gs) · ΕΚΔΟΣΗ 10 · γράφτηκε 21 Δεκεμβρίου 2026 ═══
 /**
  * Πύλη Γραμματέων Στοών — server (Google Apps Script)
  *
@@ -19,11 +19,13 @@
  *                      τους είναι ΔΟΚΙΜΗ: δεν γράφεται έκδοση, δεν περνά στο Μητρώο, δεν φεύγει email στη Στοά — μόνο σε αυτούς.
  * Στοιχεία Στοάς (έκδοση 9): ο Γραμματέας δηλώνει ονοματεπώνυμο/κινητό του, την επόμενη Εγκατάσταση Σεβασμίου και ανεβάζει
  *   τον Εσωτερικό Κανονισμό και τον Χάρτη λειτουργίας (PDF/εικόνα) — φάκελος «Στοά <αρ>/Έγγραφα Στοάς», ορατά στους SUPER_ADMINS.
+ * Σεβάσμιος & Γραμματέας (έκδοση 10): ονοματεπώνυμο, κινητό, email, πρώτη ανάληψη, θητεία από/έως, πότε γίνεται η Εγκατάσταση κατά
+ *   τον Εσωτερικό Κανονισμό και αν ελέγχθηκε ότι ο Κανονισμός είναι εγκεκριμένος — η Μεγάλη Γραμματεία τα ελέγχει και τα εγκρίνει στην εφαρμογή.
  * Ο κώδικας είναι δημόσιος: δεν περιέχει κωδικούς, email ή δεδομένα μελών. Οδηγίες: lodge/README.md
  */
 
-const VERSION = 9;
-const VERSION_DATE = '2026-12-07'; // ενημερώνεται μαζί με την ΕΚΔΟΣΗ της πρώτης γραμμής
+const VERSION = 10;
+const VERSION_DATE = '2026-12-21'; // ενημερώνεται μαζί με την ΕΚΔΟΣΗ της πρώτης γραμμής
 const SESSION_SECONDS = 21600; // σύνδεση διαχειριστή: 6 ώρες
 const OTP_SECONDS = 600, OTP_MAX_SENDS = 5, OTP_MAX_TRIES = 5;
 const LODGE_OTP_SECONDS = 1200; // κωδικός εισόδου Γραμματέα Στοάς: 20 λεπτά
@@ -224,6 +226,8 @@ function lodgeInfoSave_(b) {
   const name = str_(inp.secretary_name).slice(0, 120), mobile = String(inp.secretary_mobile || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20);
   const next = String(inp.next_installation || '').trim();
   if (next && !/^\d{4}-\d{2}-\d{2}$/.test(next)) throw new Error('bad_date');
+  const officers = cleanOfficers_(inp.officers), rule = str_(inp.installation_rule).slice(0, 200);
+  const kan = ['yes', 'no', 'unknown'].indexOf(String(inp.kanonismos_checked || '')) !== -1 ? String(inp.kanonismos_checked) : '';
   const files = (Array.isArray(b.files) ? b.files : []).slice(0, 2);
   files.forEach(function (f) {
     if (!DOC_KINDS[f.kind] || !DOC_MIMES[f.mime] || !f.data) throw new Error('bad_file');
@@ -232,8 +236,8 @@ function lodgeInfoSave_(b) {
   const by = (str_(b.by).slice(0, 120) || name) + (email ? ' (' + email + ')' : '');
   if (isTester_(email)) {
     MailApp.sendEmail(email, '[ΔΟΚΙΜΗ] Στοά ' + cur.meta.name + ' ' + cur.meta.number + ' — Στοιχεία Στοάς (δεν καταχωρίστηκαν)',
-      'Γραμματέας: ' + (name || '—') + ' · ' + (mobile || '—') + '\nΕπόμενη Εγκατάσταση: ' + (next || '—') + '\nΈγγραφα: ' + (files.map(function (f) { return DOC_KINDS[f.kind] + ' (' + f.name + ')'; }).join(', ') || '—'), { name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
-    return { ok: true, test: true, info: { secretary_name: name, secretary_mobile: mobile, next_installation: next, docs: prev.docs || {} } };
+      officersText_(officers) + '\nΓραμματέας: ' + (name || '—') + ' · ' + (mobile || '—') + '\nΕγκατάσταση κατά τον Κανονισμό: ' + (rule || '—') + '\nΕπόμενη Εγκατάσταση: ' + (next || '—') + '\nΚανονισμός εγκεκριμένος: ' + (KAN_LABEL[kan] || '—') + '\nΈγγραφα: ' + (files.map(function (f) { return DOC_KINDS[f.kind] + ' (' + f.name + ')'; }).join(', ') || '—'), { name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' });
+    return { ok: true, test: true, info: { secretary_name: name, secretary_mobile: mobile, next_installation: next, officers: officers, installation_rule: rule, kanonismos_checked: kan, docs: prev.docs || {} } };
   }
   const docs = prev.docs || {}, at = new Date().toISOString();
   if (files.length) {
@@ -245,17 +249,39 @@ function lodgeInfoSave_(b) {
       docs[f.kind] = { name: fname, original: str_(f.name), url: file.getUrl(), id: file.getId(), at: at, by: by };
     });
   }
-  const info = { secretary_name: name, secretary_mobile: mobile, next_installation: next, docs: docs, at: at, by: by };
+  const info = { secretary_name: name, secretary_mobile: mobile, next_installation: next, officers: officers, installation_rule: rule, kanonismos_checked: kan, docs: docs, at: at, by: by };
   putFile_(sub_(root_(), 'Στοά ' + no), 'στοιχεία.json', JSON.stringify(info));
   const to = (cur.meta.emails || []).filter(function (e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
   const body = 'Στοά ' + cur.meta.name + ' Αρ. ' + no + ' — στοιχεία Στοάς στην Πύλη Γραμματέων\n\n'
-    + 'Γραμματέας: ' + (name || '—') + ' · Κινητό: ' + (mobile || '—') + '\nΕπόμενη Εγκατάσταση Σεβασμίου: ' + (next || '—') + '\n'
+    + officersText_(officers) + '\n' + 'Γραμματέας: ' + (name || '—') + ' · Κινητό: ' + (mobile || '—') + '\nΕγκατάσταση κατά τον Εσωτερικό Κανονισμό: ' + (rule || '—')
+    + '\nΕπόμενη Εγκατάσταση Σεβασμίου: ' + (next || '—') + '\nΟ Εσωτερικός Κανονισμός είναι εγκεκριμένος από τη Μεγάλη Γραμματεία: ' + (KAN_LABEL[kan] || '—') + '\n'
     + Object.keys(DOC_KINDS).map(function (k) { return DOC_KINDS[k] + ': ' + (docs[k] ? docs[k].name : '— (δεν έχει ανέβει)'); }).join('\n')
     + '\n\nΚαταχώριση από: ' + by;
   const opt = { name: 'Μεγάλη Γραμματεία ΕΜΣτΕ' }, bcc = emails_('ANNOUNCE_EMAILS').concat(emails_('BCC_EMAILS'));
   if (bcc.length) opt.bcc = bcc.join(',');
   if (to.length || bcc.length) MailApp.sendEmail(to.length ? to.join(',') : bcc.shift(), 'Στοά ' + cur.meta.name + ' ' + no + ' - Στοιχεία Στοάς', body, opt);
   return { ok: true, info: info };
+}
+
+// Σεβάσμιος / Γραμματέας (έκδοση 10): μόνο τα γνωστά πεδία, καθαρισμένα
+const KAN_LABEL = { yes: 'Ναι', no: 'Όχι', unknown: 'Δεν το γνωρίζουν' };
+function cleanOfficers_(x) {
+  const out = {}, isoOk = function (v) { v = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
+  ['master', 'secretary'].forEach(function (role) {
+    const o = (x && x[role]) || {}, email = String(o.email || '').trim().toLowerCase();
+    out[role] = { name: str_(o.name).slice(0, 120), mobile: String(o.mobile || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20),
+      email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email.slice(0, 120) : '', since: isoOk(o.since), from: isoOk(o.from), to: isoOk(o.to),
+      member_id: String(o.member_id || '').replace(/[^\w-]/g, '').slice(0, 40) };
+  });
+  return out;
+}
+function officersText_(o) {
+  const d = function (v) { return v ? v.split('-').reverse().join('/') : '—'; };
+  return ['master', 'secretary'].map(function (role) {
+    const x = o[role] || {};
+    return (role === 'master' ? 'Σεβάσμιος' : 'Γραμματέας') + ': ' + (x.name || '—') + ' · Κινητό: ' + (x.mobile || '—') + ' · Email: ' + (x.email || '—')
+      + '\n  Πρώτη φορά από: ' + d(x.since) + ' · Θητεία: ' + d(x.from) + ' – ' + d(x.to);
+  }).join('\n');
 }
 
 // ΔΟΚΙΜΗ (TEST_EMAILS): οι αλλαγές ελέγχονται και στέλνονται ΜΟΝΟ στον δοκιμαστή — καμία έκδοση, κανένα email στη Στοά, τίποτα στο Μητρώο

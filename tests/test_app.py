@@ -5617,13 +5617,13 @@ def test_decree_dress_page_single_brother(app):
     # αρχική: πλακίδιο 15 «👔 Ενδυμασία» με τον Οδηγό Ενδυμασίας
     app.go('/')
     tiles = app.page.locator('.dash > .dtile, .dash > details.dtile')
-    assert tiles.count() == 26 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
+    assert tiles.count() == 27 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
     assert 'ROYAL ARCH' in tiles.nth(17).inner_text() and 'GM DATES' in tiles.nth(18).inner_text()  # πλακίδια 18 και 19
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
            ('DRESS CODE', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/'), ('HISTORY OF NGLG', 'https://webappngdsib.github.io/ORIGIN-AND-REGULARITY-NGLG-CHANCELLOR/'),
-           ('COLLECTION BANNERS', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'), ('AMITY PLANET', 'https://nglg-amity-planet.pages.dev/'), ('NGLG LIBRARY', 'https://library.nglgreece.org/')]
-    for i, (name, url) in enumerate(ext):  # πλακίδια 18–26
+           ('COLLECTION BANNERS', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'), ('AMITY PLANET', 'https://nglg-amity-planet.pages.dev/'), ('NGLG LIBRARY', 'https://library.nglgreece.org/'), ('GRAND STEWARDS', 'https://webappngdsib.github.io/')]
+    for i, (name, url) in enumerate(ext):  # πλακίδια 18–27
         assert name in tiles.nth(17 + i).inner_text() and tiles.nth(17 + i).locator('a.dchip-open').get_attribute('href') == url, (i, name)
     assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()

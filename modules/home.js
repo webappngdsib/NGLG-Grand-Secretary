@@ -57,7 +57,7 @@ module({
   },
 });
 
-// Πλακίδια 18–26 (μετά τη Συνέλευση): εξωτερικές σελίδες σε νέα καρτέλα — με τη σειρά της λίστας
+// Πλακίδια 18–27 (μετά τη Συνέλευση): εξωτερικές σελίδες σε νέα καρτέλα — με τη σειρά της λίστας
 export const EXTERNAL_TILES = [
   ['royal-arch', '👑 ROYAL ARCH', 'Royal Arch — τελευταίες ενημερώσεις', 'https://webappngdsib.github.io/RA/#latest-updates'],
   ['gm-dates', '📅 GM DATES', 'Ημερολόγιο Μεγάλου Διδασκάλου 2027', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'],
@@ -68,6 +68,7 @@ export const EXTERNAL_TILES = [
   ['banners', '🚩 COLLECTION BANNERS', 'Beyond the Craft — συλλογή λαβάρων', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'],
   ['amity-planet', '🌍 AMITY PLANET', 'NGLG Amity Planet', 'https://nglg-amity-planet.pages.dev/'],
   ['nglg-library', '📚 NGLG LIBRARY', 'Βιβλιοθήκη της ΕΜΣτΕ', 'https://library.nglgreece.org/'],
+  ['grand-stewards-site', '🎖 GRAND STEWARDS', 'Μεγάλοι Επιμελητές', 'https://webappngdsib.github.io/'],
 ];
 EXTERNAL_TILES.forEach(([key, title, sub, url], i) => module({
   id: `${key}-tile`,

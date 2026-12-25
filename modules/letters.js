@@ -748,7 +748,9 @@ function archive({ query }) {
   if (query.q) ds = ds.filter((d) => matches(query.q, d.protocol_no, d.subject, d.matter, d.recipient_name));
   if (query.from) ds = ds.filter((d) => (d.decree_date || '') >= query.from);
   if (query.to) ds = ds.filter((d) => (d.decree_date || '') <= query.to);
-  const all = sortBy([...xs.map((x) => ({ x })), ...ds.map((d) => ({ d, x: d }))], (r) => -(r.x.protocol_seq || 0));
+  // Πρώτα τα Πρόχειρα (πιο πρόσφατα επάνω), μετά τα Έτοιμα κατά αριθμό πρωτοκόλλου (νεότερα επάνω)
+  const isDraft = (r) => r.x.status !== 'ready', when = (r) => -(Date.parse(r.x.updated_at || r.x.created_at || '') || 0);
+  const all = sortBy([...xs.map((x) => ({ x })), ...ds.map((d) => ({ d, x: d }))], (r) => (isDraft(r) ? 0 : 1), (r) => (isDraft(r) ? when(r) : 0), (r) => -(r.x.protocol_seq || 0));
   const shown = all.slice(0, 500);
   const decreeRow = (d) => [`<span class="official-number decree-mark">${esc(d.protocol_no || d.protocol_seq)}</span> <span class="decree-tag">ΔΙΑΤΑΓΜΑ</span>`, esc(fmtDate(d.decree_date)),
     esc(d.subject || `ΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${d.decree_no}/${d.decree_year}`), esc(d.recipient_name || ''), statusPill(d.status), `<a href="#/decrees/${d.id}">Άνοιγμα Διατάγματος</a>`];

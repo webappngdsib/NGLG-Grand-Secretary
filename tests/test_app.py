@@ -7526,3 +7526,15 @@ def test_greeting_email_has_emblem_header(app):
       return [h.includes(N.GREET_EMBLEM_URL), h.indexOf(N.GREET_EMBLEM_URL) < h.indexOf('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ'), e.html.includes('cid:nglg-greet-emblem') && !e.html.includes(N.GREET_EMBLEM_URL),
         e.inline.length, /Content-Type: image\\/jpeg; name="emblem.jpg"/.test(mime), mime.includes('Content-ID: <nglg-greet-emblem>')]; }""")
     assert r == [True, True, True, 1, True, True], r
+
+
+def test_letters_archive_drafts_first(app):
+    """Αρχείο Επιστολών: τα Πρόχειρα εμφανίζονται πρώτα, μετά τα Έτοιμα κατά αριθμό πρωτοκόλλου."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      await db.save('x', (tx) => { tx.insert('letters', { subject: 'Έτοιμη Α', status: 'ready', protocol_seq: 90001, protocol_no: '90001', letter_date: '2026-12-01' });
+        tx.insert('letters', { subject: 'Πρόχειρη Β', status: 'draft', letter_date: '2026-11-01' });
+        tx.insert('letters', { subject: 'Έτοιμη Γ', status: 'ready', protocol_seq: 90002, protocol_no: '90002', letter_date: '2026-12-02' }); }); }""")
+    app.go('/letters')
+    t = app.text()
+    assert t.index('Πρόχειρη Β') < t.index('Έτοιμη Γ') < t.index('Έτοιμη Α'), t[:600]

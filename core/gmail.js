@@ -63,9 +63,9 @@ export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], 
   const plain = `Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(richPlain(withMailHeader(body))))}`;
   const html = `Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(u8b64(htmlBody || mailHtml(body, stamp)))}`;
   const alt = `Content-Type: multipart/alternative; boundary="${A}"\r\n\r\n--${A}\r\n${plain}\r\n--${A}\r\n${html}\r\n--${A}--`;
-  const imgs = htmlBody ? [] : [...(logo ? [{ cid: LOGO_CID, b64: logo, name: 'emblem.png' }] : []), ...inline.filter((i) => i && i.b64).map((i) => ({ name: `${i.cid}.png`, ...i }))];
+  const imgs = [...(!htmlBody && logo ? [{ cid: LOGO_CID, b64: logo, name: 'emblem.png' }] : []), ...inline.filter((i) => i && i.b64).map((i) => ({ name: `${i.cid}.png`, ...i }))];
   const part = imgs.length
-    ? `Content-Type: multipart/related; boundary="${R}"\r\n\r\n--${R}\r\n${alt}${imgs.map((i) => `\r\n--${R}\r\nContent-Type: image/png; name="${i.name}"\r\nContent-ID: <${i.cid}>\r\nContent-Disposition: inline; filename="${i.name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(i.b64)}`).join('')}\r\n--${R}--`
+    ? `Content-Type: multipart/related; boundary="${R}"\r\n\r\n--${R}\r\n${alt}${imgs.map((i) => `\r\n--${R}\r\nContent-Type: ${i.type || 'image/png'}; name="${i.name}"\r\nContent-ID: <${i.cid}>\r\nContent-Disposition: inline; filename="${i.name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(i.b64)}`).join('')}\r\n--${R}--`
     : alt;
   let m = `${h}\r\n\r\n--${B}\r\n${part}`;
   for (const a of attachments) {
@@ -74,6 +74,20 @@ export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], 
   return m + `\r\n--${B}--\r\n`;
 }
 
+// Έτοιμο HTML (π.χ. ευχές) με εικόνες της εφαρμογής σε απόλυτο σύνδεσμο → ενσωματωμένες στο μήνυμα (cid)
+const EMBED = [{ url: 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg', file: 'img/greet_emblem.jpg', cid: 'nglg-greet-emblem', type: 'image/jpeg', name: 'emblem.jpg' }];
+const embedCache = {};
+export async function embedHtml(html) {
+  const out = [];
+  for (const e of EMBED) {
+    if (!String(html).includes(e.url)) continue;
+    if (embedCache[e.file] == null) { try { const r = await fetch(new URL('../' + e.file, import.meta.url)); embedCache[e.file] = r.ok ? b64(new Uint8Array(await r.arrayBuffer())) : ''; } catch { embedCache[e.file] = ''; } }
+    if (!embedCache[e.file]) continue;
+    html = html.split(e.url).join('cid:' + e.cid); out.push({ cid: e.cid, b64: embedCache[e.file], name: e.name, type: e.type });
+  }
+  return { html, inline: out };
+}
+const prepare = async (msg) => { if (!msg.htmlBody) return { ...msg, inline: await inlineImages(msg) }; const { html, inline } = await embedHtml(msg.htmlBody); return { ...msg, htmlBody: html, inline }; };
 const inlineImages = async (msg) => {
   if (msg.htmlBody) return [];
   let a = null; try { a = await approvalImage(msg.body); } catch { a = null; }
@@ -83,7 +97,7 @@ const inlineImages = async (msg) => {
 // → { id, messageId }
 export async function createDraft(msg, attachments, kind) {
   const from = senderFor(kind), token = await googleToken(GMAIL_SCOPE, from);
-  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from), inline: await inlineImages(msg) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = btoa(buildMime({ ...(await prepare(msg)), from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: { raw } }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`Gmail ${r.status}: ${(j.error && j.error.message) || r.statusText}`); }
   const j = await r.json();
@@ -98,7 +112,7 @@ export async function sendNow(msg, attachments, kind) {
     const me = String((await pr.json()).emailAddress || '').toLowerCase();
     if (me && me !== from.toLowerCase()) throw new Error(`Ο λογαριασμός Google που επιλέχθηκε είναι ${me}, όχι ${from}. Δεν στάλθηκε τίποτα — πατήστε ξανά και επιλέξτε τον ${from}.`);
   }
-  const raw = btoa(buildMime({ ...msg, from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from), inline: await inlineImages(msg) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const raw = btoa(buildMime({ ...(await prepare(msg)), from, attachments, logo: msg.htmlBody ? '' : await loadLogo(from) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`Gmail ${r.status}: ${(j.error && j.error.message) || r.statusText}`); }
   return r.json();

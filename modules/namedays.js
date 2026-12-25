@@ -287,6 +287,10 @@ const PLAQUE = '<table width="100%" cellpadding="0" cellspacing="0" style="borde
   + '<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#14234a" style="border:1px solid #c9a54e;border-collapse:separate;background-color:#14234a"><tr><td align="center" bgcolor="#14234a" style="padding:12px 10px 12px;text-align:center;background-color:#14234a">'
   + '<div style="color:#c9a54e;font-size:12px;letter-spacing:8px">✦ ✦ ✦</div><div style="font-family:Georgia,\'Times New Roman\',serif;font-size:27px;font-weight:bold;letter-spacing:5px;line-height:1.3;color:#f0d78c;margin-top:4px">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ</div>'
   + '<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:20px;font-weight:bold;letter-spacing:8px;line-height:1.4;color:#f0d78c">ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="color:#c9a54e;font-size:12px;letter-spacing:8px;margin-top:4px">✦ ✦ ✦</div></td></tr></table></td></tr></table>';
+// Έμβλημα «ΕΓΩ ΕΙΜΙ Ο ΩΝ» στην κεφαλίδα των ευχών: με απόλυτο σύνδεσμο (για «Άνοιγμα στο Gmail» με επικόλληση)·
+// στην άμεση αποστολή / Πρόχειρο μέσω Gmail API ενσωματώνεται στο μήνυμα (cid — core/gmail.js), ώστε να φαίνεται χωρίς «Εμφάνιση εικόνων»
+export const GREET_EMBLEM_URL = 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg';
+const EMBLEM_HEAD = `<div style="text-align:center;margin:0 0 14px"><img src="${GREET_EMBLEM_URL}" alt="Εθνική Μεγάλη Στοά της Ελλάδος" width="200" style="width:200px;max-width:60%;height:auto;display:block;margin:0 auto;border:0"></div>`;
 export function greetHtml(text) {
   const ps = esc(text.trim()).split(/\n{2,}/), last = ps.length - 1;
   const out = ps.map((p, i) => {
@@ -301,7 +305,7 @@ export function greetHtml(text) {
     if (i === last - 1 && /^Με\s.*,\s*$/.test(p)) return `<p style="margin:26px 0 0;text-align:right;font-style:italic;color:#4a5068">${br}</p>`;
     return `<p style="margin:0 0 14px;${p.startsWith('Αγαπητ') ? '' : 'text-align:justify'}">${br}</p>`;
   }).join('');
-  return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${PLAQUE}${out}</div>`;
+  return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${EMBLEM_HEAD}${PLAQUE}${out}</div>`;
 }
 
 // Εορτολόγιο: μόνο η κύρια Στοά (η πρώτη ενεργή κατά σειρά), ώστε κάθε μέλος να πιάνει μία γραμμή· οι υπόλοιπες ως «+N» με tooltip

@@ -367,7 +367,7 @@ def test_namedays_greetings(app):
     raw = sent[0]['raw']
     mime = base64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4)).decode()
     html = base64.b64decode(mime.split('Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
-    assert 'From: info@nglgreece.gr' in mime and 'To: nik@example.com' in mime and 'Cc: gm@example.com, vis@example.com' in mime and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in mime and 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in html and 'Μπενετάτου</b>' in html and 'cid:' not in html
+    assert 'From: info@nglgreece.gr' in mime and 'To: nik@example.com' in mime and 'Cc: gm@example.com, vis@example.com' in mime and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in mime and 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in html and 'Μπενετάτου</b>' in html and html.count('cid:') == 1 and 'cid:nglg-greet-emblem' in html and 'Content-ID: <nglg-greet-emblem>' in mime
     app.wait_saved()
     app.go(f'/namedays?frm={y}-01-01&to={y}-12-31')
     assert '✓ Ευχές' in app.text()
@@ -7514,3 +7514,15 @@ def test_lodge_officers_page_entry_and_portal_approval(app):
     app.page.wait_for_selector('.lo-decl:not(.pending)')
     r = app.page.evaluate(f"""async () => {{ const {{ db }} = await import('./core/store.js'); const l = db.get('lodges', {lid}); return [l.portal_officers_status, l.master_term_to, l.secretary_mobile, l.installation_rule, l.officers_checked_at ? 1 : 0]; }}""")
     assert r == ['approved', '2028-06-10', '6900000333', 'τον Ιούνιο', 1], r
+
+
+def test_greeting_email_has_emblem_header(app):
+    """Ευχές ονομαστικής εορτής: το έμβλημα «ΕΓΩ ΕΙΜΙ Ο ΩΝ» στην κεφαλίδα· στην αποστολή μέσω Gmail ενσωματώνεται (cid, image/jpeg)."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const N = await import('./modules/namedays.js'); const G = await import('./core/gmail.js');
+      const h = N.greetHtml('Αγαπητέ Αδελφέ,\\n\\nΧρόνια πολλά.');
+      const e = await G.embedHtml(h);
+      const mime = G.buildMime({ from: 'a@b.gr', to: 'c@d.gr', subject: 's', body: 'x', htmlBody: e.html, inline: e.inline });
+      return [h.includes(N.GREET_EMBLEM_URL), h.indexOf(N.GREET_EMBLEM_URL) < h.indexOf('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ'), e.html.includes('cid:nglg-greet-emblem') && !e.html.includes(N.GREET_EMBLEM_URL),
+        e.inline.length, /Content-Type: image\\/jpeg; name="emblem.jpg"/.test(mime), mime.includes('Content-ID: <nglg-greet-emblem>')]; }""")
+    assert r == [True, True, True, 1, True, True], r

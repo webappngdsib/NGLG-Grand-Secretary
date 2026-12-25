@@ -7555,3 +7555,21 @@ def test_letter_closing_editable(app):
     app.click('👁 Προεπισκόπηση')
     app.page.wait_for_selector('#pv .paper')
     assert 'Με τιμή και αδελφική αγάπη,' in app.page.inner_text('#pv .paper')
+
+
+
+def test_decrees_archive_office_column_dense(app):
+    """Αρχείο Διαταγμάτων: στήλη «Αξίωμα / Τίτλος» (απονομή → «Πρώην …», διορισμός → αξίωμα)· πυκνός πίνακας."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const { db } = await import('./core/store.js');
+      await db.save('x', (tx) => {
+        tx.insert('decree_documents', { decree_no: 519, decree_year: 2026, decree_date: '2026-11-02', matter: 'Απονομής Αξιώματος Πρώην Μεγάλου Αξιωματικού', recipient_name: 'Γεώργιος Δοκιμαστής', status: 'ready', protocol_seq: 20585,
+          rules: JSON.stringify({ action: 'award', award_office: 'Πρώτος Μέγας Διάκονος' }), appointments: JSON.stringify([{ first_name: 'Γεώργιος', last_name: 'Δοκιμαστής', office: '' }]) });
+        tx.insert('decree_documents', { decree_no: 518, decree_year: 2026, decree_date: '2026-10-28', matter: 'Διορισμού Μεγάλων Αξιωματικών', recipient_name: 'Ευθύμιος Δοκιμαστής', status: 'draft',
+          rules: JSON.stringify({ action: 'appoint' }), appointments: JSON.stringify([{ first_name: 'Ευθύμιος', last_name: 'Δοκιμαστής', office: 'Πρώτος Μέγας Επόπτης' }]) }); }); }""")
+    app.page.set_viewport_size({'width': 1300, 'height': 900})
+    app.go('/decrees')
+    app.page.wait_for_timeout(400)
+    t = app.text()
+    assert 'Πρώην Πρώτος Μέγας Διάκονος' in t and 'Πρώτος Μέγας Επόπτης' in t
+    assert app.page.locator('.dec-dense .dec-proin').count() == 1 and app.page.locator('.dec-dense .dec-office').count() == 1

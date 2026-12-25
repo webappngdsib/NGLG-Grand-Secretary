@@ -222,7 +222,10 @@ ${warn}<div class="card"><label for="gsFind"><b>+ Προσθήκη Μεγάλο�
       attachPicker(el.querySelector('#gsFind'), (q) => memberItems(q), (mm) => go(`/members/${mm.id}`));
       el.querySelectorAll('input.gs-wm').forEach((inp) => inp.addEventListener('change', async () => {
         const x = xs[Number(inp.dataset.wm)];
+        if (inp.value === masterSince(x.member_id) || inp.dataset.busy) return; // ίδια τιμή ή αποθήκευση σε εξέλιξη
+        inp.dataset.busy = '1';
         try { await setMasterSince(x, inp.value); toast(`${x.name}: Σεβάσμιος από ${inp.value ? fmtDate(inp.value) : '—'} — αποθηκεύτηκε στο Μητρώο.`); } catch (e) { toast(e.message || String(e), 'error'); }
+        finally { delete inp.dataset.busy; }
       }));
       bind(el, {
         async save() {

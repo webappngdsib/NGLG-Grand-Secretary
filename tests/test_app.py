@@ -7635,7 +7635,9 @@ def test_grand_stewards_tile_table_and_master_date(app):
     app.page.wait_for_selector('input.gs-wm')
     row = app.page.locator('#gstab tr', has_text='Επιμελητίδης')
     row.locator('input.gs-wm').fill('2019-06-15'); row.locator('input.gs-wm').dispatch_event('change')
+    app.page.wait_for_function("() => !document.querySelector('input.gs-wm[data-busy]')")
     app.page.wait_for_function(f"async () => {{ const {{db}} = await import('./core/store.js'); return db.all('member_lodges').some((l) => l.member_id === {mid} && l.wm_date === '2019-06-15'); }}")
+    app.page.wait_for_function("() => !document.querySelector('input.gs-wm[data-busy]')")  # η αποθήκευση ολοκληρώθηκε
     app.go('/')
     t = app.page.locator('.dash [data-tile="grand-stewards-site"]')
     t.locator(':scope > summary').click()

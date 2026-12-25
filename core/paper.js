@@ -150,7 +150,7 @@ export function letterPaper(x) {
 ${x.recipient_name ? `<p><b>Προς:</b> ${esc(x.recipient_name)}</p>` : ''}${x.cc_name ? `<p class="cc-line"><b>Κοιν.:</b> <span>${esc(x.cc_name).replace(/\n/g, '<br>')}</span></p>` : ''}<p class="subject-line"><b>Θέμα:</b> ${esc(letterFields(x.subject, x))}</p>
 ${ab ? kanonismosBody(x, ab) : `<div class="body">${dualSignatures(richHtml(full))}</div>${regHistoryHtml(x)}`}`;
   // στην Έγκριση Εσωτ. Κανονισμού το ΕΙΔΙΚΟ ΣΗΜΑ έχει ήδη μπει μέσα στο κείμενο (μετά το «Σας υπενθυμίζεται…»)
-  const close = `<p style="margin-top:10mm">${esc(letterClosing(x))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
+  const close = `<p class="closing-line">${esc(letterClosing(x))}</p>${signatureBlock(x.signer, ab ? '' : protocolImage(x))}`;
   if (!paged) return `<article class="paper${isGmSigner(x.signer) ? ' gm-letter' : ''}">${inner}${close}${isGmSigner(x.signer) ? '<div class="gm-pagefoot">Σελίδα 1 από 1</div>' : ''}</article>`; // συνεχόμενο = ένα φύλλο
   // Σελιδοποιημένο: το περιεχόμενο φυλάσσεται σε <template> και μοιράζεται σε φύλλα Α4 (paginatePaper) μόλις μπει στη σελίδα.
   // Αποφώνηση + υπογραφή + σφραγίδα μένουν πάντα μαζί στην ίδια σελίδα.

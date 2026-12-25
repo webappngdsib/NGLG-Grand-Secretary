@@ -992,3 +992,6 @@ details.iss summary{cursor:pointer;color:#a15c00}
 .gs-tile th,.gs-tile td{padding:3px 7px;border-bottom:1px solid #e6eaf2;text-align:left;vertical-align:top;white-space:nowrap}
 .gs-tile th{background:#f1f4f9;color:#0b2f63;font-size:12px}
 input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
+/* Επιστολή: η υπογραφή (με τη σφραγίδα) αμέσως κάτω από τον χαιρετισμό — απόσταση μίας γραμμής */
+.paper .closing-line{margin:10mm 0 0}
+.paper .closing-line+.sigrow{margin-top:1.5em}

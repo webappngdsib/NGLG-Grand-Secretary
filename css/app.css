@@ -960,9 +960,17 @@ details.iss summary{cursor:pointer;color:#a15c00}
 .dec-dense .dec-office{display:inline-block;color:#0b2f63;background:#eef3fb;border:1px solid #c9d6ee;border-radius:5px;padding:0 6px;font-size:12.5px;white-space:nowrap}
 @media (min-width:900px){
   .dec-dense{width:min(1560px,calc(100vw - 40px));margin-left:calc(50% - min(780px,50vw - 20px))}
-  .dec-dense table.stack td:nth-child(3){white-space:nowrap}
-  .dec-dense table.stack td:nth-child(8){min-width:330px}
-  .dec-dense table.stack td:nth-child(7){max-width:210px}
-  .dec-dense table.stack td:nth-child(4){max-width:230px}
+  .dec-dense:not(.let-dense) table.stack td:nth-child(3){white-space:nowrap}
+  .dec-dense:not(.let-dense) table.stack td:nth-child(8){min-width:330px}
+  .dec-dense:not(.let-dense) table.stack td:nth-child(7){max-width:210px}
+  .dec-dense:not(.let-dense) table.stack td:nth-child(4){max-width:230px}
 }
-.dec-dense table.stack td:nth-child(7) .pill{font-size:11px;padding:0 6px}
+.dec-dense:not(.let-dense) table.stack td:nth-child(7) .pill{font-size:11px;padding:0 6px}
+@media (min-width:900px){
+  .let-dense table.stack td:nth-child(2){white-space:nowrap}
+  .let-dense table.stack td:nth-child(6){min-width:440px}
+  .let-dense table.stack td:nth-child(1){white-space:nowrap}
+  .let-dense table.stack td:nth-child(3){min-width:240px}
+  .let-dense table.stack td:nth-child(4){min-width:150px}
+}
+.let-dense table.stack td .btn{padding:2px 7px;font-size:12px;margin:1px 0;min-height:0}

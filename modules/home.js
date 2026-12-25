@@ -57,6 +57,18 @@ module({
   },
 });
 
+// Πλακίδια 18–19 (μετά τη Συνέλευση): ROYAL ARCH και GM DATES — εξωτερικές σελίδες σε νέα καρτέλα
+const RA_URL = 'https://webappngdsib.github.io/RA/#latest-updates', GM_DATES_URL = 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html';
+module({
+  id: 'royal-arch-tile',
+  tile: { order: 97, render: () => `<div class="dtile" data-tile="royal-arch"><h3><a href="${RA_URL}" target="_blank" rel="noopener">👑 ROYAL ARCH</a></h3><div class="muted">Royal Arch — τελευταίες ενημερώσεις</div>
+<div class="acts"><a class="btn primary" href="${RA_URL}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
+});
+module({
+  id: 'gm-dates-tile',
+  tile: { order: 98, render: () => `<div class="dtile" data-tile="gm-dates"><h3><a href="${GM_DATES_URL}" target="_blank" rel="noopener">📅 GM DATES</a></h3><div class="muted">Ημερολόγιο Μεγάλου Διδασκάλου 2027</div>
+<div class="acts"><a class="btn primary" href="${GM_DATES_URL}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
+});
 // Σύνταγμα (Βοηθός Συντάγματος): πλακίδιο στην Αρχική που ανοίγει μόνο την αυτόνομη σελίδα constitution/ σε νέα καρτέλα
 module({
   id: 'constitution-tile',

@@ -7538,3 +7538,20 @@ def test_letters_archive_drafts_first(app):
     app.go('/letters')
     t = app.text()
     assert t.index('Πρόχειρη Β') < t.index('Έτοιμη Γ') < t.index('Έτοιμη Α'), t[:600]
+
+
+def test_letter_closing_editable(app):
+    """Νέα Επιστολή: ο χαιρετισμός (αποφώνηση) είναι επεξεργάσιμο πεδίο· με Υπογράφοντα ΜΔ → «Με αδελφική αγάπη και εκτίμηση,»·
+    ό,τι γράψει ο χρήστης μένει και φαίνεται στο έντυπο."""
+    app.connect_local()
+    app.go('/letters/new').fill(subject='Χαιρετισμός', body='Κείμενο.')
+    default = app.page.input_value('[name=closing]')
+    assert default and default != 'Με αδελφική αγάπη και εκτίμηση,'
+    app.page.select_option('#topSigner', 'grandmaster')
+    assert app.page.input_value('[name=closing]') == 'Με αδελφική αγάπη και εκτίμηση,'
+    app.page.fill('[name=closing]', 'Με τιμή και αδελφική αγάπη,')
+    app.page.select_option('#topSigner', 'dimitrios')
+    assert app.page.input_value('[name=closing]') == 'Με τιμή και αδελφική αγάπη,'  # δικό μας κείμενο: δεν αλλάζει
+    app.click('👁 Προεπισκόπηση')
+    app.page.wait_for_selector('#pv .paper')
+    assert 'Με τιμή και αδελφική αγάπη,' in app.page.inner_text('#pv .paper')

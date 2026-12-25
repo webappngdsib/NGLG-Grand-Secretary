@@ -7,7 +7,7 @@ import { crud } from '../core/crud.js';
 import { esc, foldName, today, fmtDate, matches, sortBy, safeFileName, latinFileName, EMAIL_RE, splitEmails, download, outgoingProtocolBtn } from '../core/util.js';
 import { richPlain, insertLink } from '../core/rich.js';
 import { approvalBlock, approvalImage } from '../core/approval-mail.js';
-import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, letterClosing, protoLabel, gmJewelAnchors, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
+import { regHistoryText, letterPaper, printPaper, signerProfile, GM_SIGNER, isGmSigner, GM_BUREAU, GM_CLOSING, letterClosing, protoLabel, gmJewelAnchors, IMG, fitPaper, letterFields, LETTER_FIELDS, protocolImage, hasProtocolField, PAGE_MODES, pageMode, paginatePaper, overflowsPage } from '../core/paper.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { docTitle, driveBox, saveDocToDrive, driveMaxProtocol, hasDriveToken, driveReady } from '../core/drive.js';
 import { mailButtons, senderBanner, withLetterCc, senderFor, MAIL_SENDERS, GM_MAIL_HEADER } from '../core/mail.js';
@@ -365,7 +365,7 @@ function letterForm(x, query = {}) {
 ${deadBox(x)}
 ${fillPanel(x, query)}
 <div class="full"><label>🔎 Παραλήπτης από τον Κατάλογο / Μητρώο</label><input id="rcptPick" placeholder="Επαρχία, Στοά, ΕπΜΔ, όνομα μέλους…" autocomplete="off"></div>
-<input type="hidden" name="recipient_member_id" value="${esc(x.recipient_member_id || '')}"><input type="hidden" name="visit_id" value="${esc(x.visit_id || '')}"><input type="hidden" name="closing" value="${esc(x.closing || '')}"><input type="hidden" name="category" value="${esc(category(x))}">
+<input type="hidden" name="recipient_member_id" value="${esc(x.recipient_member_id || '')}"><input type="hidden" name="visit_id" value="${esc(x.visit_id || '')}"><input type="hidden" name="category" value="${esc(category(x))}">
 <div><label>Παραλήπτης («Προς»)</label><input name="recipient_name" value="${esc(x.recipient_name || '')}"></div>
 <div><label>Email παραλήπτη</label><input name="recipient_email" value="${esc(x.recipient_email || '')}" inputmode="email" placeholder="πολλά με κόμμα"><input id="emailPick" class="subpick" placeholder="+ Προσθήκη email από επαφή ή ομάδα…" autocomplete="off"></div>
 <div class="full"><label>Κοιν. (στο έντυπο, κάτω από το «Προς»)</label><input id="ccPick" class="subpick" placeholder="🔎 Κοιν.: επαφή ή ομάδα (μπαίνει στο έντυπο και το email της στους παραλήπτες)…" autocomplete="off"><textarea name="cc_name" rows="2" style="min-height:0">${esc(x.cc_name || '')}</textarea>
@@ -376,6 +376,8 @@ ${fillPanel(x, query)}
 ${protoImageBox(x)}
 <div><label>Κατάσταση</label><select name="status"><option value="draft"${x.status !== 'ready' ? ' selected' : ''}>Πρόχειρη</option><option value="ready"${x.status === 'ready' ? ' selected' : ''}>Έτοιμη</option></select></div>
 <div><label>Υπογράφων</label><select name="signer">${Object.entries(LETTER_SIGNERS()).map(([k, v]) => `<option value="${k}"${(x.signer || actor()) === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+<div><label>Χαιρετισμός (αποφώνηση)</label><input name="closing" value="${esc(letterClosing(x))}" list="closingList" placeholder="π.χ. Με αδελφική αγάπη και εκτίμηση," data-help="Η φράση πριν από την υπογραφή — αλλάζει ελεύθερα· με την αλλαγή Υπογράφοντα μπαίνει η προεπιλογή του (αν δεν την έχετε αλλάξει).">
+<datalist id="closingList">${[...new Set([GM_CLOSING, String(db.setting('closing') || '').trim(), 'Με αδελφικούς χαιρετισμούς,', 'Με τιμή και αδελφική αγάπη,', 'Με εκτίμηση,'].filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
 <div><label>Αποστολή email από</label><select name="mail_kind" data-help="Από ποιον λογαριασμό θα σταλεί το email της επιστολής. Προεπιλογή: info@· για ειδικές περιπτώσεις (π.χ. επιστολή του ΜΔ) επιλέξτε grand.secretary@.">${[['', `${senderFor('general')} — προεπιλογή`], ...Object.entries(MAIL_SENDERS).filter(([k]) => senderFor(k) !== senderFor('general')).map(([k, v]) => [k, `${senderFor(k)} — ${v.label}`])].map(([k, v]) => `<option value="${k}"${(MAIL_KINDS[x.mail_kind] && senderFor(x.mail_kind) !== senderFor('general') ? x.mail_kind : '') === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
 ${pageModeBox(x)}
 <div class="full toolbar"><button class="btn${x.protocol_seq ? ' primary' : ''}">💾 Αποθήκευση</button>${x.protocol_seq ? '' : '<button type="button" class="btn primary" data-act="ready">✅ Έτοιμη: Αποθήκευση & απόδοση αρ. πρωτοκόλλου</button>'}<button type="button" class="btn" data-act="preview">👁 Προεπισκόπηση</button><button type="button" class="btn" data-act="form">🖋 Ψηφιακό Έντυπο</button><button type="button" class="btn" data-act="word">⬇ Word</button>
@@ -389,6 +391,16 @@ function mountLetterForm(el, x, isNew) {
   const defTo = isNew ? db.setting('letter_default_to') || '' : '', defSet = new Set(splitEmails(defTo).map((e) => e.toLowerCase()));
   const withDef = (v) => (defTo ? mergeEmails(v, defTo) : v);
   const onlyDef = () => splitEmails(f.recipient_email.value).every((e) => defSet.has(e.toLowerCase()));
+  // Χαιρετισμός (αποφώνηση): επεξεργάσιμος· με αλλαγή Υπογράφοντα μπαίνει η προεπιλογή του (ΜΔ: «Με αδελφική αγάπη και εκτίμηση,»)
+  // μόνο αν το πεδίο είναι κενό ή έχει ακόμη την προηγούμενη προεπιλογή — ό,τι γράψατε εσείς μένει
+  if (f.signer && f.closing) {
+    let prevAuto = letterClosing({ signer: f.signer.value });
+    f.signer.addEventListener('change', () => {
+      const auto = letterClosing({ signer: f.signer.value }), cur = f.closing.value.trim();
+      if (!cur || cur === prevAuto) { f.closing.value = auto; f.closing.dispatchEvent(new Event('input', { bubbles: true })); }
+      prevAuto = auto;
+    });
+  }
   // Υπογράφων ο Μέγας Διδάσκαλος (νέα επιστολή): χωρίς τους σταθερούς παραλήπτες και το Bcc της Γραμματείας· επιστροφή σε άλλον υπογράφοντα → ξανά οι προεπιλογές
   if (isNew && f.signer) {
     const defBcc = db.setting('letter_default_bcc') || '';

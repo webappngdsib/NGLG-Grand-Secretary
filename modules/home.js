@@ -2,6 +2,7 @@
 // Το μενού ορίζεται μόνο εδώ, ώστε να φαίνεται και να αλλάζει σε ένα σημείο.
 import { module, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash } from '../core/app.js';
 import { esc } from '../core/util.js';
+import { activeStewards, stewardsTileTable, STEWARDS_HREF } from './grand-stewards.js';
 let galaExportCode = '';
 
 // Στοιχείο μενού: [ετικέτα, href, εξωτερικό] · ['-'] διαχωριστικό · ['# Τίτλος ενότητας'] επικεφαλίδα ενότητας (στήλη)
@@ -68,13 +69,20 @@ export const EXTERNAL_TILES = [
   ['banners', '🚩 COLLECTION BANNERS', 'Beyond the Craft — συλλογή λαβάρων', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'],
   ['amity-planet', '🌍 AMITY PLANET', 'NGLG Amity Planet', 'https://nglg-amity-planet.pages.dev/'],
   ['nglg-library', '📚 NGLG LIBRARY', 'Βιβλιοθήκη της ΕΜΣτΕ', 'https://library.nglgreece.org/'],
-  ['grand-stewards-site', '🎖 GRAND STEWARDS', 'Μεγάλοι Επιμελητές', 'https://webappngdsib.github.io/'],
 ];
 EXTERNAL_TILES.forEach(([key, title, sub, url], i) => module({
   id: `${key}-tile`,
   tile: { order: 97 + i, render: () => `<div class="dtile" data-tile="${key}"><h3><a href="${url}" target="_blank" rel="noopener">${esc(title)}</a></h3><div class="muted">${esc(sub)}</div>
 <div class="acts"><a class="btn primary" href="${url}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
 }));
+// Πλακίδιο 27 — GRAND STEWARDS: ο πίνακας των εν ενεργεία Μεγάλων Επιμελητών (όνομα, κινητό, email, τάξις, Στοά, Σεβάσμιος από)
+const GS_SITE = 'https://webappngdsib.github.io/';
+module({
+  id: 'grand-stewards-site-tile',
+  tile: { order: 97 + EXTERNAL_TILES.length, render: () => `<div class="dtile" data-tile="grand-stewards-site"><h3><a href="${STEWARDS_HREF}">🎖 GRAND STEWARDS</a></h3><div class="big">${activeStewards().length}</div><div class="muted">Εν ενεργεία Μεγάλοι Επιμελητές</div>
+${stewardsTileTable()}
+<div class="acts"><a class="btn primary" href="${STEWARDS_HREF}">📋 Πλήρης πίνακας · αλλαγές · Excel</a><a class="btn gs-site" href="${GS_SITE}" target="_blank" rel="noopener">Σελίδα Grand Stewards ↗</a></div></div>` },
+});
 // Σύνταγμα (Βοηθός Συντάγματος): πλακίδιο στην Αρχική που ανοίγει μόνο την αυτόνομη σελίδα constitution/ σε νέα καρτέλα
 module({
   id: 'constitution-tile',

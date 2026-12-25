@@ -5622,9 +5622,11 @@ def test_decree_dress_page_single_brother(app):
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
            ('DRESS CODE', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/'), ('HISTORY OF NGLG', 'https://webappngdsib.github.io/ORIGIN-AND-REGULARITY-NGLG-CHANCELLOR/'),
-           ('COLLECTION BANNERS', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'), ('AMITY PLANET', 'https://nglg-amity-planet.pages.dev/'), ('NGLG LIBRARY', 'https://library.nglgreece.org/'), ('GRAND STEWARDS', 'https://webappngdsib.github.io/')]
+           ('COLLECTION BANNERS', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'), ('AMITY PLANET', 'https://nglg-amity-planet.pages.dev/'), ('NGLG LIBRARY', 'https://library.nglgreece.org/')]
     for i, (name, url) in enumerate(ext):  # πλακίδια 18–27
         assert name in tiles.nth(17 + i).inner_text() and tiles.nth(17 + i).locator('a.dchip-open').get_attribute('href') == url, (i, name)
+    gs = tiles.nth(26)  # πλακίδιο 27: πίνακας Μεγάλων Επιμελητών + σύνδεσμος στη σελίδα Grand Stewards
+    assert 'GRAND STEWARDS' in gs.inner_text() and gs.locator('a.gs-site').get_attribute('href') == 'https://webappngdsib.github.io/' and gs.locator('a.dchip-open').get_attribute('href') == '#/members/stewards'
     assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()
     gala = assembly.locator('details.gala-category')
@@ -7618,3 +7620,24 @@ def test_decree_checklist_flow(app):
     assert app.page.get_attribute('.dec-check-list li[data-step=accept]', 'class') == 'done'
     r = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const d = db.get('decree_documents', {did}); return [d.status, !!d.final_at, JSON.parse(d.intent_track)[0].answer]; }}")
     assert r == ['ready', True, 'yes'], r
+
+
+def test_grand_stewards_tile_table_and_master_date(app):
+    """Πλακίδιο 27 «GRAND STEWARDS»: πίνακας εν ενεργεία Μεγάλων Επιμελητών (όνομα, κινητό, email, τάξις, Στοά, Σεβάσμιος από)·
+    η ημερομηνία «Σεβάσμιος από» συμπληρώνεται στον πλήρη πίνακα και αποθηκεύεται στο Μητρώο (Στοές μέλους)."""
+    app.connect_local()
+    mid = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); let mid;
+      await db.save('x', (tx) => { mid = tx.insert('member_registry', { surname: 'Επιμελητίδης', first_name: 'Ανδρέας', email: 'st@example.com', mobile: '6900000777', active: 1 }).id;
+        tx.insert('member_lodges', { member_id: mid, seq: 1, lodge_name: 'ΑΚΡΟΠΟΛΙΣ', lodge_number: '2', member_status: '1. ΤΑΚΤΙΚΟ' });
+        tx.insert('epeteirida', { full_name: 'Επιμελητίδης Ανδρέας', title: 'Μέγας Επιμελητής', active: 1, member_id: mid, province: 'ΑΚΡΟΠΟΛΙΣ 2', current: 'Μέγας Επιμελητής 2026–2027' }); });
+      return mid; }""")
+    app.go('/members/stewards')
+    app.page.wait_for_selector('input.gs-wm')
+    row = app.page.locator('#gstab tr', has_text='Επιμελητίδης')
+    row.locator('input.gs-wm').fill('2019-06-15'); row.locator('input.gs-wm').dispatch_event('change')
+    app.page.wait_for_function(f"async () => {{ const {{db}} = await import('./core/store.js'); return db.all('member_lodges').some((l) => l.member_id === {mid} && l.wm_date === '2019-06-15'); }}")
+    app.go('/')
+    t = app.page.locator('.dash [data-tile="grand-stewards-site"]')
+    t.locator(':scope > summary').click()
+    r = t.locator('.gs-tile tr', has_text='Επιμελητίδης').inner_text()
+    assert '6900000777' in r and 'st@example.com' in r and 'Μέγας Επιμελητής' in r and 'ΑΚΡΟΠΟΛΙΣ 2' in r and '15/06/2019' in r, r

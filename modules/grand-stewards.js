@@ -12,7 +12,7 @@ import { canonicalId, person } from '../core/people.js';
 import { matchMember, provinceOfLodge } from '../core/officers.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { lodgeByNumber } from './lodges.js';
-import { attachPicker, memberItems, setRecipientGroup, addContactSource, primaryEmailOf, noContact } from '../core/pickers.js';
+import { attachPicker, memberItems, setRecipientGroup, addContactSource, primaryEmailOf, noContact, memberTitle } from '../core/pickers.js';
 import { masonicYear } from './visits.js';
 
 export const STEWARD_TITLE = 'Μέγας Επιμελητής';
@@ -166,16 +166,42 @@ export function provinceOf(x) {
   const l = lodgeNo(x.lodge) ? lodgeByNumber(lodgeNo(x.lodge)) : null, p = l ? provinceOfLodge(l) : null;
   return { name: p ? T(p.short) : T((l || {}).provincial), order: p ? Number(p.sort_order) || p.id : 999 };
 }
-const rowsOf = (xs) => xs.map((x, i) => [i + 1, x.name, x.lodge, x.prov.name, x.year, x.email, x.mobile]);
+// «Σεβάσμιος από»: η παλαιότερη ημερομηνία Σεβασμίου (wm_date) στις Στοές του μέλους (Μητρώο → Στοές μέλους)
+const lodgeKey = (n) => String(n ?? '').replace(/\s+/g, '').toUpperCase().replace(/^0+/, '');
+export function masterSince(memberId, src = db) {
+  if (!memberId) return '';
+  return src.all('member_lodges').filter((l) => canonicalId(l.member_id) === canonicalId(memberId) && /^\d{4}-\d{2}-\d{2}$/.test(String(l.wm_date || ''))).map((l) => l.wm_date).sort()[0] || '';
+}
+// Τάξις: προσφώνηση του μέλους (π.χ. «Σεβ. Αδ.») και ο τίτλος της Επετηρίδας
+export const stewardRank = (x) => { const m = x.member_id ? db.get('member_registry', x.member_id) : null; return [m ? memberTitle(m) : '', x.title].filter(Boolean).join(' · '); };
+// Αποθήκευση «Σεβάσμιος από»: στη Στοά του Μεγάλου Επιμελητή (αλλιώς στην πρώτη Στοά του μέλους)
+export async function setMasterSince(x, iso) {
+  if (!x.member_id) throw new Error('Ο Μέγας Επιμελητής δεν είναι συνδεδεμένος με μέλος του Μητρώου.');
+  if (iso && !/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error('Μη έγκυρη ημερομηνία.');
+  const ls = sortBy(db.all('member_lodges').filter((l) => canonicalId(l.member_id) === canonicalId(x.member_id)), 'seq', 'id');
+  const row = ls.find((l) => lodgeKey(l.lodge_number) === lodgeKey(lodgeNo(x.lodge))) || ls[0];
+  if (!row) throw new Error('Το μέλος δεν έχει Στοά στο Μητρώο — προσθέστε πρώτα τη Στοά του.');
+  await db.save(`${x.name}: Σεβάσμιος από ${iso ? fmtDate(iso) : '—'}`, (tx) => { for (const l of ls) if (l.id !== row.id && l.wm_date) tx.update('member_lodges', l.id, { wm_date: '' }); tx.update('member_lodges', row.id, { wm_date: iso || '' }); });
+}
+// Πλακίδιο 27 της Αρχικής: συμπαγής πίνακας των εν ενεργεία Μεγάλων Επιμελητών
+export function stewardsTileTable() {
+  const xs = sortBy(activeStewards().map((x) => ({ ...x, prov: provinceOf(x) })), (x) => x.prov.order, 'surname', 'name');
+  if (!xs.length) return '<p class="muted">Δεν υπάρχουν ακόμη εν ενεργεία Μεγάλοι Επιμελητές.</p>';
+  const tel = (v) => (v ? `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ''))}">${esc(v)}</a>` : '<span class="vwarn">—</span>');
+  return `<div class="gs-tile-wrap"><table class="gs-tile"><tr><th>#</th><th>Ονοματεπώνυμο</th><th>Κινητό</th><th>Email</th><th>Τάξις</th><th>Στοά</th><th>Σεβάσμιος από</th></tr>${xs.map((x, i) => { const ms = masterSince(x.member_id);
+    return `<tr><td>${i + 1}</td><td>${x.member_id ? `<a href="#/members/${x.member_id}"><b>${esc(x.name)}</b></a>` : `<b>${esc(x.name)}</b>`}</td><td>${tel(x.mobile)}</td><td>${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : '<span class="vwarn">—</span>'}</td><td>${esc(stewardRank(x))}</td><td>${esc(x.lodge)}</td><td>${ms ? esc(fmtDate(ms)) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}</table></div>`;
+}
+const rowsOf = (xs) => xs.map((x, i) => [i + 1, x.name, x.lodge, x.prov.name, x.year, x.email, x.mobile, stewardRank(x), fmtDate(masterSince(x.member_id))]);
 export function stewardsPage({ query }) {
   // ταξινόμηση ανά Επαρχία (σειρά των Επαρχιακών Μεγάλων Στοών) και επώνυμο
   const xs = sortBy(activeStewards().map((x) => ({ ...x, prov: provinceOf(x) })), (x) => x.prov.order, 'surname', 'name'), y = masonicYear().label, years = [...new Set(xs.map((x) => x.year).filter(Boolean))];
   const shown = years.length === 1 ? years[0] : y;
   let rep = null; try { rep = JSON.parse(db.setting('grand_stewards_report') || 'null'); } catch { rep = null; }
   const warn = rep && rep.unmatched && rep.unmatched.length ? `<div class="card nocontact"><b>⚠ Χωρίς σύνδεση με μέλος του Μητρώου (${esc(rep.year)}):</b> ${rep.unmatched.map(esc).join(' · ')}<br><small>Ελέγξτε το ονοματεπώνυμο / τη Στοά του μέλους στο Μητρώο και ξαναπατήστε την ενημέρωση — δεν δημιουργήθηκαν νέα μέλη.</small></div>` : '';
-  const tbl = (print) => table(['#', 'Ονοματεπώνυμο', 'Στοά', 'Επαρχία', 'Έτος', 'Email', 'Κινητό', ...(print ? [] : ['Ενέργειες'])], xs.map((x, i) => [i + 1,
+  const tbl = (print) => table(['#', 'Ονοματεπώνυμο', 'Στοά', 'Επαρχία', 'Έτος', 'Email', 'Κινητό', 'Τάξις', 'Σεβάσμιος από', ...(print ? [] : ['Ενέργειες'])], xs.map((x, i) => [i + 1,
     x.member_id && !print ? `<a href="#/members/${x.member_id}"><b>${esc(x.name)}</b></a>` : `<b>${esc(x.name)}</b>${x.member_id || print ? '' : ' <span class="pill bad" title="Δεν συνδέθηκε με μέλος του Μητρώου">χωρίς σύνδεση</span>'}`,
-    esc(x.lodge), esc(x.prov.name), esc(x.year || '—'), esc(x.email), esc(x.mobile),
+    esc(x.lodge), esc(x.prov.name), esc(x.year || '—'), esc(x.email), esc(x.mobile), esc(stewardRank(x)),
+    print || !x.member_id ? esc(fmtDate(masterSince(x.member_id))) : `<input type="date" class="gs-wm" data-wm="${i}" value="${esc(masterSince(x.member_id))}" title="Πότε έγινε Σεβάσμιος Διδάσκαλος — αποθηκεύεται στο Μητρώο (Στοές μέλους)">`,
     ...(print ? [] : [x.member_id ? `<a class="btn small" href="#/members/${x.member_id}">Μέλος</a> <a class="btn small" href="#/members/card?ids=${x.member_id}">🪪 Κάρτα</a>` : '<a class="btn small" href="#/epeteirida/pinakas">Επετηρίδα</a>'])]),
   'Δεν υπάρχουν ακόμη εν ενεργεία Μεγάλοι Επιμελητές· επικολλήστε τον κατάλογο παρακάτω.');
   return {
@@ -194,6 +220,10 @@ ${warn}<div class="card"><label for="gsFind"><b>+ Προσθήκη Μεγάλο�
 <div class="print-area" id="gspa" hidden></div>`,
     mount(el) {
       attachPicker(el.querySelector('#gsFind'), (q) => memberItems(q), (mm) => go(`/members/${mm.id}`));
+      el.querySelectorAll('input.gs-wm').forEach((inp) => inp.addEventListener('change', async () => {
+        const x = xs[Number(inp.dataset.wm)];
+        try { await setMasterSince(x, inp.value); toast(`${x.name}: Σεβάσμιος από ${inp.value ? fmtDate(inp.value) : '—'} — αποθηκεύτηκε στο Μητρώο.`); } catch (e) { toast(e.message || String(e), 'error'); }
+      }));
       bind(el, {
         async save() {
           const text = el.querySelector('#gsPaste').value, year = T(el.querySelector('#gsYear').value) || y;
@@ -205,7 +235,7 @@ ${warn}<div class="card"><label for="gsFind"><b>+ Προσθήκη Μεγάλο�
           go('/members/stewards');
         },
         async xlsx() {
-          await exportXlsx(`MEGALOI_EPIMELITES_${shown.replace(/\D+/g, '_')}.xlsx`, 'Μεγάλοι Επιμελητές', ['#', 'Ονοματεπώνυμο', 'Στοά', 'Επαρχία', 'Έτος', 'Email', 'Κινητό'], rowsOf(xs), [5, 32, 30, 34, 12, 32, 16]);
+          await exportXlsx(`MEGALOI_EPIMELITES_${shown.replace(/\D+/g, '_')}.xlsx`, 'Μεγάλοι Επιμελητές', ['#', 'Ονοματεπώνυμο', 'Στοά', 'Επαρχία', 'Έτος', 'Email', 'Κινητό', 'Τάξις', 'Σεβάσμιος από'], rowsOf(xs), [5, 32, 30, 34, 12, 32, 16, 30, 14]);
           toast(`Excel: ${xs.length} Μεγάλοι Επιμελητές.`);
         },
         print() {

@@ -985,3 +985,10 @@ details.iss summary{cursor:pointer;color:#a15c00}
 .dec-check-list li.todo{opacity:.78}
 @media (max-width:700px){.dec-check-list li{grid-template-columns:28px 1fr}.dec-check-list li .a{grid-column:2}}
 .dec-guide{padding:8px 12px;font-size:13.5px;line-height:1.6}.dec-guide .on{color:#b03a2e;font-weight:700}.dec-guide small{display:block}
+/* Πλακίδιο 27 — πίνακας Μεγάλων Επιμελητών */
+@media (min-width:700px){.dash>details.dchip[data-tile="grand-stewards-site"][open]{grid-column:1/-1}.dash>details.dchip[data-tile="grand-stewards-site"]>.dchip-body{left:-1px!important;right:-1px}}
+.gs-tile-wrap{overflow-x:auto;margin:6px 0}
+.gs-tile{width:100%;border-collapse:collapse;font-size:13px}
+.gs-tile th,.gs-tile td{padding:3px 7px;border-bottom:1px solid #e6eaf2;text-align:left;vertical-align:top;white-space:nowrap}
+.gs-tile th{background:#f1f4f9;color:#0b2f63;font-size:12px}
+input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}

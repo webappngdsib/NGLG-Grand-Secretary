@@ -61,6 +61,8 @@ https://webappngdsib.github.io/NGLG-Grand-Secretary/declarations/#form
 (ποια επίσκεψη, ποιος εκπρόσωπος, τι αλλάζει) και «✔ Εφαρμογή»· η επίσκεψη που λείπει δημιουργείται.
 
 ### Τελευταίες αλλαγές
+- **Αρχική — πλακίδια 20–26:** **20 ☘ SAINT PATRICK**, **21 🛡 PILGRIM PRECEPTORS**, **22 👔 DRESS CODE**, **23 📜 HISTORY OF NGLG**
+  (Origin and Regularity), **24 🚩 COLLECTION BANNERS** (Beyond the Craft), **25 🌍 AMITY PLANET**, **26 📚 NGLG LIBRARY** (https://library.nglgreece.org/) — όλα σε νέα καρτέλα (λίστα `EXTERNAL_TILES` στο `modules/home.js`).
 - **Αρχική — νέα πλακίδια:** **18 👑 ROYAL ARCH** (https://webappngdsib.github.io/RA/#latest-updates) και
   **19 📅 GM DATES** — Ημερολόγιο ΜΔ 2027 (https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html)· ανοίγουν σε νέα καρτέλα.
 - **Αρχείο Επιστολών:** πυκνότερος πίνακας (όλο το πλάτος της οθόνης, μικρότερα περιθώρια και κουμπιά, ενέργειες σε δύο γραμμές).

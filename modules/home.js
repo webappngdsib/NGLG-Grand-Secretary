@@ -57,18 +57,23 @@ module({
   },
 });
 
-// Πλακίδια 18–19 (μετά τη Συνέλευση): ROYAL ARCH και GM DATES — εξωτερικές σελίδες σε νέα καρτέλα
-const RA_URL = 'https://webappngdsib.github.io/RA/#latest-updates', GM_DATES_URL = 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html';
-module({
-  id: 'royal-arch-tile',
-  tile: { order: 97, render: () => `<div class="dtile" data-tile="royal-arch"><h3><a href="${RA_URL}" target="_blank" rel="noopener">👑 ROYAL ARCH</a></h3><div class="muted">Royal Arch — τελευταίες ενημερώσεις</div>
-<div class="acts"><a class="btn primary" href="${RA_URL}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
-});
-module({
-  id: 'gm-dates-tile',
-  tile: { order: 98, render: () => `<div class="dtile" data-tile="gm-dates"><h3><a href="${GM_DATES_URL}" target="_blank" rel="noopener">📅 GM DATES</a></h3><div class="muted">Ημερολόγιο Μεγάλου Διδασκάλου 2027</div>
-<div class="acts"><a class="btn primary" href="${GM_DATES_URL}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
-});
+// Πλακίδια 18–26 (μετά τη Συνέλευση): εξωτερικές σελίδες σε νέα καρτέλα — με τη σειρά της λίστας
+export const EXTERNAL_TILES = [
+  ['royal-arch', '👑 ROYAL ARCH', 'Royal Arch — τελευταίες ενημερώσεις', 'https://webappngdsib.github.io/RA/#latest-updates'],
+  ['gm-dates', '📅 GM DATES', 'Ημερολόγιο Μεγάλου Διδασκάλου 2027', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'],
+  ['st-patrick', '☘ SAINT PATRICK', 'Saint Patrick', 'https://webappngdsib.github.io/St-Patrick/'],
+  ['pilgrim', '🛡 PILGRIM PRECEPTORS', 'Masonic Order of Pilgrim Preceptors', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'],
+  ['dress-code', '👔 DRESS CODE', 'Οδηγός Ενδυμασίας (Dress Code)', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/'],
+  ['nglg-history', '📜 HISTORY OF NGLG', 'Origin and Regularity of the NGLG', 'https://webappngdsib.github.io/ORIGIN-AND-REGULARITY-NGLG-CHANCELLOR/'],
+  ['banners', '🚩 COLLECTION BANNERS', 'Beyond the Craft — συλλογή λαβάρων', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'],
+  ['amity-planet', '🌍 AMITY PLANET', 'NGLG Amity Planet', 'https://nglg-amity-planet.pages.dev/'],
+  ['nglg-library', '📚 NGLG LIBRARY', 'Βιβλιοθήκη της ΕΜΣτΕ', 'https://library.nglgreece.org/'],
+];
+EXTERNAL_TILES.forEach(([key, title, sub, url], i) => module({
+  id: `${key}-tile`,
+  tile: { order: 97 + i, render: () => `<div class="dtile" data-tile="${key}"><h3><a href="${url}" target="_blank" rel="noopener">${esc(title)}</a></h3><div class="muted">${esc(sub)}</div>
+<div class="acts"><a class="btn primary" href="${url}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
+}));
 // Σύνταγμα (Βοηθός Συντάγματος): πλακίδιο στην Αρχική που ανοίγει μόνο την αυτόνομη σελίδα constitution/ σε νέα καρτέλα
 module({
   id: 'constitution-tile',

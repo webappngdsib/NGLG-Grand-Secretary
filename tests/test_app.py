@@ -6508,7 +6508,7 @@ def test_decree_pending_acceptance_band_and_intent_email_cc(app):
 
 
 def test_issue_decree_opens_intent_automatically(app):
-    # Μετά την έκδοση Διατάγματος (με Αδελφούς) ανοίγει αυτόματα η Πρόθεση Διορισμού – Απονομής
+    # Μετά την έκδοση Διατάγματος ανοίγει η σελίδα του με τη «Λίστα ελέγχου»: επόμενο βήμα «Έτοιμο», μετά Drive και Πρόθεση
     app.connect_local()
     add_member(app)
     app.page.evaluate("async () => { const {db} = await import('./core/store.js'); await db.save('t', (tx) => tx.setting('decree_open_intent', 'ναι')); }")
@@ -6516,8 +6516,10 @@ def test_issue_decree_opens_intent_automatically(app):
     app.page.select_option('#dOffice', 'Μέγας Γραμματεύς')
     app.pick('.registry-search', 'Παπαδ')
     app.click('Έκδοση Διατάγματος')
-    app.page.wait_for_function("() => /#\\/decrees\\/\\d+\\/intent$/.test(location.hash)")
-    app.page.wait_for_selector('.print-area .paper')
+    app.page.wait_for_function("() => /#\\/decrees\\/\\d+$/.test(location.hash)")
+    app.page.wait_for_selector('.dec-check')
+    assert app.page.get_attribute('.dec-check-list li.cur', 'data-step') == 'preview'  # ② Προεπισκόπηση, μετά ④ Έτοιμο — αριθμός πρωτοκόλλου
+    assert [x for x in app.page.eval_on_selector_all('.dec-check-list li', 'xs => xs.map((x) => x.dataset.step)')] == ['write', 'preview', 'fix', 'save', 'drive', 'intent', 'accept', 'treasurer', 'ok', 'final', 'send']
     assert 'Πρόθεση' in app.text('main')
 
 
@@ -7580,3 +7582,39 @@ def test_decrees_archive_office_column_dense(app):
     t = app.text()
     assert 'Πρώην Πρώτος Μέγας Διάκονος' in t and 'Πρώτος Μέγας Επόπτης' in t
     assert app.page.locator('.dec-dense .dec-proin').count() == 1 and app.page.locator('.dec-dense .dec-office').count() == 1
+
+
+def test_decree_checklist_flow(app):
+    """Λίστα ελέγχου Διατάγματος: βήματα με σειρά · «Έτοιμο» (αρ. πρωτοκόλλου) · email στον Μ. Θησαυροφύλακα (ποσά) ·
+    «OK αποδοχή & εξόφληση» → ΤΕΛΙΚΟ, φεύγει η κόκκινη ταινία · επόμενο βήμα η τελική αποθήκευση στο Drive."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); await db.save('x', (tx) => {
+        tx.setting('treasurer_email', 'gt@example.com'); tx.setting('intent_iban', 'GR11 1111');
+        tx.insert('decree_documents', { decree_no: 970, decree_year: 2026, decree_date: '2026-12-20', protocol_seq: 20710, protocol_no: '20710', status: 'draft', matter: 'Απονομής', body: 'ΑΠΟΝΕΜΟΜΕΝ', template_key: 'decree-provincial',
+          rules: JSON.stringify({ action: 'award', award_office: 'Πρώτος Μέγας Διάκονος' }), appointments: JSON.stringify([{ first_name: 'Γεώργιος', last_name: 'Λιστας', email: 'g@example.com', office: '' }]) }); }); }""")
+    did = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.all('decree_documents').find((d) => d.decree_no === 970).id; }")
+    app.page.add_init_script("window.open = (u) => { window.__opened = u; return null; }")
+    app.go(f'/decrees/{did}')
+    app.page.wait_for_selector('.dec-check')
+    steps = app.page.eval_on_selector_all('.dec-check-list li', 'xs => xs.map((x) => [x.dataset.step, x.className])')
+    assert [s for s, _ in steps] == ['write', 'preview', 'fix', 'save', 'drive', 'intent', 'accept', 'treasurer', 'ok', 'final', 'send']
+    assert dict(steps)['write'] == 'done' and dict(steps)['preview'] == 'cur'
+    app.page.once('dialog', lambda dlg: dlg.accept())
+    app.page.click('.dec-check [data-act=ready]')
+    app.page.wait_for_function("() => !document.querySelector('.dec-check [data-act=ready]') && document.querySelector('.dec-check')")
+    assert app.page.get_attribute('.dec-check-list li[data-step=save]', 'class') == 'done'
+    # Μ. Θησαυροφύλαξ: Gmail με τα ποσά — καταγράφεται η αποστολή
+    app.page.evaluate("() => { window.open = (u) => { window.__opened = u; return null; }; }")
+    app.page.click('.dec-check [data-act=treasurer]')
+    app.page.wait_for_function("() => document.querySelector('.dec-check-list li[data-step=treasurer]') && document.querySelector('.dec-check-list li[data-step=treasurer]').className === 'done'")
+    m = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const D = await import('./modules/decrees.js'); return D.treasurerMail(db.get('decree_documents', {did})); }}")
+    assert m['to'] == 'gt@example.com' and '970/2026' in m['subject'] and 'Γεώργιος Λιστας' in m['body'] and '€' in m['body'] and 'GR11 1111' in m['body'], m
+    # OK αποδοχή & εξόφληση → ΤΕΛΙΚΟ, χωρίς κόκκινη ταινία
+    assert app.page.locator('.paper .dec-pending').count() == 1
+    app.page.once('dialog', lambda dlg: dlg.accept())
+    app.page.click('.dec-check [data-act=finalOk]')
+    app.page.wait_for_function("() => document.querySelector('.dec-check-list li[data-step=ok]') && document.querySelector('.dec-check-list li[data-step=ok]').className === 'done'")
+    assert app.page.locator('.paper .dec-pending').count() == 0
+    assert app.page.get_attribute('.dec-check-list li[data-step=accept]', 'class') == 'done'
+    r = app.page.evaluate(f"async () => {{ const {{db}} = await import('./core/store.js'); const d = db.get('decree_documents', {did}); return [d.status, !!d.final_at, JSON.parse(d.intent_track)[0].answer]; }}")
+    assert r == ['ready', True, 'yes'], r

@@ -5,9 +5,9 @@ import { module, onSubmit, go, flash, bind, confirmDo, table, notice, toast } fr
 import { esc, today, fmtDate, matches, sortBy, safeFileName, parseIso, MONTHS_GEN, download, splitEmails, EMAIL_RE, protocolGreenBtn } from '../core/util.js';
 import { makeDocx, letterBlocks } from '../core/docx.js';
 import { richHtml } from '../core/rich.js';
-import { docTitle, driveBox, saveDocToDrive } from '../core/drive.js';
+import { docTitle, driveBox, saveDocToDrive, driveReady } from '../core/drive.js';
 import { GM_SIGNER, isGmSigner, GM_BUREAU, gmJewelAnchors, letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
-import { senderBanner } from '../core/mail.js';
+import { senderBanner, gmailUrl } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
 import { DECREE_KINDS, DECREE_PLACEHOLDERS, GENERAL_BODY, PROVINCIAL_OFFICES, keyFor, decreeKey, decreeTemplate, layoutOf, decreeChoices, templateKey, decreeProfile, isAffiliation, isGeneralDecree, hasDecreeTitle } from './decree-templates.js';
@@ -22,7 +22,7 @@ import { officeGen } from './decree-intent.js';
 import { decreeStage, STAGE_BAND, intentMail, intentLetter, intentRows, setTrack, intentTrack } from './decree-intent.js';
 import { DEC_OFFICES, AWARD_OFFICES, AWARD_MAP, DEC_MAP, DEC_BASIS, HON_ACC_BY_SHORT, HONORIFIC_OPTIONS, OFFICE_FORMS, DEGREE_CC_DEFAULT, PRECEDENCE, precedenceOf, officeHonShort, HON_NOM_BY_SHORT } from './decree-catalog.js';
 
-db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513', decree_open_intent: 'ναι' });
+db.defaultSettings({ decree_cc: DEGREE_CC_DEFAULT.join(', '), decree_first_no: '513', decree_open_intent: 'ναι', treasurer_email: '' });
 const SECRETARY_TITLE = 'Ο ΜΕΓΑΣ ΓΡΑΜΜΑΤΕΥΣ';
 const ACTIONS = { appoint: 'ΔΙΟΡΙΖΟΜΕΝ', award: 'ΑΠΟΝΕΜΟΜΕΝ', service_award: 'ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ' };
 const SERVICE_MATTER = 'Απονομή της Τάξεως του Μεγάλου Διδασκάλου δι’ Υπηρεσίας προς την Τεκτονικήν';
@@ -789,7 +789,9 @@ function decreeForm(d, query = {}) {
   if (!choices.length) return { html: '<p>Δεν υπάρχουν ενεργά πρότυπα με τη λέξη «Διάταγμα». <a href="#/templates">Πρότυπα</a></p>' };
   const gBody = d && gen ? d.body_src || d.body : tpl.body || GENERAL_BODY;
   m.source = d;
-  return { m, html: `<div class="dec-split"><div class="dec-formcol"><form id="df">
+  const guide = `<div class="card noprint dec-guide"><b>✅ Βήματα:</b> <span class="on">① Σύνταξη</span> → <span class="on">② Προεπισκόπηση (δεξιά)</span> → <span class="on">③ Διορθώσεις</span> → ④ Αποθήκευση${d && d.id ? '' : ' / Έκδοση'} (αρ. Διατάγματος + Πρωτοκόλλου) → ⑤ Drive → ⑥ Πρόθεση → ⑦ Αποδοχή → ⑧ Μ. Θησαυροφύλαξ → ⑨ OK → ⑩ Τελικό στο Drive → ⑪ Αποστολή
+<small class="muted">Μετά την αποθήκευση, η σελίδα του Διατάγματος δείχνει τη <b>Λίστα ελέγχου</b> με το κουμπί κάθε βήματος.</small></div>`;
+  return { m, html: `${guide}<div class="dec-split"><div class="dec-formcol"><form id="df">
 <div class="card dec-kind"><label for="dTemplate">Είδος Διατάγματος (Πρότυπο)</label><select id="dTemplate" name="template_key"${d?.id ? ' disabled' : ''}>
 ${choices.map((t) => { const k = t.formKey || templateKey(t); return `<option value="${esc(k)}"${k === key ? ' selected' : ''}>${esc(t.name)}</option>`; }).join('')}</select>
 <small class="muted">${d && d.id ? 'Το είδος δεν αλλάζει σε εκδομένο Διάταγμα. ' : ''}Σελίδα (φόντο, κεφαλίδα): <a href="#/templates">Πρότυπα</a> → «🎨 Σχεδίαση σελίδας».</small>
@@ -1061,8 +1063,8 @@ function mountDecreeForm(el, d, m0) {
     });
     if (synced.length) flash(`${d ? 'Το Διάταγμα αποθηκεύτηκε' : 'Το Διάταγμα εκδόθηκε'}. ✓ Ενημερώθηκαν Επετηρίδα και Μητρώο για: ${synced.map((c) => c.name).join(', ')} — δείτε «Επετηρίδα & Μητρώο» στη σελίδα του Διατάγματος.`);
     // Μετά την έκδοση ανοίγει αυτόματα η Πρόθεση Διορισμού – Απονομής (Ρυθμίσεις → «Μετά την έκδοση … Πρόθεση»: ναι / όχι)
-    const openIntent = !d && !/^(όχι|οχι|no|0)$/i.test(String(db.setting('decree_open_intent') || '').trim());
-    flash(d ? 'Το Διάταγμα αποθηκεύτηκε.' : openIntent ? 'Το Διάταγμα εκδόθηκε — στείλτε τώρα την Πρόθεση.' : 'Το Διάταγμα εκδόθηκε.'); go(openIntent ? `/decrees/${id}/intent` : `/decrees/${id}`);
+    // Μετά την αποθήκευση: η σελίδα του Διατάγματος με τη «Λίστα ελέγχου» (επόμενα βήματα: Έτοιμο → Drive → Πρόθεση → …)
+    flash(d ? 'Το Διάταγμα αποθηκεύτηκε — συνεχίστε με τη Λίστα ελέγχου.' : 'Το Διάταγμα εκδόθηκε — συνεχίστε με τη Λίστα ελέγχου (④ Έτοιμο → ⑤ Drive → ⑥ Πρόθεση).'); go(`/decrees/${id}`);
   });
 }
 
@@ -1110,10 +1112,52 @@ function intentPanel(d) {
 ${intentMail(d, a, i).to.length ? `<a class="btn small primary" href="#/decrees/${d.id}/intent?p=${i}">📤 Αποστολή Πρόθεσης με PDF</a>` : '<span class="vwarn">χωρίς email</span>'}
 ${r.answer !== 'yes' ? ` <button type="button" class="btn small" data-act="intentYes" data-i="${i}">✓ Αποδέχθηκε</button>` : ''}${r.due > 0 && r.paid < r.due ? ` <button type="button" class="btn small primary" data-act="intentPaid" data-i="${i}" data-due="${r.due}" title="Επιβεβαίωση από τον Μεγάλο Θησαυροφύλακα ότι κατατέθηκε το ποσό">💶 Εξοφλήθηκε ${r.due}€ (επιβεβαίωση Μ. Θησαυροφύλακα)</button>` : ''}</li>`;
   }).join('');
-  return `<section class="card noprint intent-panel"><h3>📨 Πορεία Διατάγματος — ${stage === 'final' ? '<span class="vok">✓ ΤΕΛΙΚΟ — έτοιμο για εκτύπωση και αποστολή</span>' : `<span class="vwarn">${STAGE_BAND[stage]}</span>`}</h3>
+  return `<section class="card noprint intent-panel" id="dec-intent-panel"><h3>📨 Πορεία Διατάγματος — ${stage === 'final' ? '<span class="vok">✓ ΤΕΛΙΚΟ — έτοιμο για εκτύπωση και αποστολή</span>' : `<span class="vwarn">${STAGE_BAND[stage]}</span>`}</h3>
 <ol class="dec-steps">${step(1, 'Έκδοση', true)}${step(2, 'Πρόθεση (email)', sent, !sent)}${step(3, 'Αποδοχή', stage !== 'accept', sent && stage === 'accept')}${step(4, 'Εξόφληση — επιβεβαίωση Μ. Θησαυροφύλακα', stage === 'final', stage === 'pay')}${step(5, 'Τελικό Διάταγμα: εκτύπωση / αποστολή', stage === 'final', stage === 'final')}</ol>
 <ul class="intent-mails">${who}</ul><p class="muted">Κοιν. email Πρόθεσης: ${cc ? esc(cc) : '<span class="vwarn">δεν έχει οριστεί — Ρυθμίσεις → «📨 Πρόθεση Διορισμού – Απονομής» (π.χ. email Μεγάλου Θησαυροφύλακα)</span>'}. Η κόκκινη ταινία μένει μέχρι να επιβεβαιωθεί η εξόφληση για όλους· τότε το Διάταγμα γίνεται <b>τελικό</b>.</p>
 <div class="toolbar"><a class="btn" href="#/decrees/${d.id}/intent">📨 Πρόθεση: PDF / είδος / καταγραφή</a><a class="btn" href="#/intents">📋 ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ (όλα τα Διατάγματα)</a></div></section>`;
+}
+// ── Λίστα ελέγχου Διατάγματος: όλη η πορεία σε μία λογική σειρά, με το κουμπί κάθε βήματος ─────────────────────────
+// 1 Σύνταξη → 2 Προεπισκόπηση → 3 Διορθώσεις → 4 Αποθήκευση (αρ. Διατάγματος + Πρωτοκόλλου) → 5 Drive (Εξερχόμενα) → 6 Πρόθεση →
+// 7 Αποδοχή → 8 Μ. Θησαυροφύλαξ (έλεγχος πληρωμής) → 9 «OK» αποδοχής & εξόφλησης (φεύγει η κόκκινη ταινία) → 10 Τελική αποθήκευση στο Drive → 11 Αποστολή
+export const treasurerEmail = () => splitEmails(db.setting('treasurer_email')).filter((e) => EMAIL_RE.test(e))[0] || splitEmails(db.setting('intent_cc')).filter((e) => EMAIL_RE.test(e))[0] || '';
+export function treasurerMail(d) {
+  const rows = intentRows(d), bank = [db.setting('intent_bank'), db.setting('intent_iban') ? 'IBAN ' + db.setting('intent_iban') : '', db.setting('intent_beneficiary')].filter(Boolean).join(' · ');
+  const lines = rows.map((r, i) => `${i + 1}. ${[r.honorific, r.name].filter(Boolean).join(' ')} — ${r.office}: ${r.free ? 'επί τιμή ΜΔ (0€)' : `${r.due}€${r.paid ? ` · έχει καταγραφεί κατάθεση ${r.paid}€` : ''}`}${r.answer === 'yes' ? ' · αποδέχθηκε' : ''}`);
+  return { to: treasurerEmail(), subject: `Έλεγχος κατάθεσης τελών — ΔΙΑΤΑΓΜΑ ${decreeNo(d)}${d.protocol_no ? ` (Αρ. Πρωτ. ${d.protocol_no})` : ''}`,
+    body: [`Σεβαστέ Αδελφέ Μεγάλε Θησαυροφύλαξ,`, '', `Παρακαλούμε να ελέγξετε και να μας επιβεβαιώσετε την κατάθεση των τελών για το ΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${decreeNo(d)} (${d.matter}):`, '',
+      ...lines, '', bank ? `Λογαριασμός κατάθεσης: ${bank}` : '', '', 'Με την επιβεβαίωσή σας το Διάταγμα οριστικοποιείται.', '', 'Με αδελφικούς χαιρετισμούς,', 'Μεγάλη Γραμματεία ΕΜΣτΕ'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n') };
+}
+export function decreeSteps(d) {
+  const gen = isGeneralDecree(d) || !apps(d).length, stage = decreeStage(d), rows = intentRows(d), fname = fileName(d);
+  const ready = d.status === 'ready' && !!d.protocol_seq, inDrive = !!(d.drive_pdf && d.drive_title === fname);
+  const withMail = rows.filter((r) => r.email), sent = withMail.length ? withMail.every((r) => r.sent_at) : rows.some((r) => r.sent_at);
+  const accepted = rows.length > 0 && rows.every((r) => r.answer === 'yes' || (r.due > 0 && r.paid >= r.due));
+  const steps = [
+    { k: 'write', t: 'Σύνταξη Διατάγματος', done: true, help: 'Περί, Αδελφοί, αξίωμα / τίτλος, ημερομηνία.', act: `<a class="btn small" href="#/decrees/${d.id}/edit">✎ Άνοιγμα φόρμας</a>` },
+    { k: 'preview', t: 'Προεπισκόπηση', done: ready, help: 'Το έντυπο όπως θα τυπωθεί — ελέγξτε ονόματα, αξιώματα, ημερομηνία.', act: '<button type="button" class="btn small" data-act="scrollTo" data-to="dec-preview">👁 Προβολή εντύπου</button>' },
+    { k: 'fix', t: 'Διορθώσεις', done: ready, help: 'Αν κάτι χρειάζεται αλλαγή: Επεξεργασία → αποθήκευση (ο αριθμός μένει ίδιος).', act: `<a class="btn small" href="#/decrees/${d.id}/edit">✎ Επεξεργασία</a>` },
+    { k: 'save', t: `Αποθήκευση — Αρ. Διατάγματος ${esc(decreeNo(d))} · Αρ. Πρωτ. ${esc(d.protocol_no || '—')}`, done: ready, help: '«Έτοιμο»: κλειδώνει τον αριθμό Διατάγματος και δίνει τον σωστό αριθμό πρωτοκόλλου.',
+      act: ready ? '' : '<button type="button" class="btn small primary" data-act="ready">✅ Έτοιμο — αριθμός πρωτοκόλλου</button>' },
+    { k: 'drive', t: 'Αποθήκευση στο Drive (Εξερχόμενα)', done: inDrive, help: `Όνομα αρχείου: «${esc(fname)}».`, act: !ready ? '' : driveReady() ? `<button type="button" class="btn small${inDrive ? '' : ' primary'}" data-act="driveStep">☁ ${inDrive ? 'Νέα αποθήκευση' : 'Αποθήκευση'} στο Drive</button>` : '<a class="btn small" href="#/settings">☁ Ρύθμιση Google Drive</a>' },
+  ];
+  if (!gen) steps.push(
+    { k: 'intent', t: 'Αποστολή Πρόθεσης', done: sent, help: `${rows.filter((r) => r.sent_at).length}/${rows.length} Αδελφοί — email με PDF της Πρόθεσης.`, act: `<a class="btn small${sent ? '' : ' primary'}" href="#/decrees/${d.id}/intent${rows.length === 1 ? '?p=0' : ''}">📤 Πρόθεση</a>` },
+    { k: 'accept', t: 'Αποδοχή', done: accepted, help: `${rows.filter((r) => r.answer === 'yes').length}/${rows.length} αποδέχθηκαν — καταγράφεται στην «📨 Πορεία» παρακάτω (✓ Αποδέχθηκε).`, act: '<button type="button" class="btn small" data-act="scrollTo" data-to="dec-intent-panel">✓ Καταγραφή αποδοχής</button>' },
+    { k: 'treasurer', t: 'Προς Μέγα Θησαυροφύλακα — έλεγχος πληρωμής', done: !!d.treasurer_sent_at || stage === 'final', help: d.treasurer_sent_at ? `Στάλθηκε ${esc(fmtDate(d.treasurer_sent_at))} στο ${esc(treasurerEmail())}.` : treasurerEmail() ? `Email με τα ποσά κάθε Αδελφού στο ${esc(treasurerEmail())}.` : 'Ορίστε το email του Μεγάλου Θησαυροφύλακα στις Ρυθμίσεις.',
+      act: treasurerEmail() ? `<button type="button" class="btn small${d.treasurer_sent_at ? '' : ' primary'}" data-act="treasurer">💶 Email στον Μ. Θησαυροφύλακα</button>` : '<a class="btn small" href="#/settings">⚙ Ρυθμίσεις</a>' },
+    { k: 'ok', t: 'OK — Αποδοχή & Εξόφληση (φεύγει η κόκκινη ταινία)', done: stage === 'final', help: stage === 'final' ? 'Το Διάταγμα είναι ΤΕΛΙΚΟ.' : `Τώρα: ${STAGE_BAND[stage]}. Με το «OK» καταγράφονται αποδοχή και εξόφληση για όλους.`,
+      act: stage === 'final' ? '' : '<button type="button" class="btn small primary" data-act="finalOk">✅ OK αποδοχή & εξόφληση</button>' },
+    { k: 'final', t: 'Τελική αποθήκευση στο Drive (χωρίς ταινία)', done: stage === 'final' && inDrive && !!d.drive_final_at, help: 'Νέο PDF του τελικού Διατάγματος στα Εξερχόμενα, με το ίδιο όνομα αρχείου.',
+      act: stage !== 'final' ? '' : driveReady() ? `<button type="button" class="btn small${d.drive_final_at ? '' : ' primary'}" data-act="driveStep">☁ Τελική αποθήκευση στο Drive</button>` : '<a class="btn small" href="#/settings">☁ Ρύθμιση Google Drive</a>' });
+  steps.push({ k: 'send', t: 'Αποστολή του Διατάγματος (email)', done: !!d.sent_at, help: d.sent_at ? `Στάλθηκε ${esc(fmtDate(d.sent_at))}.` : stage === 'final' ? 'Email με το PDF στους Αδελφούς και στην Κοιν. Διαταγμάτων.' : 'Ενεργοποιείται όταν το Διάταγμα γίνει ΤΕΛΙΚΟ.',
+    act: stage === 'final' && !d.sent_at ? '<button type="button" class="btn small primary" data-act="scrollTo" data-to="dec-send">✉ Αποστολή</button>' : '' });
+  return steps;
+}
+function stepsCard(d) {
+  const steps = decreeSteps(d), cur = steps.findIndex((x) => !x.done), done = steps.filter((x) => x.done).length;
+  return `<section class="card noprint dec-check"><h3>✅ Λίστα ελέγχου Διατάγματος ${esc(decreeNo(d))} <small class="muted">— ${done}/${steps.length} βήματα${cur >= 0 ? ` · επόμενο: <b>${cur + 1}. ${steps[cur].t}</b>` : ' · ✓ ολοκληρώθηκε'}</small></h3>
+<ol class="dec-check-list">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === cur ? 'cur' : 'todo'}" data-step="${x.k}"><span class="n">${x.done ? '✓' : i + 1}</span><div class="b"><b>${x.t}</b><small>${x.help}</small></div><div class="a">${x.act}</div></li>`).join('')}</ol></section>`;
 }
 function viewDecree({ params }) {
   const d = db.get('decree_documents', params.id);
@@ -1122,14 +1166,14 @@ function viewDecree({ params }) {
   const wa = 'https://wa.me/?text=' + encodeURIComponent(`Παρακαλώ να ελέγξετε το email σας και στα spam.\n\nΔΙΑΤΑΓΜΑ υπ’ αριθμ. ${decreeNo(d)}\n${d.matter}`);
   return {
     title: d.subject,
-    html: `${intentPanel(d)}<section class="card send-panel noprint"><h3>${esc(decreeTemplate(decreeKey(d)).name || d.template_key)} — Αποστολή & Αποθήκευση</h3>${senderBanner('official')}
+    html: `${stepsCard(d)}${intentPanel(d)}<section class="card send-panel noprint" id="dec-send"><h3>${esc(decreeTemplate(decreeKey(d)).name || d.template_key)} — Αποστολή & Αποθήκευση</h3>${senderBanner('official')}
 ${decreeStage(d) !== 'final' ? `<p class="noprint decree-sent">${sentBadge(d)}</p><div class="card warn">🔒 Η αποστολή του Διατάγματος με email ενεργοποιείται όταν γίνει <b>ΤΕΛΙΚΟ</b> (αποδοχή και εξόφληση — βλ. «📨 Πορεία Διατάγματος» παραπάνω). Τώρα στέλνεται μόνο η <a href="#/decrees/${d.id}/intent">Πρόθεση</a>.</div>` : `<p class="noprint decree-sent">${sentBadgeFinal(d)}${d.sent_at ? ' <button class="btn small" data-act="unsent">↺ Αναίρεση «Στάλθηκε»</button>' : ' <button class="btn small" data-act="markSent" title="Για email που στάλθηκε εκτός εφαρμογής (π.χ. «Άνοιγμα στο Gmail»)">✓ Σημείωση ως σταλμένο</button>'}</p><div class="mailsheet"></div>`}
 <div class="toolbar"><button class="btn primary" data-act="pdf">⬇ PDF / Εκτύπωση</button>
 <a class="btn" target="_blank" rel="noopener" href="${wa}">WhatsApp μήνυμα</a>${d.status === 'ready' ? '' : '<button class="btn primary" data-act="ready">✅ Έτοιμο: απόδοση αρ. πρωτοκόλλου</button>'}</div>
 <p class="send-help">Αρ. Πρωτ.: <b>${esc(d.protocol_no || 'δεν έχει δοθεί')}</b>${d.protocol_seq ? ' <button class="btn small" data-act="protocol">✏ Αλλαγή αρ. πρωτοκόλλου</button>' : ' <button class="btn small" data-act="addproto">➕ Αρ. πρωτοκόλλου</button>'} · Κοινοποίηση: ${esc(db.setting('decree_cc'))} (αλλαγή στις Ρυθμίσεις).</p>${driveBox(d, fileName(d))}
 <div class="toolbar"><button class="btn" data-act="word">⬇ Word</button></div></section>
 <div class="toolbar noprint">${!isGeneralDecree(d) && apps(d).length ? `<a class="btn" href="#/decrees/${d.id}/intent">📨 Πρόθεση Διορισμού – Απονομής</a>` : ''}${!isGeneralDecree(d) && apps(d).length === 1 ? `<a class="btn" href="#/decrees/${d.id}/dress">👔 Ενδυμασία</a>` : ''}<a class="btn" href="#/decrees/${d.id}/edit">Επεξεργασία Διατάγματος</a><a class="btn" href="#/decrees/new?copy_from=${d.id}">Νέο πάνω σε αυτό</a><a class="btn" href="#/decrees">Αρχείο Διαταγμάτων</a>
-<button class="btn danger" data-act="del">Διαγραφή</button></div>${syncCard(d)}<div class="print-area">${decreePaper(d)}</div>`,
+<button class="btn danger" data-act="del">Διαγραφή</button></div>${syncCard(d)}<div class="print-area" id="dec-preview">${decreePaper(d)}</div>`,
     mount(el) {
       // Αποστολή email με το PDF του Διατάγματος: μετά την αποστολή σημειώνεται «✓ Στάλθηκε» (φαίνεται και στο Αρχείο Διαταγμάτων)
       if (el.querySelector('.send-panel .mailsheet')) mailSheet(el, { kind: 'official', pdfName: fileName(d), onSent: () => markDecreeSent(d),
@@ -1146,7 +1190,29 @@ ${decreeStage(d) !== 'final' ? `<p class="noprint decree-sent">${sentBadge(d)}</
         async unsent() { await db.save(`Διάταγμα ${decreeNo(d)}: αναίρεση «στάλθηκε»`, (tx) => { tx.update('decree_documents', d.id, { sent_at: '' }); }); flash('Αναιρέθηκε η σημείωση «Στάλθηκε».'); go(`/decrees/${d.id}`); },
         pdf: () => printPaper(fileName(d)),
         async word() { download(fileName(d) + '.docx', await decreeDocxBlob(d)); },
-        async drive() { await saveDocToDrive('decree_documents', d.id, fileName(d), null, el.querySelector('.print-area .paper')); flash('Αποθηκεύτηκε στο Drive (Word + PDF).'); go(`/decrees/${d.id}`); },
+        async drive() {
+          const fin = decreeStage(db.get('decree_documents', d.id) || d) === 'final';
+          await saveDocToDrive('decree_documents', d.id, fileName(d), null, el.querySelector('.print-area .paper'));
+          if (fin) await db.save(`Διάταγμα ${decreeNo(d)}: τελικό στο Drive`, (tx) => tx.update('decree_documents', d.id, { drive_final_at: new Date().toISOString() }));
+          flash(fin ? 'Το τελικό Διάταγμα αποθηκεύτηκε στο Drive (Εξερχόμενα).' : 'Αποθηκεύτηκε στο Drive (Εξερχόμενα).'); go(`/decrees/${d.id}`);
+        },
+        driveStep() { return this.drive(); },
+        scrollTo(ds) { const p = el.querySelector('#' + ds.to); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+        async treasurer() {
+          const m = treasurerMail(d);
+          window.open(gmailUrl({ to: m.to, subject: m.subject, body: m.body, kind: 'official' }), '_blank', 'noopener');
+          await db.save(`Διάταγμα ${decreeNo(d)}: προς Μ. Θησαυροφύλακα`, (tx) => tx.update('decree_documents', d.id, { treasurer_sent_at: today() }));
+          flash(`Άνοιξε το email προς τον Μέγα Θησαυροφύλακα (${m.to}) — πατήστε «Αποστολή» στο Gmail.`); go(`/decrees/${d.id}`);
+        },
+        async finalOk() {
+          const rows = intentRows(d), open = rows.filter((r) => r.answer !== 'yes' || (r.due > 0 && r.paid < r.due));
+          if (!confirmDo(`Διάταγμα ${decreeNo(d)} — OK αποδοχή & εξόφληση:\n\n${(open.length ? open : rows).map((r) => `• ${r.name}: αποδέχθηκε${r.due > 0 ? ` · εξόφλησε ${r.due}€` : r.free ? ' · επί τιμή ΜΔ' : ''}`).join('\n')}\n\nΜε το OK φεύγει η κόκκινη ταινία και το Διάταγμα γίνεται ΤΕΛΙΚΟ.`)) return;
+          await db.save(`Διάταγμα ${decreeNo(d)}: OK αποδοχή & εξόφληση — ΤΕΛΙΚΟ`, (tx) => {
+            rows.forEach((r) => setTrack(tx, d, r.i, { answer: 'yes', ...(r.due > 0 && r.paid < r.due ? { paid: r.due, paid_at: today() } : {}) }));
+            tx.update('decree_documents', d.id, { final_at: today() });
+          });
+          flash('✓ Το Διάταγμα είναι ΤΕΛΙΚΟ — η κόκκινη ταινία έφυγε. Επόμενο βήμα: «☁ Τελική αποθήκευση στο Drive».'); go(`/decrees/${d.id}`);
+        },
         async sync() {
           const plan = planDecreeSync(d, apps(d), db, d.id);
           if (!planChanges(plan).length) { toast('Η Επετηρίδα και το Μητρώο είναι ήδη ενημερωμένα για αυτό το Διάταγμα.'); return; }

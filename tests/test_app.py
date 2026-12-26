@@ -7859,19 +7859,35 @@ def test_epeteirida_diatagmata_page(app):
       await db.save('x', (tx) => { tx.putFile('decrees/archive/2024/415-2024.pdf', a); tx.putFile('decrees/archive/2018/305-2018.pdf', b); }); }""")
     app.go('/epeteirida-diatagmata?tab=book')
     app.page.wait_for_selector('.epd-book [data-act=book]')
-    assert cells('.epd-book [data-booky]') and all('on' in c for c in app.page.eval_on_selector_all('.epd-book [data-booky]', 'xs => xs.map((x) => x.className)'))  # προεπιλογή: όλα τα έτη
-    book = app.page.evaluate("""async () => { const m = await import('./modules/epeteirida-diatagmata.js'); const { loadScript } = await import('./core/pdf.js');
-      let cover = ''; const obs = new MutationObserver(() => { const c = document.querySelector('.epd-cover'); if (c) cover = c.innerText; }); obs.observe(document.body, { childList: true, subtree: true });
-      const one = await m.makeBook([2018]); const all = await m.makeBook([2018, 2024]); obs.disconnect();
+    # τα έτη με τικ (ένα ή πολλά)· χωρίς επιλογή το κουμπί είναι ανενεργό
+    assert sorted(app.page.eval_on_selector_all('.epd-years [data-booky]', 'xs => xs.map((x) => x.dataset.booky)')) == ['2018', '2024'] and app.page.is_disabled('.epd-book [data-act=book]')
+    app.page.check('.epd-years [data-booky="2018"]')
+    assert not app.page.is_disabled('.epd-book [data-act=book]') and 'Έτος 2018' in app.page.inner_text('.epd-book-mini') and app.page.inner_text('.epd-book-mini b') == 'ΔΙΑΤΑΓΜΑΤΑ'
+    app.page.check('.epd-years [data-booky="2024"]')
+    assert 'Έτη 2018–2024' in app.page.inner_text('.epd-book-mini')
+    # παραρτήματα: Επετηρίδα (αλφαβητικά ή κατά τάξη τίτλων) και Τάξις ΜΔ — ο τίτλος του εξωφύλλου προσαρμόζεται
+    assert not app.page.is_visible('.epd-order')
+    app.page.check('[data-bopt=epeteirida]'); app.page.check('[data-bopt=tmd]')
+    assert app.page.is_visible('.epd-order') and app.page.is_checked('[data-border=alpha]') and app.page.inner_text('.epd-book-mini b') == 'ΔΙΑΤΑΓΜΑΤΑ ΚΑΙ ΕΠΕΤΗΡΙΔΑ'
+    summ = app.page.inner_text('.epd-book-sum')
+    assert 'Παράρτημα Α΄: Επετηρίδα (αλφαβητικά)' in summ and 'Παράρτημα Β΄: Τάξις Μεγάλου Διδασκάλου' in summ, summ
+    book = app.page.evaluate("""async () => { const m = await import('./modules/epeteirida-diatagmata.js');
+      let cover = '', apx = []; const obs = new MutationObserver(() => { const c = document.querySelector('.epd-cover'); if (c) cover = c.innerText;
+        for (const t of document.querySelectorAll('.epd-sheet')) { const o = t.querySelector('.epd-sheet-over'); if (o) apx[o.textContent] = [...t.querySelectorAll('tbody tr')].map((r) => r.cells[0].textContent + '|' + r.cells[1].textContent); } });
+      obs.observe(document.body, { childList: true, subtree: true });
+      const one = await m.makeBook([2018]); const coverOne = cover; const all = await m.makeBook([2018, 2024], { epeteirida: 'alpha', tmd: true }); const coverAll = cover; const alpha = apx['ΠΑΡΑΡΤΗΜΑ Α΄']; const rank = (await m.makeBook([2024], { epeteirida: 'rank' }), apx['ΠΑΡΑΡΤΗΜΑ Α΄']); obs.disconnect();
       const head = new TextDecoder().decode(new Uint8Array(await one.blob.arrayBuffer()).slice(0, 5));
-      return { head, cover, one: [one.pages, one.front, one.decrees, one.label], all: [all.pages, all.front, all.decrees, all.skipped] }; }""")
-    assert book['head'] == '%PDF-' and book['one'][2] == 1 and book['one'][0] == book['one'][1] + 1 and book['one'][3] == 'Έτος 2018', book  # 2018: μόνο το 305/2018 (1 σελίδα)
-    assert book['all'][2] == 2 and book['all'][0] == book['all'][1] + 3 and book['all'][3] == [], book  # 2018 + 2024: 1 + 2 σελίδες Διαταγμάτων
-    assert 'ΕΠΕΤΗΡΙΔΑ' in book['cover'] and 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος' in book['cover'] and 'ΠΕΡΙΕΧΟΜΕΝΑ' in book['cover'] and 'Σκιαδόπουλος 2026' in book['cover'] and 'Περιέχει: Έτη 2018–2024' in book['cover'], book['cover']
+      return { head, coverOne, cover: coverAll, alpha, rank, one: [one.pages, one.front, one.decrees, one.appendix, one.label, one.title], all: [all.pages, all.front, all.decrees, all.appendix, all.skipped, all.title, all.appendices] }; }""")
+    assert book['head'] == '%PDF-' and book['one'] == [book['one'][1] + 1, book['one'][1], 1, 0, 'Έτος 2018', 'ΔΙΑΤΑΓΜΑΤΑ'], book  # 2018: το 305/2018 (1 σελίδα), χωρίς παραρτήματα
+    assert book['all'][2] == 2 and book['all'][3] == 2 and book['all'][0] == book['all'][1] + 3 + 2 and book['all'][4] == [] and book['all'][5] == 'ΔΙΑΤΑΓΜΑΤΑ ΚΑΙ ΕΠΕΤΗΡΙΔΑ', book
+    assert book['all'][6] == ['ΠΑΡΑΡΤΗΜΑ Α΄: Επετηρίδα Μεγάλων Αξιωματικών — αλφαβητικά', 'ΠΑΡΑΡΤΗΜΑ Β΄: Τάξις Μεγάλου Διδασκάλου'], book['all'][6]
+    assert book['alpha'] == ['Δεύτερος Αναπληρωτής|1', 'Τεστάκης Πρώτος|2'] and book['rank'][0].startswith('1|'), (book['alpha'], book['rank'])  # αλφαβητικά κατά επώνυμο· κατά τάξη από τον Νο 1
+    assert 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος 2026' in book['cover'] and 'Περιέχει: Έτη 2018–2024' in book['cover'] and 'ΠΑΡΑΡΤΗΜΑ Α΄' in book['cover'] and '2018: 2' in book['cover'], book['cover']
+    assert 'ΠΑΡΑΡΤΗΜΑ' not in book['coverOne'] and 'Έτος 2018' in book['coverOne']
     app.page.click('.epd-book [data-bookall="0"]')
     assert app.page.is_disabled('.epd-book [data-act=book]')
-    app.page.click('.epd-book [data-booky="2024"]')
-    assert not app.page.is_disabled('.epd-book [data-act=book]') and 'Έτος 2024' in app.page.inner_text('#epdBookMsg')
+    app.page.click('.epd-book [data-bookall="1"]')
+    assert app.page.eval_on_selector_all('.epd-years [data-booky]', 'xs => xs.every((x) => x.checked)')
     # κινητό: χωρίς οριζόντια κύλιση
     app.page.set_viewport_size({'width': 380, 'height': 820})
     app.go('/epeteirida-diatagmata')

@@ -12,7 +12,7 @@ import { canonicalId, person, deceasedMark } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { precedenceOf } from './decree-catalog.js';
 import { historyDetails, historyText } from './office-history.js';
-import { buildBook, yearsLabel, BOOK_EDITOR, BOOK_YEAR } from './epd-book.js';
+import { buildBook, yearsLabel, bookTitle, BOOK_EDITOR, BOOK_YEAR } from './epd-book.js';
 
 export const EPD_PATH = '/epeteirida-diatagmata';
 const TABS = [['dec', '📄 Διατάγματα'], ['max', '🏛 ΜΑΞ ανά έτος'], ['gen', '📜 Γενική Επετηρίδα'], ['tmd', '⭐ Τάξις Μεγάλου Διδασκάλου'], ['book', '📕 Βιβλίο PDF']];
@@ -113,7 +113,7 @@ function page({ query }) {
 <div class="noprint" id="epdBody"></div><section id="epdPrint" class="print-area" hidden></section></div>`,
     mount(el) {
       const body = el.querySelector('#epdBody');
-      const st = { bookYears: null, bsec: { officers: true, general: true, tmd: true, decrees: true }, year: query.year || '', issuer: '', q: query.q || '', only: 'all', maxYear: query.year && byYear.has(Number(query.year)) ? Number(query.year) : years[0] || 0 };
+      const st = { bookYears: new Set(), bopt: { epeteirida: false, order: 'alpha', tmd: false, officers: false }, year: query.year || '', issuer: '', q: query.q || '', only: 'all', maxYear: query.year && byYear.has(Number(query.year)) ? Number(query.year) : years[0] || 0 };
       const tools = (count) => `<div class="toolbar epd-tools"><button type="button" class="btn primary" data-act="print">🖨 Εκτύπωση / PDF</button><button type="button" class="btn" data-act="xlsx">⬇ Excel</button><span class="muted epd-count">${esc(count)}</span></div>`;
       const search = (ph) => `<label class="epd-q">🔎 Αναζήτηση<input data-f="q" value="${esc(st.q)}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
       const hit = (...fs) => !st.q || fold(fs.join(' ')).includes(fold(st.q));
@@ -169,17 +169,22 @@ ${tools(`${xs.length} Αδελφοί με την Τάξη Μεγάλου Διδ�
 <div class="card tablecard">${tbl('epd-tmd', H, rows(false), 'Δεν υπάρχουν Αδελφοί με ΤΜΔ στην Επετηρίδα.')}</div>` };
         },
         book() {
-          const allYears = [...new Set([...decs.map((d) => d.year), ...years].filter(Boolean))].sort((a, b) => b - a);
-          if (!st.bookYears) st.bookYears = new Set(allYears);
-          const ys = allYears.filter((y) => st.bookYears.has(y)), nd = decs.filter((d) => st.bookYears.has(d.year));
-          const sec = [['officers', `Μεγάλοι Αξιωματικοί κάθε έτους (${ys.filter((y) => byYear.has(y)).length} έτη)`], ['general', `Γενική Επετηρίδα (${roll.length} Αδελφοί, με τα παλαιότερα αξιώματά τους)`], ['tmd', `Τάξις Μεγάλου Διδασκάλου (${tmd.length})`], ['decrees', `Τα Διατάγματα στο τέλος (${nd.filter((d) => d.file).length} PDF)`]];
+          const allYears = [...new Set(decs.map((d) => d.year).filter(Boolean))].sort((a, b) => b - a);
+          const ys = allYears.filter((y) => st.bookYears.has(y)), nd = decs.filter((d) => st.bookYears.has(d.year)), o = st.bopt;
+          const title = bookTitle({ epeteirida: o.epeteirida ? o.order : '' }).join(' ');
+          const apx = [o.epeteirida ? `Επετηρίδα (${o.order === 'alpha' ? 'αλφαβητικά' : 'κατά τάξη τίτλων'})` : '', o.tmd ? 'Τάξις Μεγάλου Διδασκάλου' : '', o.officers ? 'Μεγάλοι Αξιωματικοί των ετών' : ''].filter(Boolean);
           return { title: 'ΒΙΒΛΙΟ', headers: [], data: [],
-            html: `<div class="card epd-filters epd-book"><b>1. Έτη του βιβλίου</b><div class="epd-chips" role="group"><button type="button" class="btn small" data-bookall="1">✓ Όλα τα έτη</button><button type="button" class="btn small" data-bookall="0">✕ Κανένα</button>
-${allYears.map((y) => `<button type="button" class="chipbtn${st.bookYears.has(y) ? ' on' : ''}" data-booky="${y}">${y} <small>(${decs.filter((d) => d.year === y).length})</small></button>`).join('')}</div>
-<b>2. Περιεχόμενα</b><div class="epd-bsec">${sec.map(([k, l]) => `<label><input type="checkbox" data-bsec="${k}"${st.bsec[k] ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
-<p class="muted">Το βιβλίο ανοίγει με εξώφυλλο (τίτλος, έτη, τι περιέχει) και κάτω πάντα «Επιμέλεια Εκδόσεως ${esc(BOOK_EDITOR)} ${BOOK_YEAR}», μαζί με τα έτη που περιέχει. Ακολουθεί η Επετηρίδα και στο τέλος τα Διατάγματα των ετών που επιλέξατε, αυτούσια.
-Για πολλά έτη η δημιουργία χρειάζεται λίγα λεπτά και το αρχείο είναι μεγάλο (όλα τα έτη: περίπου 60 MB).</p>
-<div class="toolbar"><button type="button" class="btn primary" data-act="book"${ys.length ? '' : ' disabled'}>📕 Δημιουργία βιβλίου PDF</button><span class="muted epd-count" id="epdBookMsg">${ys.length ? esc(`${yearsLabel(ys, ys.length === allYears.length)} · ${nd.length} Διατάγματα`) : 'Επιλέξτε τουλάχιστον ένα έτος.'}</span></div></div>` };
+            html: `<div class="card epd-book"><h2>① Ποια έτη θέλετε;</h2><p class="muted">Σημειώστε ένα ή περισσότερα έτη. Τα Διατάγματα των ετών αυτών γίνονται ένα βιβλίο PDF.</p>
+<div class="epd-years">${allYears.map((y) => { const n = decs.filter((d) => d.year === y), f = n.filter((d) => d.file).length; return `<label class="epd-year${st.bookYears.has(y) ? ' on' : ''}"><input type="checkbox" data-booky="${y}"${st.bookYears.has(y) ? ' checked' : ''}><b>${y}</b><small>${n.length} Διατάγματα${f !== n.length ? ` · ${f} PDF` : ''}</small></label>`; }).join('')}</div>
+<div class="toolbar"><button type="button" class="btn small" data-bookall="1">✓ Όλα τα έτη</button><button type="button" class="btn small" data-bookall="0">✕ Καθαρισμός</button></div></div>
+<div class="card epd-book"><h2>② Παραρτήματα στο τέλος του βιβλίου <small class="muted">(προαιρετικά)</small></h2>
+<label class="epd-opt"><input type="checkbox" data-bopt="epeteirida"${o.epeteirida ? ' checked' : ''}><span><b>Παράρτημα: Επετηρίδα</b> — ${roll.length} Αδελφοί με όλα τα στοιχεία τους (τίτλος, προσφώνηση, Διάταγμα, εν ενεργεία αξίωμα, ΤΜΔ, παλαιότερα αξιώματα και Διατάγματα)</span></label>
+<div class="epd-order"${o.epeteirida ? '' : ' hidden'}><label><input type="radio" name="bord" data-border="alpha"${o.order === 'alpha' ? ' checked' : ''}> Αλφαβητικά (κατά επώνυμο)</label><label><input type="radio" name="bord" data-border="rank"${o.order === 'rank' ? ' checked' : ''}> Κατά αύξουσα τάξη τίτλων (από τον Νο 1)</label></div>
+<label class="epd-opt"><input type="checkbox" data-bopt="tmd"${o.tmd ? ' checked' : ''}><span><b>Παράρτημα: Τάξις Μεγάλου Διδασκάλου</b> — ${tmd.length} Αδελφοί, από τον νεώτερο έως τον αρχαιότερο, με το Διάταγμα και την ημερομηνία του</span></label>
+<label class="epd-opt"><input type="checkbox" data-bopt="officers"${o.officers ? ' checked' : ''}><span><b>Παράρτημα: Μεγάλοι Αξιωματικοί των ετών</b> — οι διορισμοί κάθε επιλεγμένου έτους, κατά τάξη προβαδίσματος</span></label></div>
+<div class="card epd-book epd-book-sum"><h2>③ Το βιβλίο σας</h2>${ys.length ? `<div class="epd-book-prev"><div class="epd-book-mini"><small>ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</small><b>${esc(title)}</b><i>${esc(yearsLabel(ys, ys.length === allYears.length))}</i><em>Επιμέλεια Εκδόσεως ${esc(BOOK_EDITOR)} ${BOOK_YEAR}</em></div>
+<ul><li><b>Εξώφυλλο</b> με τίτλο «${esc(title)}», τα έτη και τα περιεχόμενα</li><li><b>Ευρετήριο</b> ${nd.length} Διαταγμάτων</li><li><b>${nd.filter((d) => d.file).length} Διατάγματα</b> αυτούσια (PDF)</li>${apx.map((a, i) => `<li><b>Παράρτημα ${'ΑΒΓ'[i]}΄:</b> ${esc(a)}</li>`).join('')}</ul></div>` : '<p class="muted">Σημειώστε τουλάχιστον ένα έτος στο βήμα ①.</p>'}
+<div class="toolbar"><button type="button" class="btn primary epd-book-go" data-act="book"${ys.length ? '' : ' disabled'}>📕 Δημιουργία βιβλίου PDF</button><span class="muted epd-count" id="epdBookMsg">${ys.length ? esc(`${yearsLabel(ys, ys.length === allYears.length)} · ${nd.length} Διατάγματα${ys.length > 4 ? ' · για πολλά έτη χρειάζεται λίγα λεπτά' : ''}`) : ''}</span></div></div>` };
         },
       };
       let cur = null;
@@ -190,12 +195,16 @@ ${allYears.map((y) => `<button type="button" class="chipbtn${st.bookYears.has(y)
       };
       body.addEventListener('input', (e) => { const k = e.target.dataset.f; if (k === 'q') { st.q = e.target.value; draw(); } });
       body.addEventListener('change', (e) => { const k = e.target.dataset.f; if (k && k !== 'q') { st[k] = e.target.value; draw(); } });
-      body.addEventListener('change', (e) => { const k = e.target.dataset.bsec; if (k) { st.bsec[k] = e.target.checked; draw(); } });
+      body.addEventListener('change', (e) => {
+        const d = e.target.dataset;
+        if (d.booky) { const y = Number(d.booky); if (e.target.checked) st.bookYears.add(y); else st.bookYears.delete(y); draw(); }
+        else if (d.bopt) { st.bopt[d.bopt] = e.target.checked; draw(); }
+        else if (d.border) { st.bopt.order = d.border; draw(); }
+      });
       body.addEventListener('click', (e) => {
         const all = e.target.closest('[data-bookall]');
-        if (all) { st.bookYears = all.dataset.bookall === '1' ? null : new Set(); draw(); return; }
+        if (all) { st.bookYears = new Set(all.dataset.bookall === '1' ? decs.map((d) => d.year).filter(Boolean) : []); draw(); return; }
         const b = e.target.closest('button.chipbtn'); if (!b) return;
-        if ('booky' in b.dataset) { const y = Number(b.dataset.booky); if (st.bookYears.has(y)) st.bookYears.delete(y); else st.bookYears.add(y); }
         if ('year' in b.dataset) st.year = b.dataset.year;
         if ('maxyear' in b.dataset) st.maxYear = Number(b.dataset.maxyear);
         if ('only' in b.dataset) st.only = b.dataset.only;
@@ -211,9 +220,10 @@ ${allYears.map((y) => `<button type="button" class="chipbtn${st.bookYears.has(y)
           setTimeout(() => URL.revokeObjectURL(url), 120000);
         },
         async book() {
-          const msg = el.querySelector('#epdBookMsg'), res = await makeBook([...st.bookYears], st.bsec, (t) => { msg.textContent = t; });
-          download(`EPETIRIDA_KAI_DIATAGMATA_${res.label.replace(/[^0-9–,]+/g, '').replace(/[–,]/g, '-')}.pdf`, res.blob, 'application/pdf');
-          msg.textContent = `Έτοιμο: ${res.pages} σελίδες (${res.front} Επετηρίδας + ${res.decrees} Διατάγματα)${res.skipped.length ? ` · δεν μπήκαν: ${res.skipped.join(', ')}` : ''}`;
+          const o = st.bopt, msg = el.querySelector('#epdBookMsg');
+          const res = await makeBook([...st.bookYears], { epeteirida: o.epeteirida ? o.order : '', tmd: o.tmd, officers: o.officers }, (t) => { msg.textContent = t; });
+          download(`${res.title.replace(/ /g, '_')}_${res.label.replace(/[^0-9–,]+/g, '').replace(/[–,]/g, '-')}.pdf`, res.blob, 'application/pdf');
+          msg.textContent = `Έτοιμο: ${res.pages} σελίδες — ${res.decrees} Διατάγματα${res.appendix ? ` και ${res.appendix} σελίδες παραρτημάτων` : ''}${res.skipped.length ? ` · δεν μπήκαν: ${res.skipped.join(', ')}` : ''}`;
           toast(`Το βιβλίο δημιουργήθηκε: ${res.pages} σελίδες.`);
         },
         async xlsx() {
@@ -233,14 +243,16 @@ ${allYears.map((y) => `<button type="button" class="chipbtn${st.bookYears.has(y)
   };
 }
 
-// 📕 Το βιβλίο σε PDF για τα έτη που δίνονται (όλα, ένα ή επιλογή) — τα δεδομένα από τις ίδιες συναρτήσεις της σελίδας
-export async function makeBook(yearList, opt = { officers: true, general: true, tmd: true, decrees: true }, onProgress) {
-  const ys = new Set(yearList.map(Number)), decs = allDecrees(), every = new Set([...decs.map((d) => d.year), ...officersByYear().keys()].filter(Boolean));
+// 📕 Το βιβλίο σε PDF για τα έτη που δίνονται (ένα, πολλά ή όλα) — τα δεδομένα από τις ίδιες συναρτήσεις της σελίδας.
+// opt: { epeteirida: '' | 'alpha' | 'rank', tmd, officers } — τα παραρτήματα στο τέλος
+export async function makeBook(yearList, opt = {}, onProgress) {
+  const ys = new Set(yearList.map(Number)), decs = allDecrees(), every = new Set(decs.map((d) => d.year).filter(Boolean));
   const officers = new Map([...officersByYear()].filter(([y]) => ys.has(y)).map(([y, xs]) => [y, xs.map((x) => ({ office: x.office, name: x.name, no: x.no, date: x.date }))]));
   return buildBook({ years: [...ys], allYears: [...every].every((y) => ys.has(y)), officers,
-    roll: generalRoll().map((x) => ({ n: x.n, title: T(x.e.title), name: x.name, decree: x.decree, history: x.id ? historyText(x.id, { skip: x.e }) : '' })),
-    tmd: tmdRoll().map((x) => ({ n: x.n, name: x.name, title: T(x.e.title), decree: x.decree, date: x.date })),
-    decrees: sortBy(decs.filter((d) => ys.has(d.year)), 'year', (d) => d.date || '9999', (d) => d.no || 9e9).map((d) => ({ label: decreeLabel(d), date: d.date, issuer: d.issuer, subject: d.subject, summary: d.summary, file: d.file })) }, opt, onProgress);
+    roll: opt.epeteirida ? generalRoll().map((x) => ({ n: x.n, name: x.name, sortName: fold(x.name), title: T(x.e.title), honorific: T(x.e.honorific), decree: x.decree, current: T(x.e.current), tmd: Number(x.e.tmd) ? T(x.e.tmd_decree) || 'ΝΑΙ' : '', history: x.id ? historyText(x.id, { skip: x.e }) : '' })) : [],
+    tmd: opt.tmd ? tmdRoll().map((x) => ({ n: x.n, name: x.name, title: T(x.e.title), decree: x.decree, date: x.date })) : [],
+    decrees: sortBy(decs.filter((d) => ys.has(d.year)), 'year', (d) => d.date || '9999', (d) => d.no || 9e9).map((d) => ({ label: decreeLabel(d), year: d.year, no: d.no, date: d.date, issuer: d.issuer, subject: d.subject, summary: d.summary, file: d.file })) },
+  { epeteirida: opt.epeteirida || '', tmd: !!opt.tmd, officers: !!opt.officers }, onProgress);
 }
 
 // Πλακίδιο 28 της Αρχικής

@@ -7718,3 +7718,54 @@ def test_mobile_namedays_sgy_primary_first(app):
     app.page.click('.sgy-top .more-toggle')
     assert app.page.is_visible('[data-act=copyEmails]') and app.page.is_visible('#sgyFind')
     app.page.set_viewport_size({'width': 1280, 'height': 900})
+
+
+def test_epeteirida_decree_filters_and_quick_chips(app):
+    """Επετηρίδα: δυναμικά φίλτρα «Διάταγμα» και «Έτος Διατάγματος» (με πλήθος), γρήγορα κουμπιά Όλοι / Εν ενεργεία / Πρώην."""
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => { const T = ['Μέγας Γραμματεύς', 'Πρώην Πρώτος Μέγας Διάκονος', 'Πρώην Μέγας Ξιφοφόρος'];
+        for (let i = 0; i < 3; i++) tx.insert('epeteirida', { aa: 900 + i, active: i === 0 ? 1 : 0, title: T[i], rank: T[i], full_name: 'Φίλτρος ' + 'ΑΒΓ'[i], province: i ? 'ΑΘΗΝΩΝ' : '', decree_no: i === 2 ? 801 : 800, decree_year: i === 2 ? 2025 : 2026, tmd: 0 }); }); }""")
+    app.go('/epeteirida/pinakas')
+    app.page.wait_for_selector('#epf [data-s=decree]')
+    opts = app.page.eval_on_selector_all('#epf [data-s=decree] option', 'xs => xs.map((o) => o.textContent)')
+    assert any(o.startswith('800/2026 (2)') for o in opts) and any(o.startswith('801/2025 (1)') for o in opts), opts
+    app.page.select_option('#epf [data-s=decree]', '800/2026')
+    rows = lambda: app.page.eval_on_selector_all('#epg tbody tr .c-full_name', 'xs => xs.map((x) => x.textContent)')
+    assert sorted(rows()) == ['Φίλτρος Α', 'Φίλτρος Β'], rows()
+    # δυναμικά: με επιλεγμένο Διάταγμα 800/2026 το «Έτος Διατάγματος» δείχνει μόνο το 2026
+    years = app.page.eval_on_selector_all('#epf [data-s=decree_year] option', 'xs => xs.map((o) => o.value).filter(Boolean)')
+    assert years == ['2026'], years
+    app.page.click('#epf [data-quick="1"]')  # ✓ Εν ενεργεία
+    assert rows() == ['Φίλτρος Α'] and app.page.input_value('#epf [data-s=active]') == '1'
+    app.page.click('#epf [data-act=reset]')
+    assert len(rows()) >= 3 and app.page.input_value('#epf [data-s=decree]') == ''
+
+
+def test_mobile_epeteirida_lodges_greetings(app):
+    """Κινητό: Επετηρίδα (βασικά φίλτρα και στήλες), Συμβολικές Στοές (κάρτες), σύνταξη ευχών (πρώτα παραλήπτες και αποστολή)."""
+    app.connect_local()
+    add_member(app)
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const { today } = await import('./core/util.js'); const md = today().slice(5);
+      await db.save('x', (tx) => { tx.insert('epeteirida', { aa: 1, active: 1, title: 'Μέγας Γραμματεύς', full_name: 'Κινητός Α', decree_no: 800, decree_year: 2026 });
+        for (const m of tx.all('member_registry')) { tx.update('member_registry', m.id, { email: m.email || 'x' + m.id + '@example.com' }); const n = tx.all('namedays').find((n) => n.name === m.first_name); if (n) tx.update('namedays', n.id, { md }); else tx.insert('namedays', { name: m.first_name, name_key: m.first_name, md }); } }); }""")
+    app.page.set_viewport_size({'width': 380, 'height': 820})
+    no_overflow = "() => document.documentElement.scrollWidth <= window.innerWidth + 1"
+    app.go('/epeteirida/pinakas')
+    app.page.wait_for_selector('#epf [data-s=decree]')
+    assert app.page.evaluate(no_overflow)
+    assert app.page.is_visible('#epf [data-s=title]') and app.page.is_visible('#epf [data-s=decree_year]') and not app.page.is_visible('#epf [data-s=honorific]') and not app.page.is_visible('[data-act=relink]')
+    assert app.page.is_visible('#epg th.c-full_name') and not app.page.is_visible('#epg th.c-honorific')
+    app.page.click('#epf .more-toggle')
+    assert app.page.is_visible('#epf [data-s=honorific]') and app.page.is_visible('#epg th.c-honorific')
+    app.go('/lodges')
+    assert app.page.evaluate(no_overflow) and app.page.is_visible('.crud-top a.primary') and not app.page.is_visible('.crud-top [data-act=export]')
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('.crud-lodges table.stack tr:not(.stack-head)')).display") == 'grid'
+    # σύνταξη ευχών: παραλήπτες και «Αποστολή στους επιλεγμένους» πρώτα· το κείμενο σε κλειστό πλαίσιο
+    app.go('/namedays'); app.page.wait_for_selector('#sel input[name=k]')
+    app.page.click('[data-act=all]'); app.page.click('#sel .nd-actions button.primary')
+    app.page.wait_for_selector('.bulk-send [data-act=sendAll]')
+    assert app.page.evaluate(no_overflow) and not app.page.evaluate("() => document.querySelector('#greetTpl').open") and not app.page.is_visible('#gBody')
+    assert app.page.evaluate("() => { const t = document.querySelector('.gtbl').getBoundingClientRect().top, d = document.querySelector('#greetTpl').getBoundingClientRect().top; return t < d; }")
+    assert int(app.page.inner_text('#gN')) >= 1
+    app.page.set_viewport_size({'width': 1280, 'height': 900})

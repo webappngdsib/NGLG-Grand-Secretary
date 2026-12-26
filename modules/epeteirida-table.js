@@ -110,22 +110,27 @@ export async function importEpeteiridaTable(text) {
 }
 
 // ---------------------------------------------------------------- σελίδα
-const FILTERS = [['active', 'Ενεργός'], ['title', 'Τίτλος αξιώματος'], ['honorific', 'Προσφώνηση'], ['rank', 'Ανώτατο αξίωμα'], ['province', 'Επαρχία / Στοά'], ['tmd', 'ΤΜΔ'], ['linked', 'Μητρώο']];
+// Δυναμικά φίλτρα (κάθε λίστα με πλήθος, ανάλογα με τα υπόλοιπα): τα πρώτα πέντε είναι τα «βασικά» (φαίνονται και στο κινητό)
+const FILTERS = [['active', 'Ενεργός'], ['title', 'Αξίωμα (τίτλος)'], ['province', 'Επαρχία / Στοά'], ['decree', 'Διάταγμα'], ['decree_year', 'Έτος Διατάγματος'],
+  ['honorific', 'Προσφώνηση'], ['rank', 'Ανώτατο αξίωμα'], ['tmd', 'ΤΜΔ'], ['linked', 'Μητρώο']];
+const MAIN_FILTERS = new Set(['active', 'title', 'province', 'decree', 'decree_year']);
+const okNo = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
 const label = (k, v) => (k === 'active' || k === 'tmd' ? (Number(v) ? 'ΝΑΙ' : 'ΟΧΙ') : k === 'linked' ? (v ? 'Συνδεδεμένοι' : 'Χωρίς σύνδεση') : v || '(κενό)');
-const fval = (r, k) => (k === 'linked' ? (r.member_id ? 1 : 0) : k === 'active' || k === 'tmd' ? Number(r[k]) || 0 : clean(r[k]));
+const fval = (r, k) => (k === 'linked' ? (r.member_id ? 1 : 0) : k === 'active' || k === 'tmd' ? Number(r[k]) || 0
+  : k === 'decree' ? (okNo(r.decree_no) ? `${okNo(r.decree_no)}/${okNo(r.decree_year) || '—'}` : '') : k === 'decree_year' ? (okNo(r.decree_year) ? String(okNo(r.decree_year)) : '') : clean(r[k]));
 
 function tablePage() {
   return {
     title: 'Επετηρίδα',
-    html: `<div class="noprint"><div class="hero"><div><h1>📜 Επετηρίδα</h1><p class="muted">Ο κατάλογος των Μεγάλων Αξιωματικών — επεξεργάσιμος. Κάθε γραμμή συνδέεται με το μέλος του Μητρώου·
+    html: `<div class="noprint"><div class="hero"><div><h1>📜 Επετηρίδα</h1><p class="muted opt2">Ο κατάλογος των Μεγάλων Αξιωματικών — επεξεργάσιμος. Κάθε γραμμή συνδέεται με το μέλος του Μητρώου·
 στο μέλος φαίνεται το ανώτατο αξίωμα και το διάταγμά του. <a href="#/epeteirida">Ιστορικό αξιωμάτων από τα Διατάγματα →</a></p></div></div>
-<div id="epSyncNote"></div><p class="muted ep-sync-help">Η Επετηρίδα ενημερώνεται αυτόματα από τα Διατάγματα (διορισμός Μεγάλου Αξιωματικού, Επαρχιακού ή Περιφερειακού Μεγάλου Διδασκάλου, απονομή «Πρώην», Τάξις ΜΔ), αφού το επιβεβαιώσετε· ο Τίτλος κάθε μέλους στο Μητρώο ακολουθεί την Επετηρίδα.</p>
+<div id="epSyncNote"></div><p class="muted ep-sync-help opt2">Η Επετηρίδα ενημερώνεται αυτόματα από τα Διατάγματα (διορισμός Μεγάλου Αξιωματικού, Επαρχιακού ή Περιφερειακού Μεγάλου Διδασκάλου, απονομή «Πρώην», Τάξις ΜΔ), αφού το επιβεβαιώσετε· ο Τίτλος κάθε μέλους στο Μητρώο ακολουθεί την Επετηρίδα.</p>
 <div class="card ep-filters" id="epf"></div>
-<div class="toolbar ep-tools"><button class="btn primary" data-act="save" disabled>💾 Αποθήκευση αλλαγών</button><button class="btn" data-act="add">+ Νέα γραμμή</button>
-<button class="btn" data-act="relink">🔗 Σύνδεση με το Μητρώο</button><button class="btn" data-act="xlsx">⬇ Excel</button><button class="btn" data-act="print">🖨 Εκτύπωση</button>${outgoingProtocolBtn('📂 ΑΡΧΕΙΟ ΕΞΕΡΧΟΜΕΝΩΝ', 'protogreen')}
+<div class="toolbar ep-tools"><button class="btn primary" data-act="save" disabled>💾 Αποθήκευση αλλαγών</button><button class="btn opt2" data-act="add">+ Νέα γραμμή</button>
+<button class="btn opt2" data-act="relink">🔗 Σύνδεση με το Μητρώο</button><button class="btn opt2" data-act="xlsx">⬇ Excel</button><button class="btn opt2" data-act="print">🖨 Εκτύπωση</button><span class="opt2">${outgoingProtocolBtn('📂 ΑΡΧΕΙΟ ΕΞΕΡΧΟΜΕΝΩΝ', 'protogreen')}</span>
 <span class="muted" id="epcount" style="align-self:center"></span></div>
 <div class="card tablecard ep-wrap"><table class="ep-grid" id="epg"></table></div>
-<details class="card fold"><summary><b>Εισαγωγή / αντικατάσταση από Excel (επικόλληση)</b></summary><form id="epimp2" style="margin-top:10px">
+<details class="card fold opt2"><summary><b>Εισαγωγή / αντικατάσταση από Excel (επικόλληση)</b></summary><form id="epimp2" style="margin-top:10px">
 <p class="muted">Επιλέξτε στο Excel όλον τον πίνακα <b>μαζί με τις επικεφαλίδες</b> (${EP_COLS.map((c) => esc(c[1])).join(' · ')}), Ctrl+C και Ctrl+V εδώ.
 Ο πίνακας αντικαθίσταται και κάθε όνομα συνδέεται με το Μητρώο Μελών.</p><textarea name="paste" class="short"></textarea>
 <div class="toolbar" style="margin-top:8px"><button class="btn primary">Εισαγωγή</button></div></form></details></div>
@@ -155,20 +160,24 @@ function tablePage() {
         const opts = (k) => {
           const cnt = new Map();
           for (const r of live()) if (pass(r, k)) { const v = String(fval(r, k)); cnt.set(v, (cnt.get(v) || 0) + 1); }
-          const vs = [...cnt.keys()].sort((a, b) => (k === 'active' || k === 'tmd' || k === 'linked' ? b.localeCompare(a) : a.localeCompare(b, 'el')));
+          const vs = [...cnt.keys()].sort((a, b) => (k === 'active' || k === 'tmd' || k === 'linked' ? b.localeCompare(a) : k === 'decree' || k === 'decree_year' ? b.localeCompare(a, 'el', { numeric: true }) : a.localeCompare(b, 'el')));
           if (sel[k] !== '' && !cnt.has(sel[k])) vs.unshift(sel[k]);
           return `<option value="">Όλα</option>${vs.map((v) => `<option value="${esc(v)}"${v === sel[k] ? ' selected' : ''}>${esc(label(k, k === 'linked' || k === 'active' || k === 'tmd' ? Number(v) : v))} (${cnt.get(v) || 0})</option>`).join('')}`;
         };
         // μία φορά το πλαίσιο· μετά ανανεώνονται μόνο οι επιλογές (χωρίς να χάνεται η εστίαση ή ένα κλικ)
         if (box.firstChild) {
           for (const [k] of FILTERS) box.querySelector(`[data-s="${k}"]`).innerHTML = opts(k);
+          box.querySelectorAll('[data-quick]').forEach((b) => b.classList.toggle('on', b.dataset.quick === (sel.active === '' ? 'all' : sel.active)));
+
           for (const k of ['q', 'from', 'to']) { const i = box.querySelector(`[data-f="${k}"]`); if (document.activeElement !== i) i.value = f[k]; }
           return;
         }
-        box.innerHTML = `<div class="ep-fgrid"><label class="ep-q">🔎 Αναζήτηση σε όλες τις στήλες<input data-f="q" value="${esc(f.q)}" placeholder="Όνομα, αξίωμα, διάταγμα, επαρχία…" autocomplete="off"></label>
-${FILTERS.map(([k, l]) => `<label>${esc(l)}<select data-s="${k}">${opts(k)}</select></label>`).join('')}
-<label>Έτος από<input data-f="from" inputmode="numeric" value="${esc(f.from)}" placeholder="π.χ. 2020"></label><label>Έτος έως<input data-f="to" inputmode="numeric" value="${esc(f.to)}" placeholder="π.χ. 2026"></label>
+        box.innerHTML = `<div class="ep-quick" role="group" aria-label="Γρήγορη επιλογή"><button type="button" class="chipbtn on" data-quick="all">Όλοι</button><button type="button" class="chipbtn" data-quick="1">✓ Εν ενεργεία</button><button type="button" class="chipbtn" data-quick="0">Πρώην / μη ενεργοί</button><button type="button" class="btn small more-toggle">⚙ Περισσότερες επιλογές</button></div>
+<div class="ep-fgrid"><label class="ep-q">🔎 Αναζήτηση σε όλες τις στήλες<input data-f="q" value="${esc(f.q)}" placeholder="Όνομα, αξίωμα, διάταγμα, επαρχία…" autocomplete="off"></label>
+${FILTERS.map(([k, l]) => `<label${MAIN_FILTERS.has(k) ? '' : ' class="opt2"'}>${esc(l)}<select data-s="${k}">${opts(k)}</select></label>`).join('')}
+<label class="opt2">Έτος από<input data-f="from" inputmode="numeric" value="${esc(f.from)}" placeholder="π.χ. 2020"></label><label class="opt2">Έτος έως<input data-f="to" inputmode="numeric" value="${esc(f.to)}" placeholder="π.χ. 2026"></label>
 <div class="ep-reset"><button type="button" class="btn small" data-act="reset">✕ Καθαρισμός φίλτρων</button></div></div>`;
+        box.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => { sel.active = b.dataset.quick === 'all' ? '' : b.dataset.quick; refresh(); }));
       };
       const cell = (r, k) => {
         const [, , t] = COL[k], v = r[k] ?? '';

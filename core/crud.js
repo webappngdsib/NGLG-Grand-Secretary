@@ -53,10 +53,10 @@ export function crud(spec) {
     return {
       title,
       html: `<h1>${esc(title)}</h1>${notice(query.msg)}${spec.intro ? spec.intro() : ''}
-<div class="toolbar"><a class="btn primary" href="#${base}/new">+ ${esc(one)}</a>${spec.excel ? `<button class="btn" data-act="export">⬇ Excel</button>` : ''}${spec.tools ? spec.tools() : ''}</div>
+<div class="toolbar crud-top"><a class="btn primary" href="#${base}/new">+ ${esc(one)}</a><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button>${spec.excel ? `<button class="btn" data-act="export">⬇ Excel</button>` : ''}${spec.tools ? spec.tools() : ''}</div>
 <form class="card filters" id="flt"><input name="q" value="${esc(query.q || '')}" placeholder="🔎 Αναζήτηση" autofocus>${spec.filterHtml ? spec.filterHtml(query) : ''}<button>Αναζήτηση</button></form>
 <p class="muted"><b>${xs.length}</b> εγγραφές</p>
-${table([...spec.columns.map((c) => c.label), 'Ενέργειες'], rows)}
+<div class="crud-list crud-${esc(spec.table)}">${table([...spec.columns.map((c) => c.label), 'Ενέργειες'], rows)}</div>
 ${spec.excel ? `<details class="card fold"><summary><b>Εισαγωγή / ενημέρωση από Excel</b></summary><form id="imp" style="margin-top:10px">
 <p class="muted">Στήλες (πρώτη γραμμή): <b>${esc(spec.excel.cols.map((c) => c.label).join(', '))}</b>. Ταύτιση με «${esc(spec.excel.cols.find((c) => c.k === spec.excel.key).label)}» · κενά κελιά δεν σβήνουν υπάρχοντα στοιχεία. Κατεβάστε πρώτα το Excel, συμπληρώστε το και ανεβάστε το.</p>
 <input type="file" name="file" accept=".xlsx,.xls,.csv"><label style="margin-top:10px">ή Επικόλληση από Excel (μαζί με τη γραμμή επικεφαλίδων)</label><textarea name="paste" class="short"></textarea><div class="toolbar" style="margin-top:10px"><button class="btn primary">Εισαγωγή</button></div></form></details>` : ''}`,

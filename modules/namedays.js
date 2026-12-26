@@ -387,7 +387,16 @@ function greetPage() {
 <details class="altsend"><summary class="muted">ή χειροκίνητα στο Gmail</summary><button type="button" class="btn small" data-act="open" data-i="${i}">1. 📋 Αντιγραφή & Gmail</button><button type="button" class="btn small" data-act="done" data-i="${i}">2. ✓ Στάλθηκε</button></details></div><span data-res="${i}"></span>`]);
   return {
     title: 'Ευχές',
-    html: `<p><a href="#/namedays">← Εορτολόγιο</a></p><h1>Ευχές ονομαστικής εορτής</h1>${senderBanner('general')}
+    html: `<p><a href="#/namedays">← Εορτολόγιο</a></p><h1>Ευχές ονομαστικής εορτής</h1>
+<p class="greet-steps"><b>①</b> Επιλέξτε εορτάζοντες → <b>②</b> «📤 Αποστολή στους επιλεγμένους» → ο καθένας παίρνει το προσωπικό του email. <small class="muted">Το κείμενο και οι κοινοποιήσεις αλλάζουν στο «✎ Κείμενο ευχών & κοινοποιήσεις» παρακάτω.</small></p>
+<h3>Παραλήπτες (${items.length})</h3><div class="gtbl">${table(['✓', 'Εορτάζων', 'Email', 'Προσφώνηση', 'Ενέργειες'], rows)}</div>
+<div class="card bulk-send"><div class="toolbar"><label class="chk"><input type="checkbox" id="gAll" style="width:auto"> Επιλογή όλων</label>
+<button type="button" class="btn opt2" data-act="pickUnsent">☑ Μόνο όσοι δεν έχουν λάβει ευχές (<span id="gU">0</span>)</button>
+<button type="button" class="btn primary big" data-act="sendAll">📤 Αποστολή στους επιλεγμένους (<span id="gN">0</span>)</button></div>
+<small class="muted opt2">Κάθε εορτάζων παίρνει το <b>δικό του προσωπικό</b> email (με τις κοινοποιήσεις του), ένα-ένα αυτόματα από ${esc(senderFor('general'))}, με μία μόνο επιβεβαίωση. Όσοι έλαβαν ήδη ευχές για την ίδια εορτή δεν επιλέγονται αρχικά.</small>
+<div id="gProg" class="muted" style="margin-top:6px"></div></div>
+<h3 id="sampleTitle">Προεπισκόπηση: όπως θα φτάσει${items.length ? ` στον ${esc(epName(items[0].m).first)} ${esc(epName(items[0].m).last)}` : ''}</h3><div class="card" id="sample"></div>
+<details class="card fold greet-tpl" id="greetTpl" open><summary><b>✎ Κείμενο ευχών & κοινοποιήσεις</b> <small class="muted">— θέμα, κείμενο, Κοιν. / κρυφή κοιν., αποστολέας</small></summary>${senderBanner('general')}
 <div class="card"><p class="muted" style="margin-top:0">Για κάθε εορτάζοντα: <b>1.</b> πατήστε «Αντιγραφή & Gmail» — αντιγράφεται το μορφοποιημένο μήνυμα (με την πλακέτα) και ανοίγει το Gmail με παραλήπτη, κρυφή κοινοποίηση και θέμα· στο Gmail πατήστε <b>Επικόλληση</b> (Ctrl+V) στο κείμενο και «Αποστολή». <b>2.</b> Πατήστε «Στάλθηκε» για το ιστορικό.
 Τα {Τίτλος}, {Προσφώνηση}, {Όνομα}, {Επώνυμο} (από την Επετηρίδα, όπου υπάρχει), {Εορτή}, {Ημερομηνία Εορτής}, {Σήμερα} και {Αναφορά Εορτής} (π.χ. «Σήμερα, 22 Νοεμβρίου, είναι η μνήμη του Οσίου Ιακώβου του εν Ευβοία.» — από το πεδίο «Εορτή / μνήμη» του Εορτολογίου) συμπληρώνονται αυτόματα.</p>
 <label>Θέμα</label><input id="gSubj" value="${esc(db.setting('greet_subject'))}"><label style="margin-top:10px">Κείμενο</label><textarea id="gBody" data-rich style="min-height:240px">${esc(db.setting('greet_body'))}</textarea>
@@ -395,15 +404,10 @@ function greetPage() {
 <label class="chk"><input type="checkbox" id="gProv" checked> Κρυφή κοινοποίηση στη Γραμματεία και στον ΕπΜΔ της Επαρχίας</label>
 <label class="chk"><input type="checkbox" id="gSelf"${selfBcc.length ? ' checked' : ' disabled'}> Κρυφή κοινοποίηση και σε: ${esc(selfBcc.join(', ') || '— (ορίζεται στις Ρυθμίσεις)')}</label></div>
 <div class="toolbar"><button type="button" class="btn" data-act="saveTpl">Αποθήκευση κειμένου ως προτύπου</button><button type="button" class="btn" data-act="resetTpl">Επαναφορά αρχικού κειμένου</button></div></div>
-<h3>Παραλήπτες (${items.length})</h3>
-<div class="card bulk-send"><div class="toolbar"><label class="chk"><input type="checkbox" id="gAll" style="width:auto"> Επιλογή όλων</label>
-<button type="button" class="btn" data-act="pickUnsent">☑ Μόνο όσοι δεν έχουν λάβει ευχές (<span id="gU">0</span>)</button>
-<button type="button" class="btn primary big" data-act="sendAll">📤 Αποστολή στους επιλεγμένους (<span id="gN">0</span>)</button></div>
-<small class="muted">Κάθε εορτάζων παίρνει το <b>δικό του προσωπικό</b> email (με τις κοινοποιήσεις του), ένα-ένα αυτόματα από ${esc(senderFor('general'))}, με μία μόνο επιβεβαίωση. Όσοι έλαβαν ήδη ευχές για την ίδια εορτή δεν επιλέγονται αρχικά.</small>
-<div id="gProg" class="muted" style="margin-top:6px"></div></div>
-<div class="gtbl">${table(['✓', 'Εορτάζων', 'Email', 'Προσφώνηση', 'Ενέργειες'], rows)}</div><h3 id="sampleTitle">Προεπισκόπηση: όπως θα φτάσει${items.length ? ` στον ${esc(epName(items[0].m).first)} ${esc(epName(items[0].m).last)}` : ''}</h3><div class="card" id="sample"></div>`,
+</details>`,
     mount(el) {
       const S = el.querySelector('#gSubj'), B = el.querySelector('#gBody');
+      if (window.innerWidth <= 1180) el.querySelector('#greetTpl').open = false; // κινητό / Fold: πρώτα παραλήπτες και αποστολή
       const rk = (i) => Number(el.querySelector(`[data-rk="${i}"]`).value);
       const msg = (i) => { const it = items[i], r = rk(i), text = fill(B.value, it.m, r, it.label, it.date);
         const bcc = [...new Set([...(el.querySelector('#gProv').checked ? bccProvince(it.m, it.email) : []), ...(el.querySelector('#gSelf').checked ? selfBcc : [])])].filter((e) => e.toLowerCase() !== it.email.toLowerCase());

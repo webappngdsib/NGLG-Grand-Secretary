@@ -1143,3 +1143,73 @@ input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
   .sgy-list table.stack td[colspan],#sel table.stack td[colspan]{grid-column:1/-1}
 }
 @media screen and (max-width:1180px){.ndf label{display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:13px}.ndf input[type=date]{width:100%;min-width:0;box-sizing:border-box}.ndf label.opt2{flex-direction:row;align-items:center;grid-column:1/-1}}
+/* ── Επετηρίδα: γρήγορα κουμπιά, δυναμικά φίλτρα, μορφή κινητού ───────────────────────────────── */
+.ep-quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}
+.chipbtn{border:1px solid #c9d2e3;background:#fff;color:#0b2f63;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.92rem;cursor:pointer;min-height:38px}
+.chipbtn.on{background:#0b2f63;border-color:#0b2f63;color:#fff}
+.ep-quick .more-toggle{margin-left:auto}
+.ep-filters select:has(option:checked:not([value=""])),.ep-filters input[data-f]:not(:placeholder-shown){border-color:#b18a43;background:#fffaf0;font-weight:700}
+#epcount{font-weight:700;color:#0b2f63!important}
+@media screen and (max-width:1180px){
+  body:not(.show-opts) .crud-top .btn:not(.primary):not(.more-toggle){display:none}
+  .ep-tools{position:sticky;bottom:0;z-index:20;background:#ffffffee;backdrop-filter:blur(6px);border-top:1px solid #d8deea;padding:8px 0;margin:0}
+  .ep-tools [data-act=save]{flex:1 1 auto;min-height:44px}
+  /* στενή οθόνη: οι βασικές στήλες (Ενεργός, Αξίωμα, Ονοματεπώνυμο, Επαρχία, Διάταγμα, Έτος, Μητρώο) — οι υπόλοιπες στις «Περισσότερες επιλογές» */
+  body:not(.show-opts) .ep-grid .c-aa,body:not(.show-opts) .ep-grid .c-regno,body:not(.show-opts) .ep-grid .c-honorific,body:not(.show-opts) .ep-grid .c-rank,
+  body:not(.show-opts) .ep-grid .c-tmd,body:not(.show-opts) .ep-grid .c-tmd_decree,body:not(.show-opts) .ep-grid .c-current{display:none}
+  body:not(.show-opts) .ep-grid{min-width:760px}
+  .ep-grid .c-full_name{position:sticky;left:0;background:#fff;z-index:1;box-shadow:2px 0 0 #eef1f6}
+  .ep-grid th.c-full_name{background:#1d2f5e;z-index:2}
+  .ep-wrap{max-height:none}
+}
+/* ── Συμβολικές Στοές σε κινητό: κάθε Στοά μία συμπαγής κάρτα ─────────────────────────────────── */
+@media screen and (max-width:700px){
+  .crud-lodges table.stack tr.stack-head{display:none}
+  .crud-lodges table.stack tr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;padding:9px 11px;margin-bottom:8px}
+  .crud-lodges table.stack tr>td{display:block;width:auto;padding:0;border:0;font-size:13.5px}
+  .crud-lodges table.stack td::before{content:none}
+  .crud-lodges table.stack tr>td:nth-child(1){font-size:16px;color:#7a5a12}
+  .crud-lodges table.stack tr>td:nth-child(3){font-weight:700;font-size:16px;color:#0b2f63}
+  .crud-lodges table.stack tr>td:nth-child(12){justify-self:end;font-size:12.5px;color:#5b6475}
+  .crud-lodges table.stack tr>td:nth-child(12)::before{content:"μέλη: ";font-weight:400;color:#5b6475;font-size:12px}
+  .crud-lodges table.stack tr>td:nth-child(n+4){grid-column:1/-1}
+  .crud-lodges table.stack tr>td:nth-child(12){grid-column:3;grid-row:1}
+  .crud-lodges table.stack tr>td:nth-child(7){color:#5b6475}
+  .crud-lodges table.stack tr>td:nth-child(9)::before{content:"Σεβάσμιος: ";font-weight:700;color:#123b7a;font-size:12.5px}
+  .crud-lodges table.stack tr>td:nth-child(10)::before{content:"Γραμματέας: ";font-weight:700;color:#123b7a;font-size:12.5px}
+  .crud-lodges table.stack tr>td:nth-child(9) br,.crud-lodges table.stack tr>td:nth-child(10) br{display:none}
+  .crud-lodges table.stack tr>td:nth-child(9) small,.crud-lodges table.stack tr>td:nth-child(10) small{margin-left:6px}
+  body:not(.show-opts) .crud-lodges table.stack tr>td:nth-child(2),body:not(.show-opts) .crud-lodges table.stack tr>td:nth-child(4),body:not(.show-opts) .crud-lodges table.stack tr>td:nth-child(5),
+  body:not(.show-opts) .crud-lodges table.stack tr>td:nth-child(6),body:not(.show-opts) .crud-lodges table.stack tr>td:nth-child(11){display:none}
+  .crud-lodges table.stack tr>td:nth-child(13){display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+  .crud-lodges table.stack tr>td:nth-child(13) a,.crud-lodges table.stack tr>td:nth-child(13) .btn{display:inline-flex;align-items:center;border:1px solid #c9d2e3;border-radius:9px;padding:6px 12px!important;min-height:36px;text-decoration:none;font-weight:600;background:#fff}
+  .crud-lodges table.stack td[colspan]{grid-column:1/-1}
+}
+.ep-fgrid .ep-reset[hidden]{display:none}
+@media screen and (max-width:1180px){body:not(.show-opts) .ep-grid{min-width:640px}.ep-grid .c-title{max-width:150px;white-space:normal}.ep-grid .c-province{max-width:120px}}
+/* ── Σύνταξη ευχών: πρώτα παραλήπτες και αποστολή ─────────────────────────────────────────────── */
+.greet-steps{background:#f4f7fc;border:1px solid #dfe5f1;border-radius:10px;padding:8px 12px;margin:6px 0 10px}
+.greet-steps small{display:block}
+.greet-tpl>.card{border:0;box-shadow:none;padding:8px 0 0}
+.bulk-send .btn.big{font-size:1.02rem}
+@media screen and (max-width:1180px){
+  .bulk-send{position:sticky;bottom:0;z-index:25;background:#ffffffee;backdrop-filter:blur(6px);border-top:2px solid #0b4fd6;border-radius:12px 12px 0 0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));margin:0}
+  .bulk-send .toolbar{flex-wrap:nowrap;align-items:center;gap:8px;margin:0}
+  .bulk-send .btn.big{flex:1 1 auto;min-height:46px}
+  .bulk-send .chk{white-space:nowrap;font-size:13px}
+}
+@media screen and (max-width:700px){
+  .gtbl table.stack tr.stack-head{display:none}
+  .gtbl table.stack tr{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;padding:8px 10px;margin-bottom:6px}
+  .gtbl table.stack tr>td{display:block;width:auto;padding:0;border:0;font-size:13px}
+  .gtbl table.stack td::before{content:none}
+  .gtbl table.stack tr>td:nth-child(1){grid-row:1/span 5}
+  .gtbl table.stack tr>td:nth-child(1) input{width:26px!important;height:26px;margin:2px 4px 0 0}
+  .gtbl table.stack tr>td:nth-child(2){font-size:15.5px}
+  .gtbl table.stack tr>td:nth-child(n+2){grid-column:2}
+  .gtbl table.stack tr>td:nth-child(3) small{display:none}
+  .gtbl table.stack tr>td:nth-child(5) .toolbar{margin:4px 0 0;gap:6px}
+  .gtbl table.stack tr>td:nth-child(5) [data-act=send]{font-size:0}
+  .gtbl table.stack tr>td:nth-child(5) [data-act=send]::before{content:"📤 Αποστολή";font-size:13px}
+  body:not(.show-opts) .gtbl table.stack tr>td:nth-child(4),body:not(.show-opts) .gtbl .altsend{display:none}
+}

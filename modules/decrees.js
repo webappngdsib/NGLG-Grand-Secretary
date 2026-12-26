@@ -805,7 +805,7 @@ ${choices.map((t) => { const k = t.formKey || templateKey(t); return `<option va
 <select name="action" id="dAction">${Object.entries({ ...ACTIONS, general: 'Γενική πράξη', characterize: 'ΧΑΡΑΚΤΗΡΙΖΟΜΕΝ' }).map(([k, v]) =>
   `<option value="${k}"${k === (gen ? (storedForm(d).characterize || query.action === 'characterize' ? 'characterize' : 'general') : m.action) ? ' selected' : ''}>${v}</option>`).join('')}</select>
 <label for="dSigner" style="margin-top:10px">Υπογραφές</label><select name="signer" id="dSigner"><option value="">Μέγας Γραμματεύς και Μέγας Διδάσκαλος</option><option value="${GM_SIGNER}"${d && isGmSigner(d.signer) ? ' selected' : ''}>Μόνο ο Μέγας Διδάσκαλος (επιστολόχαρτο «Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ»)</option></select></div>
-<div class="card"><div class="grid">${Object.entries(FORM_ART).map(([k, a]) =>
+<div class="card opt2"><div class="grid">${Object.entries(FORM_ART).map(([k, a]) =>
   `<div data-art-field="${k}"><label>Εικόνα «${a.label}»<input type="file" data-decree-art="${k}" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn small" hidden>Αφαίρεση εικόνας «${a.label}»</button></div>`).join('')}
 <label>Πλάτος «ΗΜΕΙΣ» (mm)<input name="hmeis_width" type="number" min="5" max="175" step="any" placeholder="Προεπιλογή" value="${esc(storedForm(d).hmeisWidth ?? '')}"></label>
 <label>Κατακόρυφη μετατόπιση «ΗΜΕΙΣ» (mm)<input name="hmeis_offset" type="number" step="any" value="${esc(storedForm(d).hmeisOffset ?? 0)}"><small class="muted">Θετική τιμή προς τα κάτω, αρνητική προς τα πάνω.</small></label></div>
@@ -849,9 +849,10 @@ ${[['top', 'Κενό πάνω'], ['left', 'Αριστερή εσοχή'], ['righ
 <b>ΕΥΑΡΕΣΤΟΥΜΕΘΑ ΝΑ ΑΠΟΝΕΙΜΩΜΕΝ</b> <b>την Τάξιν του Μεγάλου Διδασκάλου</b> δι’ Υπηρεσίας προς την Τεκτονικήν</p>
 <p class="muted">Δεν απαιτείται αξίωμα, τίτλος ή Τεκτονική Περίοδος· εισάγονται μόνο τα στοιχεία του Αδελφού.</p></div>
 <h2 id="peopleHead">Διοριζόμενοι Αδελφοί</h2><div id="people">${(list.length ? list : [{}]).map(personRow).join('')}</div></fieldset>
-<div class="toolbar"><button type="button" class="btn" data-act="addPerson"${gen ? ' hidden' : ''}>+ Προσθήκη Αδελφού</button><button class="btn primary">${d && d.id ? '💾 Αποθήκευση Διατάγματος' : 'Έκδοση Διατάγματος'}</button>
+<div class="more-row"><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button></div>
+<div class="toolbar form-actions"><button type="button" class="btn" data-act="addPerson"${gen ? ' hidden' : ''}>+ Προσθήκη Αδελφού</button><button type="button" class="btn mob-only" data-act="toPrev">👁 Προεπισκόπηση</button><button class="btn primary">${d && d.id ? '💾 Αποθήκευση Διατάγματος' : 'Έκδοση Διατάγματος'}</button>
 <a class="btn" href="${d && d.id ? '#/decrees/' + d.id : '#/decrees'}">Ακύρωση</a></div></form></div>
-<aside class="dec-live"><div class="dec-live-head">👁 Προεπισκόπηση <small class="muted">— ενημερώνεται καθώς συμπληρώνετε</small></div><div id="dprev" aria-live="polite"></div></aside></div>${infoTables()}` };
+<aside class="dec-live" id="dec-live"><div class="dec-live-head">👁 Προεπισκόπηση <small class="muted">— ενημερώνεται καθώς συμπληρώνετε</small></div><div id="dprev" aria-live="polite"></div></aside></div>${infoTables()}` };
 }
 
 function mountDecreeForm(el, d, m0) {
@@ -937,6 +938,7 @@ function mountDecreeForm(el, d, m0) {
     if (c.name) f.g_to_name.value = [f.g_to_name.value, c.name].filter(Boolean).join(' · ');
   });
   bind(el, {
+    toPrev() { const a = el.querySelector('#dec-live'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     addPerson() { const z = document.createElement('div'); z.innerHTML = personRow(); const r = z.firstElementChild; el.querySelector('#people').appendChild(r); wire(r); sync(); },
     rmPerson(_, b) { b.closest('.dec-person').remove(); },
   });
@@ -1561,10 +1563,10 @@ function archive({ query }) {
   if (query.to) xs = xs.filter((d) => (d.decree_date || '') <= query.to);
   return {
     title: 'Αρχείο Διαταγμάτων',
-    html: `<div class="hero"><div><h1>Αρχείο Διαταγμάτων</h1><p class="muted">Ανεξάρτητο από το Αρχείο Επιστολών.</p></div><div class="toolbar"><a class="btn primary" href="#/decrees/new">+ Νέο Διάταγμα</a>${protocolGreenBtn()}</div></div>${notice(query.msg)}
-<form class="filters" id="flt"><input name="q" value="${esc(query.q || '')}" placeholder="Αριθμός, περί, όνομα" autofocus><input type="date" name="from" value="${esc(query.from || '')}"><input type="date" name="to" value="${esc(query.to || '')}"><button>Αναζήτηση</button></form>
+    html: `<div class="hero"><div><h1>Αρχείο Διαταγμάτων</h1><p class="muted opt2">Ανεξάρτητο από το Αρχείο Επιστολών.</p></div><div class="toolbar"><a class="btn primary" href="#/decrees/new">+ Νέο Διάταγμα</a><span class="opt2">${protocolGreenBtn()}</span><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button></div></div>${notice(query.msg)}
+<form class="filters" id="flt"><input name="q" value="${esc(query.q || '')}" placeholder="Αριθμός, περί, όνομα" autofocus><input type="date" name="from" class="opt2" value="${esc(query.from || '')}"><input type="date" name="to" class="opt2" value="${esc(query.to || '')}"><button>Αναζήτηση</button></form>
 ${pend.length ? `<div class="card sync-card warn"><b>⚠ ${pend.length} Διατάγματα δεν έχουν περάσει στην Επετηρίδα και στο Μητρώο:</b> ${pend.map((d) => `<a href="#/decrees/${d.id}">${esc(decreeNo(d))}</a>`).join(', ')} — ανοίξτε το καθένα και πατήστε «🔄 Ενημέρωση Επετηρίδας & Μητρώου».</div>` : ''}
-<div class="dec-dense">${table(['Αρ. Διατάγματος', 'Αρ. Πρωτ.', 'Ημερομηνία', 'Περί', 'Αδελφοί', 'Αξίωμα / Τίτλος', 'Email', 'Ενέργειες'], xs.slice(0, 500).map((d) => [`<span class="official-number">${esc(decreeNo(d))}</span><br><small class="${d.status === 'ready' ? 'vok' : 'muted'}">${d.status === 'ready' ? '✓ Έτοιμο' : 'Πρόχειρο'}</small>${syncInfo(d) ? '<br><small class="vok" title="Η Επετηρίδα και το Μητρώο ενημερώθηκαν">✓ Επετηρίδα</small>' : pendIds.has(d.id) ? '<br><small class="vwarn">⚠ Επετηρίδα</small>' : ''}`, d.protocol_seq ? `<span class="official-number">${esc(String(d.protocol_seq))}</span>` : `<button type="button" class="btn small" data-act="addproto" data-id="${d.id}">➕ Αρ. πρωτοκόλλου</button>`, esc(fmtDate(d.decree_date)), esc(d.matter), esc(d.recipient_name), decreeOfficeCell(d), sentBadge(d) + (d.sent_at || decreeStage(d) !== 'final' ? '' : ` <button type="button" class="btn small" data-act="markSent" data-id="${d.id}" title="Για email που στάλθηκε εκτός εφαρμογής">✓ Στάλθηκε</button>`),
+<div class="dec-dense dec-archive">${table(['Αρ. Διατάγματος', 'Αρ. Πρωτ.', 'Ημερομηνία', 'Περί', 'Αδελφοί', 'Αξίωμα / Τίτλος', 'Email', 'Ενέργειες'], xs.slice(0, 500).map((d) => [`<span class="official-number">${esc(decreeNo(d))}</span><br><small class="${d.status === 'ready' ? 'vok' : 'muted'}">${d.status === 'ready' ? '✓ Έτοιμο' : 'Πρόχειρο'}</small>${syncInfo(d) ? '<br><small class="vok" title="Η Επετηρίδα και το Μητρώο ενημερώθηκαν">✓ Επετηρίδα</small>' : pendIds.has(d.id) ? '<br><small class="vwarn">⚠ Επετηρίδα</small>' : ''}`, d.protocol_seq ? `<span class="official-number">${esc(String(d.protocol_seq))}</span>` : `<button type="button" class="btn small" data-act="addproto" data-id="${d.id}">➕ Αρ. πρωτοκόλλου</button>`, esc(fmtDate(d.decree_date)), esc(d.matter), esc(d.recipient_name), decreeOfficeCell(d), sentBadge(d) + (d.sent_at || decreeStage(d) !== 'final' ? '' : ` <button type="button" class="btn small" data-act="markSent" data-id="${d.id}" title="Για email που στάλθηκε εκτός εφαρμογής">✓ Στάλθηκε</button>`),
   `${d.status === 'ready' ? '' : `<button type="button" class="btn small primary" data-act="readyRow" data-id="${d.id}" title="Πρόχειρο → Έτοιμο (κρατά τον αριθμό πρωτοκόλλου που έχει, αλλιώς δίνει τον επόμενο)">✅ Έτοιμο</button> `}<a href="#/decrees/${d.id}">Άνοιγμα</a> · ${!isGeneralDecree(d) && apps(d).length ? `<a class="btn small primary" href="#/decrees/${d.id}/intent${apps(d).length === 1 ? '?p=0' : ''}" title="Η επιστολή Πρόθεσης με συνημμένο PDF — αποστολή από info@">📤 Email Πρόθεσης</a> <a class="btn small intent-link" href="#/decrees/${d.id}/intent" title="Πρόθεση Διορισμού – Απονομής: μία επιστολή για κάθε Αδελφό του Διατάγματος">📨 Πρόθεση${d.protocol_seq ? ` <span class="official-number">${esc(String(d.protocol_seq))}</span>` : ''}</a> ${freeBox(d)} · ` : ''}${apps(d).length === 1 && !isGeneralDecree(d) ? `<a class="btn small" href="#/decrees/${d.id}/dress" title="Η ενδυμασία του τίτλου / αξιώματος του Διατάγματος">👔 Ενδυμασία</a> · ` : ''}<a href="#/decrees/${d.id}/edit">Επεξεργασία</a> · <a href="#/decrees/new?copy_from=${d.id}">Νέο πάνω σε αυτό</a> <button type="button" class="btn small danger" data-act="del" data-id="${d.id}">🗑 Διαγραφή</button>`]), 'Δεν βρέθηκαν Διατάγματα.')}</div>`,
     mount(el) {
       onSubmit(el.querySelector('#flt'), (q) => go('/decrees', q));
@@ -1600,7 +1602,7 @@ module({
       if (src) src = { ...src, id: undefined, protocol_seq: null, protocol_no: '', protocol_year: null, status: undefined };
       const { m, html } = decreeForm(src, query);
       const n = suggestDecreeNo();
-      return { title: 'Νέο Διάταγμα', html: `<div class="hero"><h1>Νέο Διάταγμα</h1><div class="toolbar">${protocolGreenBtn()}</div></div><div class="card decree-banner"><b>Προτεινόμενος αριθμός Διατάγματος: <span class="official-number">${n}/${new Date().getFullYear()}</span></b> (αλλάζει στο πεδίο «Αρ. Διατάγματος») · Ξεχωριστό αρχείο — δεν δημιουργεί επιστολή.</div>${html}`,
+      return { title: 'Νέο Διάταγμα', html: `<div class="hero"><h1>Νέο Διάταγμα</h1><div class="toolbar opt2">${protocolGreenBtn()}</div></div><div class="card decree-banner opt2"><b>Προτεινόμενος αριθμός Διατάγματος: <span class="official-number">${n}/${new Date().getFullYear()}</span></b> (αλλάζει στο πεδίο «Αρ. Διατάγματος») · Ξεχωριστό αρχείο — δεν δημιουργεί επιστολή.</div>${html}`,
         mount: (el) => mountDecreeForm(el, null, m) };
     },
     '/decrees/:id': viewDecree,

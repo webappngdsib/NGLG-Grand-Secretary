@@ -7665,3 +7665,36 @@ def test_mobile_primary_first_more_options(app):
     assert not app.page.evaluate("() => document.body.classList.contains('show-opts')")  # νέα σελίδα: ξανά τα βασικά
     assert not app.page.is_visible('.protonext') and app.page.is_visible('.hero a:has-text("+ Νέα Επιστολή")')
     app.page.set_viewport_size({'width': 1280, 'height': 900})
+
+
+def test_mobile_decrees_members_visits_primary_first(app):
+    """Κινητό / Fold: Διατάγματα, Μητρώο, Επισκέψεις — πρώτα τα βασικά, τα υπόλοιπα με «⚙ Περισσότερες επιλογές»· χωρίς οριζόντια κύλιση."""
+    app.connect_local()
+    add_member(app)
+    mid = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.all('member_registry')[0].id; }")
+    app.page.set_viewport_size({'width': 380, 'height': 820})
+    no_overflow = "() => document.documentElement.scrollWidth <= window.innerWidth + 1"
+    # Νέο Διάταγμα: βασικά πεδία, σταθερή μπάρα με «👁 Προεπισκόπηση», οι ρυθμίσεις εικόνων κρυφές
+    app.go('/decrees/new')
+    app.page.wait_for_selector('#df .form-actions')
+    assert app.page.evaluate(no_overflow)
+    assert app.page.is_visible('[name=decree_no]') and app.page.is_visible('#df [data-act=toPrev]') and not app.page.is_visible('[name=hmeis_width]')
+    app.page.click('#df .more-toggle')
+    assert app.page.is_visible('[name=hmeis_width]')
+    # Αρχείο Διαταγμάτων
+    app.go('/decrees')
+    assert app.page.evaluate(no_overflow) and app.page.is_visible('.hero .more-toggle') and not app.page.is_visible('#flt [name=from]')
+    # Μητρώο: πρώτα η αναζήτηση· καρτέλα μέλους με τα βασικά
+    app.go('/members')
+    assert app.page.evaluate(no_overflow) and app.page.is_visible('#msq') and not app.page.is_visible('.mc-cta') and not app.page.is_visible('[data-act=export]')
+    app.go(f'/members/{mid}')
+    assert app.page.is_visible('#mf [name=surname]') and app.page.is_visible('#mf [name=mobile]') and not app.page.is_visible('#mf [name=other_emails]') and not app.page.is_visible('#mf [name=surname_variants]')
+    app.page.click('.more-toggle')
+    assert app.page.is_visible('#mf [name=other_emails]')
+    # Επισκέψεις: «+ Νέα επίσκεψη» και αναζήτηση· τα υπόλοιπα κουμπιά και φίλτρα κρυφά
+    app.go('/visits')
+    assert app.page.evaluate(no_overflow) and app.page.is_visible('.visits-top a[href="#/visits/new"]') and app.page.is_visible('#flt [name=q]')
+    assert not app.page.is_visible('.visits-top [data-act=listPdf]') and not app.page.is_visible('#flt [name=prov]')
+    app.page.click('.visits-top .more-toggle')
+    assert app.page.is_visible('.visits-top [data-act=listPdf]') and app.page.is_visible('#flt [name=prov]')
+    app.page.set_viewport_size({'width': 1280, 'height': 900})

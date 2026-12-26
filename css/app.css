@@ -1032,3 +1032,80 @@ input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
 }
 @media screen and (max-width:700px){.let-dense table.stack tr.stack-head{display:none}}
 @media screen and (max-width:1180px){body:not(.show-opts) #lf .toolbar.opt2+small{display:none}}
+/* ── Διατάγματα σε κινητό / Fold ─────────────────────────────────────────────────────────────── */
+.mob-only{display:none}
+@media screen and (max-width:1180px){
+  .mob-only{display:inline-flex}
+  body:not(.show-opts) #df small.muted{display:none}
+  #df .form-actions{margin:8px 0 0;border-radius:10px 10px 0 0}
+  /* Λίστα ελέγχου: μόνο το τρέχον βήμα αναλυτικά· τα υπόλοιπα μία γραμμή */
+  .dec-check-list li{padding:5px 8px;gap:8px}
+  .dec-check-list li:not(.cur) small{display:none}
+  .dec-check-list li.done .a{display:none}
+  .dec-check-list li .b b{font-size:14px}
+  body:not(.show-opts) .dec-archive .free-box,body:not(.show-opts) .dec-archive .intent-link,body:not(.show-opts) .dec-archive a[href$="/dress"],
+  body:not(.show-opts) .dec-archive a[href*="copy_from"],body:not(.show-opts) .dec-archive [data-act=del],body:not(.show-opts) .dec-archive [data-act=markSent]{display:none!important}
+}
+@media screen and (max-width:700px){
+  .dec-archive table.stack tr.stack-head{display:none}
+  .dec-archive table.stack tr{display:grid;grid-template-columns:auto auto 1fr;gap:3px 10px;align-items:start;padding:9px 11px;margin-bottom:8px}
+  .dec-archive table.stack tr>td{display:block;width:auto;padding:0;border:0;font-size:13px}
+  .dec-archive table.stack td::before{content:none}
+  .dec-archive table.stack tr>td:nth-child(5){grid-column:1/-1;order:-3;font-weight:700;font-size:15px;color:#0b2f63}
+  .dec-archive table.stack tr>td:nth-child(6){grid-column:1/-1;order:-2}
+  .dec-archive table.stack tr>td:nth-child(4){grid-column:1/-1;order:-1;color:#5b6475}
+  .dec-archive table.stack tr>td:nth-child(1) br{display:none}.dec-archive table.stack tr>td:nth-child(1) small{margin-left:6px}
+  .dec-archive table.stack tr>td:nth-child(1){grid-column:1/-1}
+  .dec-archive table.stack tr>td:nth-child(7){grid-column:1/-1;font-size:12px}
+  .dec-archive table.stack tr>td:nth-child(8){grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:0;margin-top:5px}
+  .dec-archive table.stack tr>td:nth-child(8)>*{font-size:13.5px;margin:0}
+  .dec-archive table.stack tr>td:nth-child(8) a,.dec-archive table.stack tr>td:nth-child(8) .btn{display:inline-flex;align-items:center;border:1px solid #c9d2e3;border-radius:9px;padding:7px 12px!important;min-height:38px;text-decoration:none;font-weight:600;font-size:13.5px!important}
+  .dec-archive table.stack tr>td:nth-child(8) a:not(.btn){background:#fff}
+  .dec-archive table.stack td[colspan]{grid-column:1/-1}
+}
+/* ── Μητρώο Μελών & Επισκέψεις σε κινητό / Fold: πρώτα αναζήτηση και βασικά στοιχεία ───────────────── */
+@media screen and (max-width:1180px){
+  body:not(.show-opts) .members-top .btn:not(.primary):not(.more-toggle){display:none}
+  body:not(.show-opts) #impBox,body:not(.show-opts) .card.gs-set{display:none!important}
+  /* καρτέλα μέλους: Επώνυμο, Όνομα, Email, Κινητό, Βαθμός, Ενεργός, Στοές — τα υπόλοιπα στις «Περισσότερες επιλογές» */
+  body:not(.show-opts) #mf .grid>div:has(>[name=diploma_no]),body:not(.show-opts) #mf .grid>div:has(>[name=registry_no]),body:not(.show-opts) #mf .grid>div:has(>input[disabled]),
+  body:not(.show-opts) #mf .grid>div:has(>[name=surname_variants]),body:not(.show-opts) #mf .grid>div:has(>[name=first_name_variants]),
+  body:not(.show-opts) #mf .grid>div:has(>[name=other_emails]),body:not(.show-opts) #mf .grid>div:has(>[name=other_mobiles]),body:not(.show-opts) #mf .grid>div:has(>[name=no_contact]),
+  body:not(.show-opts) #mf .grid>div:has(>input[type=date]),body:not(.show-opts) #mf .grid>div:has(>[name=mm_lodge_name]),body:not(.show-opts) #mf .grid>div:has(>[name=mm_lodge_number]),
+  body:not(.show-opts) #mf .grid>div:has(>[name=deregistered_note]),body:not(.show-opts) #mf .grid>div:has(>[name=additional_lodges]){display:none}
+  #mf .form-actions{margin:8px 0 0}
+  body:not(.show-opts) .visits-top .btn:not([href="#/visits/new"]):not(.more-toggle),body:not(.show-opts) .vsum,body:not(.show-opts) .vfilters select,body:not(.show-opts) .vfilters label{display:none!important}
+  .visits-hero h1{font-size:1.15rem}
+}
+@media screen and (max-width:700px){
+  /* Μητρώο: κάθε μέλος μία συμπαγής κάρτα — όνομα, κινητό, email, Στοές */
+  .memtable table.stack tr.stack-head{display:none}
+  .memtable table.stack tr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;padding:9px 11px;margin-bottom:8px}
+  .memtable table.stack tr>td{display:block;width:auto;padding:0;border:0;font-size:13.5px}
+  .memtable table.stack td::before{content:none}
+  .memtable table.stack tr>td:nth-child(3){order:-5;font-weight:700;font-size:16px;color:#0b2f63}
+  .memtable table.stack tr>td:nth-child(4){order:-4;font-weight:700;font-size:16px;color:#0b2f63}
+  .memtable table.stack tr>td:nth-child(2){order:-3;justify-self:end}
+  .memtable table.stack tr>td:nth-child(6),.memtable table.stack tr>td:nth-child(5),.memtable table.stack tr>td:nth-child(8),.memtable table.stack tr>td:nth-child(9),.memtable table.stack tr>td:nth-child(11){grid-column:1/-1}
+  .memtable table.stack tr>td:nth-child(6){order:-2;font-size:15px}.memtable table.stack tr>td:nth-child(5){order:-1}
+  .memtable table.stack tr>td:nth-child(6):empty,.memtable table.stack tr>td:nth-child(5):empty,.memtable table.stack tr>td:nth-child(8):empty{display:none}
+  .memtable table.stack tr>td:nth-child(9){color:#5b6475}
+  body:not(.show-opts) .memtable table.stack tr>td:nth-child(1),body:not(.show-opts) .memtable table.stack tr>td:nth-child(7),body:not(.show-opts) .memtable table.stack tr>td:nth-child(10){display:none}
+  .memtable table.stack tr>td:nth-child(11){display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+  .memtable table.stack tr>td:nth-child(11) a,.memtable table.stack tr>td:nth-child(11) .btn{display:inline-flex;align-items:center;border:1px solid #c9d2e3;border-radius:9px;padding:7px 12px!important;min-height:38px;text-decoration:none;font-weight:600;background:#fff}
+  .memtable table.stack td[colspan]{grid-column:1/-1}
+}
+@media screen and (max-width:1180px){
+  form .form-actions{align-items:center}
+  #df .form-actions,#mf .form-actions{flex-wrap:wrap;overflow-x:visible}
+  #df .form-actions .btn,#mf .form-actions .btn{flex:1 1 auto}
+  .dec-formcol,.dec-split{min-width:0;max-width:100%}
+  #df select,#df input{max-width:100%}
+}
+@media screen and (max-width:1180px){
+  body:not(.show-opts) #mf .form-actions>*:not(.primary):not([href="#/members"]){display:none}
+  #mf .form-actions{flex-wrap:nowrap}
+  #df .form-actions{flex-wrap:nowrap;overflow-x:visible}
+  #df .form-actions .btn{flex:1 1 0;min-width:0;white-space:normal;font-size:13px;line-height:1.2;padding:6px 8px;text-align:center}
+  #df .form-actions a.btn{display:none}
+}

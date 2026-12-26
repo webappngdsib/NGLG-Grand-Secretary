@@ -1109,3 +1109,37 @@ input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
   #df .form-actions .btn{flex:1 1 0;min-width:0;white-space:normal;font-size:13px;line-height:1.2;padding:6px 8px;text-align:center}
   #df .form-actions a.btn{display:none}
 }
+/* ── Εορτολόγιο & ΣΓΥ σε κινητό / Fold ───────────────────────────────────────────────────────── */
+@media screen and (max-width:1180px){
+  body:not(.show-opts) .sgy-top .btn:not(.primary):not(.more-toggle){display:none}
+  /* «✉ Ευχές στους επιλεγμένους» πάντα στο κάτω μέρος της οθόνης */
+  #sel{padding-bottom:70px}
+  #sel>.nd-actions{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:#ffffffee;backdrop-filter:blur(6px);border-top:1px solid #d8deea;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:nowrap}
+  #sel>.nd-actions .btn{flex:1 1 auto;min-height:44px}
+  .ndf{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.ndf button{grid-column:1/-1}.ndf label{margin:0}
+  h2.ndday{font-size:1.1rem;margin:14px 0 4px}
+}
+@media screen and (max-width:700px){
+  /* Εορτάζοντες: κουτάκι επιλογής + όνομα σε μία γραμμή, από κάτω Στοά · κινητό · email */
+  #sel table.stack tr.stack-head,.sgy-list table.stack tr.stack-head{display:none}
+  #sel table.stack tr{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:center;padding:7px 10px;margin-bottom:6px}
+  #sel table.stack tr>td{display:block;width:auto;padding:0;border:0;font-size:13px}
+  #sel table.stack td::before,.sgy-list table.stack td::before{content:none}
+  #sel table.stack tr>td:nth-child(1){grid-row:1/span 4;align-self:start}
+  #sel table.stack tr>td:nth-child(1) input{width:26px!important;height:26px;margin:2px 4px 0 0}
+  #sel table.stack tr>td:nth-child(2){font-size:15.5px;color:#0b2f63}
+  #sel table.stack tr>td:nth-child(n+3){grid-column:2;color:#5b6475}
+  #sel .card{padding:8px}
+  /* Μέλη ΣΓΥ: κάρτα με όνομα, ιδιότητα, email, κινητό */
+  .sgy-list table.stack tr{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;padding:8px 11px;margin-bottom:7px}
+  .sgy-list table.stack tr>td{display:block;width:auto;padding:0;border:0;font-size:13.5px}
+  .sgy-list table.stack tr>td:nth-child(1){color:#5b6475}
+  .sgy-list table.stack tr>td:nth-child(2){font-weight:700;font-size:15.5px;color:#0b2f63}
+  .sgy-list table.stack tr>td:nth-child(n+3){grid-column:1/-1}
+  .sgy-list table.stack tr>td:nth-child(3){color:#7a5a12}
+  .sgy-list table.stack tr>td:empty{display:none}
+  body:not(.show-opts) .sgy-list table.stack tr>td:nth-child(4){display:none}
+  .sgy-list table.stack tr>td:nth-child(7){display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .sgy-list table.stack td[colspan],#sel table.stack td[colspan]{grid-column:1/-1}
+}
+@media screen and (max-width:1180px){.ndf label{display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:13px}.ndf input[type=date]{width:100%;min-width:0;box-sizing:border-box}.ndf label.opt2{flex-direction:row;align-items:center;grid-column:1/-1}}

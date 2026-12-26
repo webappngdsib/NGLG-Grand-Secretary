@@ -170,22 +170,22 @@ function sgyPage({ query = {} }, inRegistry = false) {
   return {
     title: inRegistry ? 'Μητρώο Μελών ΣΓΥ' : 'ΣΓΥ',
     html: `${back}<div class="hero"><div><h1>🏛 ${inRegistry ? 'Μητρώο Μελών ΣΓΥ' : 'ΣΓΥ — Συμβούλιο Γενικών Υποθέσεων'}</h1>
-<p class="muted">${xs.length} μέλη · ${emails.length} με email · ${xs.filter((x) => waNo(x.m)).length} με κινητό. Εκ του αξιώματος (Καν. 216) και διοριζόμενα (Καν. 217) έρχονται αυτόματα από τα Διατάγματα και την Επετηρίδα· τα εκλεγόμενα (Καν. 218–219) προστίθενται εδώ.</p></div>
-<div class="toolbar"><a class="btn primary" href="${sgyLetterUrl()}">✉ Νέα Επιστολή προς ΣΓΥ</a><a class="btn" href="#/sgy/attendance">📋 Παρουσιολόγιο</a><button type="button" class="btn" data-act="wa">💬 WhatsApp σε όλους</button>${protocolGreenBtn()}</div></div>
-${sgyCards()}
+<p class="muted opt2">${xs.length} μέλη · ${emails.length} με email · ${xs.filter((x) => waNo(x.m)).length} με κινητό. Εκ του αξιώματος (Καν. 216) και διοριζόμενα (Καν. 217) έρχονται αυτόματα από τα Διατάγματα και την Επετηρίδα· τα εκλεγόμενα (Καν. 218–219) προστίθενται εδώ.</p></div>
+<div class="toolbar sgy-top"><a class="btn primary" href="${sgyLetterUrl()}">✉ Νέα Επιστολή προς ΣΓΥ</a><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button><a class="btn" href="#/sgy/attendance">📋 Παρουσιολόγιο</a><button type="button" class="btn" data-act="wa">💬 WhatsApp σε όλους</button>${protocolGreenBtn()}</div></div>
+<div class="opt2">${sgyCards()}</div>
 <div class="card noprint" id="sgyWa" hidden><h3 style="margin-top:0">💬 Μήνυμα WhatsApp προς τα μέλη του ΣΓΥ</h3><textarea id="sgyWaText" rows="4">Αγαπητέ Αδελφέ,\n\n</textarea>
 <p class="muted">Πατήστε ένα-ένα τα ονόματα: ανοίγει η συνομιλία με έτοιμο το μήνυμα (το WhatsApp δεν επιτρέπει μαζική αποστολή από σύνδεσμο).</p><div class="sgy-walist">${xs.filter((x) => usable(x) && waNo(x.m)).map((x) => `<a class="btn small wa-btn" target="_blank" rel="noopener" data-wa="${waNo(x.m)}" href="https://wa.me/${waNo(x.m)}">${esc(`${x.m.surname} ${x.m.first_name}`)}</a>`).join(' ')}</div></div>
-<div class="toolbar noprint"><button type="button" class="btn small" data-act="copyEmails">📋 Αντιγραφή email (${emails.length})</button><button type="button" class="btn small" data-act="copyMobiles">📋 Αντιγραφή κινητών</button>
+<div class="toolbar noprint opt2"><button type="button" class="btn small" data-act="copyEmails">📋 Αντιγραφή email (${emails.length})</button><button type="button" class="btn small" data-act="copyMobiles">📋 Αντιγραφή κινητών</button>
 ${exportBar()}<a class="btn small" href="mailto:?bcc=${encodeURIComponent(emails.join(','))}">✉ Email σε όλους (Bcc)</a><button type="button" class="btn small" data-act="xlsx">⬇ Excel ΣΓΥ (ιδιότητες)</button><button type="button" class="btn small" data-act="print">🖨 Εκτύπωση</button></div>
 <form class="filters noprint" id="sgyFlt"><input name="q" value="${esc(query.q || '')}" placeholder="Αναζήτηση: όνομα, ιδιότητα, email, MM/M"><button>Αναζήτηση</button></form>
-<div class="print-area">${table(['Α/Α', 'Ονοματεπώνυμο (Μητρώο)', 'Ιδιότητα στο ΣΓΥ', 'Επετηρίδα', 'Email', 'Κινητό', ''], rows, 'Δεν υπάρχουν μέλη ΣΓΥ — προσθέστε από κάτω.')}</div>
-<details class="card fold noprint" open><summary><b>+ Προσθήκη μέλους ΣΓΥ</b></summary><div class="grid" style="margin-top:10px">
+<div class="print-area sgy-list">${table(['Α/Α', 'Ονοματεπώνυμο (Μητρώο)', 'Ιδιότητα στο ΣΓΥ', 'Επετηρίδα', 'Email', 'Κινητό', ''], rows, 'Δεν υπάρχουν μέλη ΣΓΥ — προσθέστε από κάτω.')}</div>
+<details class="card fold noprint opt2" open><summary><b>+ Προσθήκη μέλους ΣΓΥ</b></summary><div class="grid" style="margin-top:10px">
 <div class="full"><label>🔎 Μέλος του Μητρώου</label><input id="sgyFind" placeholder="Επώνυμο, όνομα, MM/M, email ή κινητό" autocomplete="off"><input type="hidden" id="sgyMid"><small class="muted" id="sgyPicked"></small></div>
 <div><label>Ιδιότητα στο ΣΓΥ</label><input id="sgyRole" value="Μέλος" list="sgyRoles"><datalist id="sgyRoles">${['Μέλος', 'Πρόεδρος', 'Αντιπρόεδρος', 'Αμέσως Πρώην Πρόεδρος', 'Γραμματεύς', 'Διοριζόμενο Μέλος', 'Εκλεγόμενο Μέλος', ...EX_OFFICIO].map((r) => `<option value="${esc(r)}">`).join('')}</datalist></div>
 <div><label>Βάση</label><select id="sgyBasis">${Object.entries(SGY_BASIS).map(([k, v]) => `<option value="${k}"${k === '218' ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
 <div><label>Επαρχία / Στοές Κέντρου</label><input id="sgyProv" placeholder="π.χ. Μακεδονίας ή Στοές Κέντρου"></div><div><label>Θητεία</label><input id="sgyTerm" placeholder="π.χ. 2026–2029"></div>
 </div><div class="toolbar"><button type="button" class="btn primary" data-act="add">+ Προσθήκη στο ΣΓΥ</button></div></details>
-<details class="card fold noprint"><summary><b>📥 Ταυτοποίηση λίστας ονομάτων / email / κινητών στο Μητρώο</b></summary>
+<details class="card fold noprint opt2"><summary><b>📥 Ταυτοποίηση λίστας ονομάτων / email / κινητών στο Μητρώο</b></summary>
 <p class="muted">Επικολλήστε μία γραμμή ανά Αδελφό (όνομα, email ή κινητό — π.χ. από email προς το ΣΓΥ ή από ομάδα Επαφών Google). Η εφαρμογή βρίσκει ποιος είναι στο Μητρώο, με τίτλο, αξίωμα και στοιχεία· μετά «Προσθήκη».</p>
 <label class="dz-file">⬆ ή Excel με τα μέλη (στήλες Ονοματεπώνυμο ή Επώνυμο/Όνομα, Email, Κινητό)<input type="file" id="sgyXlsx" accept=".xlsx,.xls,.csv"></label>
 <textarea id="sgyList" rows="6" placeholder="Παπαδόπουλος Γεώργιος <g.papadopoulos@example.com>&#10;6944123456&#10;…"></textarea>

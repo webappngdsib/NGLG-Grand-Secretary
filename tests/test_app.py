@@ -7698,3 +7698,23 @@ def test_mobile_decrees_members_visits_primary_first(app):
     app.page.click('.visits-top .more-toggle')
     assert app.page.is_visible('.visits-top [data-act=listPdf]') and app.page.is_visible('#flt [name=prov]')
     app.page.set_viewport_size({'width': 1280, 'height': 900})
+
+
+def test_mobile_namedays_sgy_primary_first(app):
+    """Κινητό / Fold: Εορτολόγιο και ΣΓΥ — πρώτα τα βασικά, χωρίς οριζόντια κύλιση· «Ευχές στους επιλεγμένους» σταθερό κάτω."""
+    app.connect_local()
+    add_member(app)
+    app.page.set_viewport_size({'width': 380, 'height': 820})
+    no_overflow = "() => document.documentElement.scrollWidth <= window.innerWidth + 1"
+    app.go('/namedays')
+    assert app.page.evaluate(no_overflow)
+    assert app.page.is_visible('#flt [name=frm]') and not app.page.is_visible('[data-act=xlsx]') and not app.page.is_visible('#flt [name=mail]')
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('#sel .nd-actions')).position") == 'fixed'
+    app.page.click('.more-toggle')
+    assert app.page.is_visible('[data-act=xlsx]') and app.page.is_visible('#flt [name=mail]')
+    app.go('/sgy')
+    assert app.page.evaluate(no_overflow)
+    assert app.page.is_visible('.sgy-top a.primary') and app.page.is_visible('#sgyFlt [name=q]') and not app.page.is_visible('[data-act=copyEmails]') and not app.page.is_visible('#sgyFind')
+    app.page.click('.sgy-top .more-toggle')
+    assert app.page.is_visible('[data-act=copyEmails]') and app.page.is_visible('#sgyFind')
+    app.page.set_viewport_size({'width': 1280, 'height': 900})

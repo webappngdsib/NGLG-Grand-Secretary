@@ -345,12 +345,12 @@ function listPage({ query }) {
   }).join('') || emptyRange(frm, to);
   return {
     title: 'Εορτολόγιο',
-    html: `<h1>🎉 Εορτολόγιο</h1>${notice(query.msg)}${covHtml}<div class="toolbar"><a class="btn" href="#/namedays/report">Αναφορά ευχών σήμερα (ΜΔ)</a><button class="btn" data-act="xlsx">⬇ Excel εορταζόντων</button><a class="btn" href="#/namedays/calendar">Εορτολόγιο ονομάτων</a></div>
+    html: `<h1>🎉 Εορτολόγιο</h1>${notice(query.msg)}<div class="opt2">${covHtml}</div><div class="more-row"><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button></div><div class="toolbar opt2"><a class="btn" href="#/namedays/report">Αναφορά ευχών σήμερα (ΜΔ)</a><button class="btn" data-act="xlsx">⬇ Excel εορταζόντων</button><a class="btn" href="#/namedays/calendar">Εορτολόγιο ονομάτων</a></div>
 <form class="card ndf" id="flt"><label>Από <input type="date" name="frm" value="${esc(frm)}"></label><label>Έως <input type="date" name="to" value="${esc(to)}"></label>
-<label><input type="checkbox" name="mail"${query.mail ? ' checked' : ''}> Μόνο με email</label><label><input type="checkbox" name="hide"${query.hide ? ' checked' : ''}> Απόκρυψη όσων έλαβαν ευχές</label><button>Προβολή</button></form>
+<label class="opt2"><input type="checkbox" name="mail"${query.mail ? ' checked' : ''}> Μόνο με email</label><label class="opt2"><input type="checkbox" name="hide"${query.hide ? ' checked' : ''}> Απόκρυψη όσων έλαβαν ευχές</label><button>Προβολή</button></form>
 <p class="ndrange">📅 Εορτάζοντες <b>από ${esc(dayStr(frm))}${to !== frm ? ` έως ${esc(dayStr(to))}` : ''}</b> — μόνο αυτό το διάστημα</p>
 <p><b>${people}</b> εορτάζοντες · <b>${new Set(gs.map((g) => g.date)).size}</b> ημέρες · <b>${withMail}</b> με email · <b>${gs.length}</b> εορτές</p>
-<form id="sel"><div class="toolbar"><button class="btn primary">✉ Ευχές στους επιλεγμένους</button><button type="button" class="btn" data-act="all">Επιλογή όλων</button></div>${body}</form>`,
+<form id="sel"><div class="toolbar nd-actions"><button class="btn primary">✉ Ευχές στους επιλεγμένους</button><button type="button" class="btn" data-act="all">Επιλογή όλων</button></div>${body}</form>`,
     mount(el) {
       onSubmit(el.querySelector('#flt'), (d) => go('/namedays', { frm: d.frm, to: d.to, mail: d.mail ? '1' : '', hide: d.hide ? '1' : '' }));
       // αλλαγή ημερομηνίας/φίλτρου → η λίστα ενημερώνεται αμέσως (χωρίς «Προβολή»)· «Έως» πριν από «Από» → ίδια ημέρα

@@ -7882,8 +7882,13 @@ def test_epeteirida_diatagmata_page(app):
     assert book['all'][2] == 2 and book['all'][3] == 2 and book['all'][0] == book['all'][1] + 3 + 2 and book['all'][4] == [] and book['all'][5] == 'ΔΙΑΤΑΓΜΑΤΑ ΚΑΙ ΕΠΕΤΗΡΙΔΑ', book
     assert book['all'][6] == ['ΠΑΡΑΡΤΗΜΑ Α΄: Επετηρίδα Μεγάλων Αξιωματικών — αλφαβητικά', 'ΠΑΡΑΡΤΗΜΑ Β΄: Τάξις Μεγάλου Διδασκάλου'], book['all'][6]
     assert book['alpha'] == ['Δεύτερος Αναπληρωτής|1', 'Τεστάκης Πρώτος|2'] and book['rank'][0].startswith('1|'), (book['alpha'], book['rank'])  # αλφαβητικά κατά επώνυμο· κατά τάξη από τον Νο 1
-    assert 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος 2026' in book['cover'] and 'Περιέχει: Έτη 2018–2024' in book['cover'] and 'ΠΑΡΑΡΤΗΜΑ Α΄' in book['cover'] and '2018: 2' in book['cover'], book['cover']
+    assert 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος 2026' in book['cover'] and 'Περιέχει: Έτη 2018–2024' in book['cover'] and 'ΠΑΡΑΡΤΗΜΑ Α΄' in book['cover'] and '2018: 1' in book['cover'] and 'Επαρχιακά Διατάγματα' in book['cover'], book['cover']
     assert 'ΠΑΡΑΡΤΗΜΑ' not in book['coverOne'] and 'Έτος 2018' in book['coverOne']
+    assert 'ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in book['coverOne'] and 'Σεβτ. Αδ. Ιωάννης Μπενετάτος' in book['coverOne'] and 'Επαρχιακά Διατάγματα 1' in book['coverOne'].replace(' — ', ' '), book['coverOne']
+    order = app.page.evaluate("""async () => { const m = await import('./modules/epeteirida-diatagmata.js'); let rows = [];
+      const obs = new MutationObserver(() => { for (const t of document.querySelectorAll('.epd-sheet')) if (/Ευρετήριο/.test(t.querySelector('h2')?.textContent || '')) rows = [...t.querySelectorAll('tbody tr')].map((r) => r.cells[0].textContent + ' ' + r.cells[2].textContent); });
+      obs.observe(document.body, { childList: true, subtree: true }); await m.makeBook([2018, 2024]); obs.disconnect(); return rows; }""")
+    assert order == ['305/2018 ΕΜΣτΕ', '415/2024 ΕΜΣτΕ', '1/2018 ΕπΜΣτ. Αθηνών'], order  # πρώτα της Μεγάλης Γραμματείας, πίσω τα Επαρχιακά
     app.page.click('.epd-book [data-bookall="0"]')
     assert app.page.is_disabled('.epd-book [data-act=book]')
     app.page.click('.epd-book [data-bookall="1"]')

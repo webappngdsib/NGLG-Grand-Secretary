@@ -12,7 +12,7 @@ import { canonicalId, person, deceasedMark } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { precedenceOf } from './decree-catalog.js';
 import { historyDetails, historyText } from './office-history.js';
-import { buildBook, yearsLabel, bookTitle, BOOK_EDITOR, BOOK_YEAR } from './epd-book.js';
+import { buildBook, yearsLabel, bookTitle, BOOK_EDITOR, BOOK_YEAR, BOOK_GM } from './epd-book.js';
 
 export const EPD_PATH = '/epeteirida-diatagmata';
 const TABS = [['dec', '📄 Διατάγματα'], ['max', '🏛 ΜΑΞ ανά έτος'], ['gen', '📜 Γενική Επετηρίδα'], ['tmd', '⭐ Τάξις Μεγάλου Διδασκάλου'], ['book', '📕 Βιβλίο PDF']];
@@ -182,8 +182,8 @@ ${tools(`${xs.length} Αδελφοί με την Τάξη Μεγάλου Διδ�
 <div class="epd-order"${o.epeteirida ? '' : ' hidden'}><label><input type="radio" name="bord" data-border="alpha"${o.order === 'alpha' ? ' checked' : ''}> Αλφαβητικά (κατά επώνυμο)</label><label><input type="radio" name="bord" data-border="rank"${o.order === 'rank' ? ' checked' : ''}> Κατά αύξουσα τάξη τίτλων (από τον Νο 1)</label></div>
 <label class="epd-opt"><input type="checkbox" data-bopt="tmd"${o.tmd ? ' checked' : ''}><span><b>Παράρτημα: Τάξις Μεγάλου Διδασκάλου</b> — ${tmd.length} Αδελφοί, από τον νεώτερο έως τον αρχαιότερο, με το Διάταγμα και την ημερομηνία του</span></label>
 <label class="epd-opt"><input type="checkbox" data-bopt="officers"${o.officers ? ' checked' : ''}><span><b>Παράρτημα: Μεγάλοι Αξιωματικοί των ετών</b> — οι διορισμοί κάθε επιλεγμένου έτους, κατά τάξη προβαδίσματος</span></label></div>
-<div class="card epd-book epd-book-sum"><h2>③ Το βιβλίο σας</h2>${ys.length ? `<div class="epd-book-prev"><div class="epd-book-mini"><small>ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</small><b>${esc(title)}</b><i>${esc(yearsLabel(ys, ys.length === allYears.length))}</i><em>Επιμέλεια Εκδόσεως ${esc(BOOK_EDITOR)} ${BOOK_YEAR}</em></div>
-<ul><li><b>Εξώφυλλο</b> με τίτλο «${esc(title)}», τα έτη και τα περιεχόμενα</li><li><b>Ευρετήριο</b> ${nd.length} Διαταγμάτων</li><li><b>${nd.filter((d) => d.file).length} Διατάγματα</b> αυτούσια (PDF)</li>${apx.map((a, i) => `<li><b>Παράρτημα ${'ΑΒΓ'[i]}΄:</b> ${esc(a)}</li>`).join('')}</ul></div>` : '<p class="muted">Σημειώστε τουλάχιστον ένα έτος στο βήμα ①.</p>'}
+<div class="card epd-book epd-book-sum"><h2>③ Το βιβλίο σας</h2>${ys.length ? `<div class="epd-book-prev"><div class="epd-book-mini"><small>ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ<br>${esc(BOOK_GM)}</small><small>ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</small><b>${esc(title)}</b><i>${esc(yearsLabel(ys, ys.length === allYears.length))}</i><em>Επιμέλεια Εκδόσεως ${esc(BOOK_EDITOR)} ${BOOK_YEAR}</em></div>
+<ul><li><b>Εξώφυλλο</b> με τίτλο «${esc(title)}», τα έτη και τα περιεχόμενα</li><li><b>Ευρετήριο</b> ${nd.length} Διαταγμάτων</li><li><b>${nd.filter((d) => d.file).length} Διατάγματα</b> αυτούσια (PDF) — πρώτα της Μεγάλης Γραμματείας${nd.some((d) => d.issuer !== GL) ? ` και πίσω τα ${nd.filter((d) => d.issuer !== GL).length} Επαρχιακά` : ''}</li>${apx.map((a, i) => `<li><b>Παράρτημα ${'ΑΒΓ'[i]}΄:</b> ${esc(a)}</li>`).join('')}</ul></div>` : '<p class="muted">Σημειώστε τουλάχιστον ένα έτος στο βήμα ①.</p>'}
 <div class="toolbar"><button type="button" class="btn primary epd-book-go" data-act="book"${ys.length ? '' : ' disabled'}>📕 Δημιουργία βιβλίου PDF</button><span class="muted epd-count" id="epdBookMsg">${ys.length ? esc(`${yearsLabel(ys, ys.length === allYears.length)} · ${nd.length} Διατάγματα${ys.length > 4 ? ' · για πολλά έτη χρειάζεται λίγα λεπτά' : ''}`) : ''}</span></div></div>` };
         },
       };
@@ -251,7 +251,7 @@ export async function makeBook(yearList, opt = {}, onProgress) {
   return buildBook({ years: [...ys], allYears: [...every].every((y) => ys.has(y)), officers,
     roll: opt.epeteirida ? generalRoll().map((x) => ({ n: x.n, name: x.name, sortName: fold(x.name), title: T(x.e.title), honorific: T(x.e.honorific), decree: x.decree, current: T(x.e.current), tmd: Number(x.e.tmd) ? T(x.e.tmd_decree) || 'ΝΑΙ' : '', history: x.id ? historyText(x.id, { skip: x.e }) : '' })) : [],
     tmd: opt.tmd ? tmdRoll().map((x) => ({ n: x.n, name: x.name, title: T(x.e.title), decree: x.decree, date: x.date })) : [],
-    decrees: sortBy(decs.filter((d) => ys.has(d.year)), 'year', (d) => d.date || '9999', (d) => d.no || 9e9).map((d) => ({ label: decreeLabel(d), year: d.year, no: d.no, date: d.date, issuer: d.issuer, subject: d.subject, summary: d.summary, file: d.file })) },
+    decrees: sortBy(decs.filter((d) => ys.has(d.year)), (d) => (d.issuer === GL ? 0 : 1), 'year', (d) => d.date || '9999', (d) => d.no || 9e9).map((d) => ({ label: decreeLabel(d), year: d.year, no: d.no, date: d.date, issuer: d.issuer, subject: d.subject, summary: d.summary, file: d.file })) },
   { epeteirida: opt.epeteirida || '', tmd: !!opt.tmd, officers: !!opt.officers }, onProgress);
 }
 

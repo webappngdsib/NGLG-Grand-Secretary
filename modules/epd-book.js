@@ -1,4 +1,5 @@
 // 📕 Βιβλίο Διαταγμάτων σε ένα PDF — για τα έτη που επιλέγονται (ένα, πολλά ή όλα).
+// Τα Διατάγματα μπαίνουν πρώτα της Μεγάλης Γραμματείας (ΕΜΣτΕ) και πίσω τους τα Επαρχιακά (η σειρά δίνεται από τον καλούντα).
 // Σειρά: εξώφυλλο (τίτλος ανάλογα με το περιεχόμενο, έτη, τι περιέχει, «Επιμέλεια Εκδόσεως …») → ευρετήριο Διαταγμάτων →
 // τα ίδια τα Διατάγματα των ετών (PDF, αυτούσια) → προαιρετικά παραρτήματα στο τέλος: Επετηρίδα (αλφαβητικά ή κατά τάξη
 // τίτλων, με όλα τα στοιχεία), Τάξις Μεγάλου Διδασκάλου, Μεγάλοι Αξιωματικοί των ετών.
@@ -10,6 +11,7 @@ import { loadScript } from '../core/pdf.js';
 import { IMG } from '../core/paper.js';
 
 export const BOOK_EDITOR = 'Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος';
+export const BOOK_GM = 'Σεβτ. Αδ. Ιωάννης Μπενετάτος'; // ο Μέγας Διδάσκαλος, στο εξώφυλλο
 export const BOOK_YEAR = 2026; // σταθερό έτος επιμέλειας (εντολή Μεγάλου Γραμματέως)· τα έτη του περιεχομένου γράφονται χωριστά
 const A4 = { w: 794, h: 1123 }; // px στα 96 dpi
 const LETTERS = ['Α΄', 'Β΄', 'Γ΄', 'Δ΄'];
@@ -86,18 +88,20 @@ export async function buildBook(parts, opt, onProgress = () => {}) {
 
     // ── εξώφυλλο
     const front = [], cover = newSheet(front, 'epd-cover');
-    const perYear = ys.map((y) => { const xs = decs.filter((d) => d.year === y), nos = xs.filter((d) => d.issuer === 'ΕΜΣτΕ' && d.no).map((d) => d.no);
+    const prov = decs.filter((d) => d.issuer !== 'ΕΜΣτΕ');
+    const perYear = ys.map((y) => { const xs = decs.filter((d) => d.year === y && d.issuer === 'ΕΜΣτΕ'), nos = xs.filter((d) => d.no).map((d) => d.no);
       return [y, xs.length, nos.length ? `αρ. ${Math.min(...nos)}–${Math.max(...nos)}` : '']; }).filter((r) => r[1]);
     cover.innerHTML = `<div class="epd-cover-frame"><img src="${IMG.emblem}" alt=""><div class="epd-cover-org">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div class="epd-cover-sub">των Αρχαίων, Ελευθέρων και Αποδεκτών Τεκτόνων</div>
-<div class="epd-cover-gs">ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</div><div class="epd-cover-rule"></div><h1${title.length > 1 ? '' : ' class="one"'}>${title.map(esc).join('<br>')}</h1><div class="epd-cover-years">${esc(label)}</div>
+<div class="epd-cover-gm"><small>ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</small>${esc(BOOK_GM)}</div><div class="epd-cover-gs">ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</div><div class="epd-cover-rule"></div><h1${title.length > 1 ? '' : ' class="one"'}>${title.map(esc).join('<br>')}</h1><div class="epd-cover-years">${esc(label)}</div>
 <div class="epd-cover-count">${decs.length} Διατάγματα${withFile.length !== decs.length ? ` · ${withFile.length} έγγραφα` : ''}</div>
 <div class="epd-cover-toc"><b>ΠΕΡΙΕΧΟΜΕΝΑ</b><div>Ευρετήριο Διαταγμάτων <span>αριθμός, ημερομηνία, εκδότης, θέμα και περίληψη</span></div>
-<div class="${perYear.length > 6 ? 'epd-cover-years2' : ''}">Τα Διατάγματα <span>${perYear.map(([y, n, r]) => `${y}: ${n}${r ? ` (${r})` : ''}`).join(' · ')}</span></div>
+<div class="${perYear.length > 6 ? 'epd-cover-years2' : ''}">Διατάγματα της Μεγάλης Γραμματείας <span>${perYear.map(([y, n, r]) => `${y}: ${n}${r ? ` (${r})` : ''}`).join(' · ') || '—'}</span></div>
+${prov.length ? `<div>Επαρχιακά Διατάγματα <span>${prov.length}, μετά τα Διατάγματα της Μεγάλης Γραμματείας</span></div>` : ''}
 ${apx.map((a) => `<div>${esc(a.over)} <span>${esc(a.title)}</span></div>`).join('')}</div>
 <div class="epd-cover-foot">${esc(foot)}<small>Περιέχει: ${esc(label)}</small></div></div>`;
     await Promise.all([...cover.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))));
     // ── ευρετήριο Διαταγμάτων
-    flow(front, { title: 'Ευρετήριο Διαταγμάτων', info: `${decs.length} Διατάγματα — το κείμενο καθενός ακολουθεί, με την ίδια σειρά`,
+    flow(front, { title: 'Ευρετήριο Διαταγμάτων', info: `${decs.length} Διατάγματα — πρώτα της Μεγάλης Γραμματείας${prov.length ? ` (${decs.length - prov.length}) και μετά τα Επαρχιακά (${prov.length})` : ''}· το κείμενο καθενός ακολουθεί, με την ίδια σειρά`,
       headers: ['Αριθμός', 'Ημερομηνία', 'Εκδότης', 'Θέμα και περίληψη'], widths: [10, 12, 16, 62],
       rows: decs.map((d) => [d.label, fmtDate(d.date), d.issuer, d.subject + (d.summary && d.summary !== d.subject ? ' — ' + d.summary : '') + (d.file ? '' : ' (χωρίς PDF στο αρχείο)')]) });
     if (document.fonts) await document.fonts.ready.catch(() => {});

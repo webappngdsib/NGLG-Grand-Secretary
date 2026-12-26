@@ -1249,3 +1249,32 @@ input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
   .epd-table td[data-label]::before{content:attr(data-label) ': ';font-weight:700;color:#6a7488;font-size:.82em}
   .epd-table td:empty{display:none}
 }
+/* ── 📜 Ενιαίο ιστορικό αξιωμάτων (Επετηρίδα, Επετηρίδα και Διατάγματα, σύνταξη Διατάγματος) ── */
+.off-hist summary{cursor:pointer;white-space:nowrap;color:#0b2f63;font-weight:700}
+.off-hist ul{margin:4px 0 0;padding-left:16px;min-width:230px;font-size:.95em;line-height:1.4}.off-hist li{margin-bottom:2px}
+.ep-grid .c-hist{min-width:56px}
+.dec-hist{margin-top:10px;border-top:1px dashed #d8deea;padding-top:8px}.dec-hist summary{cursor:pointer}
+.dec-hist-t{width:100%;border-collapse:collapse;margin-top:6px;font-size:.93em}.dec-hist-t td{padding:3px 8px 3px 0;border-bottom:1px solid #eef1f6;vertical-align:top}.dec-hist-t td:first-child{white-space:nowrap;color:#4a5468}
+@media screen and (max-width:700px){body:not(.show-opts) .ep-grid .c-hist{display:none}}
+/* ── 📕 Βιβλίο «Επετηρίδα και Διατάγματα»: φύλλα Α4 εκτός οθόνης που γίνονται PDF ── */
+.epd-bsec{display:grid;gap:6px}.epd-bsec label{display:flex;gap:8px;align-items:center;font-weight:600}
+.epd-book-stage{position:absolute;left:-12000px;top:0;width:794px}
+.epd-sheet{position:relative;width:794px;height:1123px;overflow:hidden;box-sizing:border-box;padding:54px 54px 64px;background:#fff;color:#111;font-family:'Noto Serif',Georgia,serif;font-size:11.5px;line-height:1.35}
+.epd-sheet-head{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.06em;color:#6a5a2e;border-bottom:1px solid #b18a43;padding-bottom:5px;margin-bottom:14px}
+.epd-sheet h2{font-size:19px;color:#0b2f63;margin:0 0 4px;font-weight:700}.epd-sheet h2 small{font-size:11px;font-weight:400;color:#555}
+.epd-sheet-info{margin:0 0 10px;color:#444;font-style:italic}
+.epd-sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+.epd-sheet th{background:#1d2f5e;color:#fff;text-align:left;padding:5px 6px;font-size:10.5px}
+.epd-sheet td{padding:4px 6px;border-bottom:1px solid #d9dfea;vertical-align:top;overflow-wrap:anywhere}
+.epd-sheet-foot{position:absolute;left:54px;right:54px;bottom:26px;text-align:center;font-size:9.5px;color:#6a5a2e;border-top:1px solid #b18a43;padding-top:6px;white-space:pre}
+.epd-cover{padding:34px}
+.epd-cover-frame{height:100%;box-sizing:border-box;border:3px double #b18a43;padding:60px 54px 40px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.epd-cover-frame img{width:150px;height:auto;margin-bottom:18px}
+.epd-cover-org{font-size:21px;font-weight:700;letter-spacing:.08em;color:#0b2f63}.epd-cover-sub{font-size:13px;color:#444;margin-top:4px}
+.epd-cover-gs{margin-top:16px;font-size:15px;letter-spacing:.22em;color:#8a6420;font-weight:700}
+.epd-cover-rule{width:120px;border-top:2px solid #b18a43;margin:26px 0}
+.epd-cover h1{font-size:46px;line-height:1.15;margin:0;color:#0b2f63;letter-spacing:.05em}
+.epd-cover-years{margin-top:18px;font-size:22px;color:#8a6420;font-weight:700}
+.epd-cover-toc{margin-top:38px;text-align:left;width:100%;font-size:12.5px;line-height:1.5}.epd-cover-toc b{display:block;text-align:center;letter-spacing:.18em;color:#0b2f63;margin-bottom:8px;font-size:12px}
+.epd-cover-toc div{border-bottom:1px dotted #c9b98a;padding:3px 0;font-weight:700}.epd-cover-toc span{font-weight:400;color:#444}.epd-cover-toc span::before{content:' — '}
+.epd-cover-foot{margin-top:auto;font-size:14px;color:#0b2f63;font-weight:700;border-top:1px solid #b18a43;padding-top:12px;width:100%}

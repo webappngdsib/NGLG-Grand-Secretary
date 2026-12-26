@@ -21,6 +21,7 @@ import { lodgeArchivePage } from './lodge-archive.js';
 import { issuesPage } from './registry-issues.js';
 import { diplomasPage } from './diplomas.js';
 import { memberCardPage } from './member-card.js';
+import { officeHistory, decreeRef } from './office-history.js';
 import { diplomaIssuePage } from './diploma.js';
 import { sgyRegistryPage } from './sgy.js';
 import { stewardsPage, officersPage, stewardCard, setMemberSteward, retireMemberSteward, STEWARDS_HREF, OFFICERS_HREF } from './grand-stewards.js';
@@ -448,7 +449,7 @@ function formPage(m) {
   const ls = m ? lodgesByMember()[m.id] || [] : [];
   const x = m || { active: 1 };
   const f = (k, label, extra = '') => `<div><label>${label}</label><input name="${k}" value="${esc(x[k] ?? '')}" ${extra}></div>`;
-  const offices = m ? sortBy(db.all('member_degrees_offices').filter((o) => o.member_id === m.id), (o) => -(o.decree_year || 0)) : [];
+  const offices = m ? officeHistory(m.id) : [];
   return {
     title: m ? `Μέλος #${m.id}` : 'Νέο Μέλος',
     html: `<p><a href="#/members">← Μητρώο Μελών</a></p><h1>${m ? `${esc(m.surname)} ${esc(m.first_name)}${deceasedMark(m)} <small class="muted">#${m.id}</small>` : 'Νέο Μέλος'}</h1>${m && isDeceased(m) ? `<div class="card deadcard">✝ <b>Μετέστη εις την Αιωνία Ανατολή</b>${m.death_date ? ` στις ${esc(fmtDate(m.death_date))}` : ''}.</div>` : ''}${m ? `<div class="toolbar"><a class="btn primary" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a><a class="btn" href="#/members/diploma?id=${m.id}">🎓 Δίπλωμα Διδασκάλου</a></div>` : ''}${noContact(m) ? `<div class="card nocontact">${NO_CONTACT}</div>` : ''}${m ? stewardCard(m) : ''}${m ? officesCard(m) + usesOf(m) + visitsCard(m) : ''}
@@ -469,7 +470,7 @@ ${f('mm_lodge_name', 'Στοά Εγέρσεως (όπου έγινε Διδάσ�
 <div class="full"><label>Πρόσθετες Στοές / παλαιά πληροφορία</label><textarea name="additional_lodges" class="short">${esc(x.additional_lodges || '')}</textarea></div>
 <div class="full"><label>Στοές του μέλους</label>${lodgesEditor(ls)}</div></div>
 <div class="toolbar form-actions"><button class="btn primary">💾 Αποθήκευση</button><a class="btn" href="#/members">Ακύρωση</a>${m ? `<a class="btn" href="#/members/card?ids=${m.id}">🪪 Κάρτα Μέλους</a>` : ''}${m && !noContact(m) ? `<a class="btn" href="#/letters/new?to_name=${encodeURIComponent(`${m.first_name} ${m.surname}`)}&to_email=${encodeURIComponent(m.email || '')}">✉ Επιστολή</a>` : ''}${m && !isDeceased(m) ? `<span class="deathbox"><input type="date" id="deathDate" value="${today()}" aria-label="Ημερομηνία εκδημίας" style="width:auto"><button type="button" class="btn" data-act="death">✝ Καταχώριση εκδημίας</button></span>` : ''}${m ? '<button type="button" class="btn danger" data-act="del">Διαγραφή</button>' : ''}</div></form>
-${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων (Διατάγματα)</h2>${table(['Έτος', 'Αξίωμα / Τίτλος', 'Διάταγμα'], offices.map((o) => [esc(o.decree_year), jewelThumb(o.office) + esc(o.office), (o.decree_id ? `<a href="#/decrees/${o.decree_id}">${esc(o.decree_no)}/${esc(o.decree_year)}</a>` : esc(o.decree_no ? `${o.decree_no}/${o.decree_year}` : '')) + (o.decree_no ? ` <a class="btn small" href="#/epeteirida-diatagmata?q=${esc(o.decree_no)}/${esc(o.decree_year)}" title="Το Διάταγμα σε PDF">📄</a>` : '')]))}` : ''}`,
+${m ? epCard(m) : ''}${offices.length ? `<h2>Ιστορικό αξιωμάτων (Διατάγματα)</h2><p class="muted">Όλα τα αξιώματα και οι τίτλοι που έχει λάβει ο Αδελφός, από το νεώτερο στο παλαιότερο — ενιαία από τα Διατάγματα και την Επετηρίδα.</p>${table(['Έτος', 'Αξίωμα / Τίτλος', 'Διάταγμα'], offices.map((o) => [esc(o.date ? fmtDate(o.date) : o.year || ''), jewelThumb(o.office) + esc(o.office), (o.decree_id ? `<a href="#/decrees/${o.decree_id}">${esc(decreeRef(o))}</a>` : esc(decreeRef(o))) + (o.no && !o.provincial ? ` <a class="btn small" href="#/epeteirida-diatagmata?q=${o.no}/${o.year}" title="Το Διάταγμα σε PDF">📄</a>` : '')]))}` : ''}`,
     mount(el) {
       if (m) bind(el, { async epSave() { await saveEp(m, el); flash('✓ Επετηρίδα: η Προσφώνηση ενημερώθηκε σε όλες τις λίστες.'); go(`/members/${m.id}`); },
         async gsSet() { const y = el.querySelector('#gsYearM').value; await setMemberSteward(m.id, el.querySelector('#gsLodge').value, y); flash(`✓ Μέγας Επιμελητής ${y}: ενημερώθηκε η Επετηρίδα του μέλους.`); go(`/members/${m.id}`); },

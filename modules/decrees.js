@@ -9,6 +9,7 @@ import { docTitle, driveBox, saveDocToDrive, driveReady } from '../core/drive.js
 import { GM_SIGNER, isGmSigner, GM_BUREAU, gmJewelAnchors, letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
 import { senderBanner, gmailUrl } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
+import { historyRows } from './office-history.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
 import { DECREE_KINDS, DECREE_PLACEHOLDERS, GENERAL_BODY, PROVINCIAL_OFFICES, keyFor, decreeKey, decreeTemplate, layoutOf, decreeChoices, templateKey, decreeProfile, isAffiliation, isGeneralDecree, hasDecreeTitle } from './decree-templates.js';
 import { planDecreeSync, planChanges, planText, applyDecreeSync, revertDecreeSync, syncInfo, EP_LABEL, decreePeople, placeByPrecedence } from './decree-sync.js';
@@ -891,9 +892,17 @@ function mountDecreeForm(el, d, m0) {
   const syncHon = () => { if (act.value !== 'appoint') return; const t = (OFFICE_FORMS[sel.value] || [])[2]; if (t) el.querySelectorAll('.dec-person .hon').forEach((h) => (h.value = t)); };
   const wire = (row) => attachPicker(row.querySelector('.registry-search'), memberItems, (mm) => {
     row.querySelector('.mid').value = mm.id; row.querySelector('.fn').value = mm.first_name || ''; row.querySelector('.ln').value = mm.surname || '';
-    row.querySelector('.em').value = mm.email || ''; row.querySelector('.mob').value = mm.mobile || ''; syncHon();
+    row.querySelector('.em').value = mm.email || ''; row.querySelector('.mob').value = mm.mobile || ''; syncHon(); showHist(row);
   });
-  el.querySelectorAll('.dec-person').forEach(wire);
+  // το ιστορικό αξιωμάτων του Αδελφού (όλα τα Διατάγματα και οι τίτλοι του) κάτω από τα στοιχεία του
+  const showHist = (row) => {
+    const mid = Number(row.querySelector('.mid').value) || 0, rows = mid ? historyRows(mid) : [];
+    let box = row.querySelector('.dec-hist');
+    if (!rows.length) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('details'); box.className = 'dec-hist'; box.open = true; row.append(box); }
+    box.innerHTML = `<summary><b>📜 Ιστορικό αξιωμάτων του Αδελφού</b> <span class="muted">(${rows.length})</span></summary><table class="dec-hist-t">${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`;
+  };
+  el.querySelectorAll('.dec-person').forEach((row) => { wire(row); showHist(row); });
   act.addEventListener('change', () => {
     const general = ['general', 'characterize'].includes(act.value);
     const allowed = DECREE_KINDS[profileNow()].actions;

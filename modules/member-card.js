@@ -12,6 +12,7 @@ import { senderBanner } from '../core/mail.js';
 import { isoOf, lodgesByMember, capacityOf, feeRankLabel, lodgeDeregged } from './members.js';
 import { epeteiridaOf } from './epeteirida-table.js';
 import { memberVisits } from './visits.js';
+import { officeHistory, decreeRef } from './office-history.js';
 
 const d = (v) => esc(fmtDate(isoOf(v)) || '');
 const dash = (v) => (String(v ?? '').trim() ? esc(v) : '<span class="mc-empty">—</span>');
@@ -19,11 +20,10 @@ const tbl = (head, rows, empty) => (rows.length ? `<table class="mc-table"><thea
   : `<p class="mc-empty">${esc(empty)}</p>`);
 const kv = (pairs) => `<dl class="mc-kv">${pairs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 
-// Διατάγματα που αφορούν το μέλος (από την Επετηρίδα των Διαταγμάτων: member_degrees_offices)
+// Διατάγματα που αφορούν το μέλος: το ενιαίο ιστορικό αξιωμάτων (Διατάγματα + Επετηρίδα, χωρίς διπλές γραμμές)
 export function memberDecrees(m) {
-  const id = canonicalId(m.id), docs = new Map(db.all('decree_documents').map((x) => [x.id, x]));
-  return sortBy(db.all('member_degrees_offices').filter((o) => canonicalId(o.member_id) === id && (o.decree_id || o.decree_no)),
-    (o) => -(Number(o.decree_year) || 0), (o) => -(Number(o.decree_no) || 0)).map((o) => ({ ...o, doc: docs.get(o.decree_id) || null }));
+  const docs = new Map(db.all('decree_documents').map((x) => [x.id, x]));
+  return officeHistory(m.id).map((o) => ({ ...o, decree_no: o.no || '', decree_year: o.year || '', doc: docs.get(o.decree_id) || null }));
 }
 
 export function memberCardPaper(m) {
@@ -49,8 +49,8 @@ ${offices.length ? `<p class="mc-sub">Αξιώματα σε Στοές: ${office
   ep.map((r) => [`<b>${dash(r.rank)}</b>`, dash(r.title), dash(r.honorific), dash(r.decree_no ? `${r.decree_no}${r.decree_year ? '/' + r.decree_year : ''}` : r.decree_year), Number(r.active) ? `ΝΑΙ${r.current ? ' — ' + esc(r.current) : ''}` : dash(r.current),
     Number(r.tmd) ? `ΝΑΙ ${esc(r.tmd_decree || '')}` : '—', dash(r.province)]), 'Δεν υπάρχει στην Επετηρίδα.')}</section>
 ${(() => { const vs = memberVisits(m.id); return vs.length ? `<section><h3>Εκπροσωπήσεις του Μεγάλου Διδασκάλου</h3>${tbl(['Ημερομηνία', 'Στοά', 'Επαρχία'], vs.map((v) => [d(v.visit_date), esc(`${v.lodge || ''} Αρ. ${v.lodge_number || ''}`), dash(v.province)]), '')}</section>` : ''; })()}
-<section><h3>Διατάγματα</h3>${tbl(['Διάταγμα', 'Ημερομηνία', 'Αξίωμα / Τίτλος', 'Περί'],
-  decs.map((o) => [`<b>${esc(o.decree_no ? `${o.decree_no}/${o.decree_year || ''}` : o.decree_year || '')}</b>`, o.doc ? d(o.doc.decree_date) : '', (o.office ? jewelThumb(o.office, 22) : '') + dash(o.office), dash(o.doc && o.doc.matter)]), 'Δεν υπάρχουν Διατάγματα στο Αρχείο.')}</section>
+<section><h3>Διατάγματα</h3><p class="mc-sub">Όλα τα αξιώματα και οι τίτλοι του Αδελφού, από το νεώτερο στο παλαιότερο.</p>${tbl(['Διάταγμα', 'Ημερομηνία', 'Αξίωμα / Τίτλος', 'Περί'],
+  decs.map((o) => [`<b>${esc(decreeRef(o))}</b>`, d(o.date || (o.doc && o.doc.decree_date)), (o.office ? jewelThumb(o.office, 22) : '') + dash(o.office), dash(o.doc && o.doc.matter)]), 'Δεν υπάρχουν Διατάγματα στο Αρχείο.')}</section>
 ${m.deregistered_note || m.additional_lodges ? `<section><h3>Σημειώσεις</h3>${m.deregistered_note ? `<p>${esc(m.deregistered_note)}</p>` : ''}${m.additional_lodges ? `<p class="mc-sub">${esc(m.additional_lodges)}</p>` : ''}</section>` : ''}
 <footer class="mc-foot">Εκτύπωση ${esc(fmtDate(today()))} · Μεγάλη Γραμματεία ΕΜΣτΕ · Ενιαίο Μητρώο Μελών</footer></article>`;
 }

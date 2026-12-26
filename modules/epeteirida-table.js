@@ -7,6 +7,7 @@ import { esc, fold, sortBy, parsePasted, exportXlsx, today, fmtDate, outgoingPro
 import { attachPicker, memberItems } from '../core/pickers.js';
 import { identify, canonicalId, person, regCode, regSortKey, deceasedMark, isDeceased } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
+import { historyDetails, historyText } from './office-history.js';
 
 db.seed('epeteirida', () => []);
 
@@ -200,8 +201,8 @@ ${FILTERS.map(([k, l]) => `<label${MAIN_FILTERS.has(k) ? '' : ' class="opt2"'}>$
         const key = (r) => (k === 'regno' ? regSortKey(epRegistryNo(r).no) : k === 'member' ? (r.member_id ? 0 : 1) : t === 'num' || t === 'yn' ? (Number(r[k]) || (r[k] === '' || r[k] == null ? 1e9 : 0)) : fold(r[k]));
         const sorted = sortBy(xs, key, 'aa');
         if (sort.dir < 0) sorted.reverse();
-        el.querySelector('#epg').innerHTML = `<thead><tr>${[['aa', COL.aa[1]], ['regno', 'Αρ. Μητρώου'], ...EP_COLS.slice(1)].map(([c, l]) => `<th data-sort="${c}" class="c-${c}">${esc(l)}${sort.k === c ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}<th data-sort="member">Μητρώο</th><th></th></tr></thead>
-<tbody>${sorted.map((r) => `<tr data-id="${r.id}" class="${dirty.has(r.id) ? 'dirty' : ''}${r.member_id && isDeceased(person(r.member_id)?.member) ? ' deadrow' : ''}">${cell(r, 'aa')}${regCell(r)}${EP_COLS.slice(1).map(([c]) => cell(r, c)).join('')}${memberCell(r)}<td><button class="lnk" data-act="del" title="Διαγραφή γραμμής">🗑</button></td></tr>`).join('')}</tbody>`;
+        el.querySelector('#epg').innerHTML = `<thead><tr>${[['aa', COL.aa[1]], ['regno', 'Αρ. Μητρώου'], ...EP_COLS.slice(1)].map(([c, l]) => `<th data-sort="${c}" class="c-${c}">${esc(l)}${sort.k === c ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}<th class="c-hist" title="Τα παλαιότερα Διατάγματα και οι τίτλοι του Αδελφού (ενιαίο ιστορικό αξιωμάτων)">Παλαιότερα αξιώματα</th><th data-sort="member">Μητρώο</th><th></th></tr></thead>
+<tbody>${sorted.map((r) => `<tr data-id="${r.id}" class="${dirty.has(r.id) ? 'dirty' : ''}${r.member_id && isDeceased(person(r.member_id)?.member) ? ' deadrow' : ''}">${cell(r, 'aa')}${regCell(r)}${EP_COLS.slice(1).map(([c]) => cell(r, c)).join('')}<td class="c-hist">${r.member_id ? historyDetails(r.member_id, { skip: r }) : ''}</td>${memberCell(r)}<td><button class="lnk" data-act="del" title="Διαγραφή γραμμής">🗑</button></td></tr>`).join('')}</tbody>`;
         el.querySelector('#epcount').textContent = `Εμφανίζονται ${xs.length} από ${live().length} · ${live().filter((r) => r.member_id).length} συνδεδεμένοι με το Μητρώο`;
         const n = dirty.size + removed.size, b = el.querySelector('[data-act=save]');
         b.disabled = !n; b.textContent = n ? `💾 Αποθήκευση αλλαγών (${n})` : '💾 Αποθήκευση αλλαγών';
@@ -269,8 +270,8 @@ ${FILTERS.map(([k, l]) => `<label${MAIN_FILTERS.has(k) ? '' : ' class="opt2"'}>$
           dirty.clear(); removed.clear();
           flash(`Αποθηκεύτηκαν ${n} αλλαγές στην Επετηρίδα.`); go('/epeteirida/pinakas');
         },
-        xlsx: () => exportXlsx(`EPETIRIDA_${today()}.xlsx`, 'Επετηρίδα', [COL.aa[1], 'Αρ. Μητρώου', ...EP_COLS.slice(1).map((c) => c[1])],
-          shownRows().map((r) => [r.aa ?? '', epRegistryNo(r).no ?? '', ...EP_COLS.slice(1).map(([k, , t]) => (t === 'yn' ? (Number(r[k]) ? 'ΝΑΙ' : 'ΟΧΙ') : r[k] ?? ''))])),
+        xlsx: () => exportXlsx(`EPETIRIDA_${today()}.xlsx`, 'Επετηρίδα', [COL.aa[1], 'Αρ. Μητρώου', ...EP_COLS.slice(1).map((c) => c[1]), 'Παλαιότερα αξιώματα / Διατάγματα'],
+          shownRows().map((r) => [r.aa ?? '', epRegistryNo(r).no ?? '', ...EP_COLS.slice(1).map(([k, , t]) => (t === 'yn' ? (Number(r[k]) ? 'ΝΑΙ' : 'ΟΧΙ') : r[k] ?? '')), r.member_id ? historyText(r.member_id, { skip: r }) : ''])),
         print() {
           const pa = el.querySelector('#eppa');
           const ks = ['aa', 'regno', 'active', 'title', 'honorific', 'full_name', 'rank', 'decree_no', 'decree_year', 'current'];

@@ -7826,6 +7826,52 @@ def test_epeteirida_diatagmata_page(app):
     # στην καρτέλα του μέλους: σύνδεσμος στο PDF του Διατάγματος
     app.go(f'/members/{mid}')
     assert app.page.locator('a[href="#/epeteirida-diatagmata?q=305/2018"]').count() == 1
+    # ενιαίο ιστορικό αξιωμάτων: ίδιο παντού, χωρίς διπλές γραμμές (το «Πρώην Μέγας Γραμματεύς 305/2018» της Επετηρίδας = ο διορισμός 305/2018)
+    hist = app.page.evaluate("async (mid) => { const m = await import('./modules/office-history.js'); return m.officeHistory(mid).map((e) => [e.office, m.decreeRef(e), e.date]); }", mid)
+    assert hist == [['Τάξις Μεγάλου Διδασκάλου', '415/2024', '2024-05-18'], ['Μέγας Γραμματεύς', '305/2018', '2018-05-19'], ['Πρώην Μέγας Ξιφοφόρος', '290/2016', '']], hist
+    page_rows = cells('table.stack td[data-label="Αξίωμα / Τίτλος"]')
+    assert page_rows == ['Τάξις Μεγάλου Διδασκάλου', 'Μέγας Γραμματεύς', 'Πρώην Μέγας Ξιφοφόρος'], page_rows  # καρτέλα μέλους
+    app.go(f'/members/card?ids={mid}')
+    app.page.wait_for_selector('.member-card')
+    card = app.page.inner_text('.member-card')
+    assert 'Τάξις Μεγάλου Διδασκάλου' in card and '415/2024' in card and '18/05/2024' in card and '290/2016' in card  # Κάρτα Μέλους
+    app.go('/epeteirida/pinakas')
+    app.page.wait_for_selector('#epg tbody tr')
+    h = app.page.locator('#epg tbody tr', has_text='Πρώην Μέγας Γραμματεύς').first.locator('.c-hist')
+    assert '📜 2' in h.inner_text()  # το ανώτατο (305/2018) φαίνεται ήδη στη γραμμή· τα άλλα δύο στα «Παλαιότερα αξιώματα»
+    h.locator('summary').click()
+    assert 'Τάξις Μεγάλου Διδασκάλου' in h.inner_text() and 'Πρώην Μέγας Ξιφοφόρος' in h.inner_text() and h.locator('a[href="#/epeteirida-diatagmata?q=415/2024"]').count() == 1
+    app.go('/epeteirida-diatagmata?tab=gen')
+    app.page.wait_for_selector('.epd-gen tbody tr')
+    assert '📜 2' in app.page.locator('.epd-gen tbody tr', has_text='Πρώην Μέγας Γραμματεύς').inner_text()
+    # νέο Διάταγμα: με την επιλογή του Αδελφού φαίνεται το ιστορικό του
+    app.go('/decrees/new')
+    app.page.wait_for_selector('.dec-person .registry-search')
+    app.page.evaluate("""(mid) => { const row = document.querySelector('.dec-person'); const i = row.querySelector('.registry-search'); i.value = 'Τεστάκης'; i.dispatchEvent(new Event('input', { bubbles: true })); }""", mid)
+    app.page.click('.dec-person .picker-list button')
+    app.page.wait_for_selector('.dec-person .dec-hist')
+    dh = app.page.inner_text('.dec-person .dec-hist')
+    assert 'Ιστορικό αξιωμάτων του Αδελφού' in dh and 'Μέγας Γραμματεύς' in dh and '305/2018' in dh and 'Τάξις Μεγάλου Διδασκάλου' in dh, dh
+    # 📕 βιβλίο PDF για επιλογή ετών: εξώφυλλο + Επετηρίδα και στο τέλος τα Διατάγματα των ετών αυτών (αυτούσια)
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const { loadScript } = await import('./core/pdf.js'); await loadScript('../vendor/pdf-lib.min.js');
+      const mk = async (n) => { const d = await window.PDFLib.PDFDocument.create(); for (let i = 0; i < n; i++) d.addPage([595, 842]); return d.save(); };
+      const a = await mk(2), b = await mk(1);
+      await db.save('x', (tx) => { tx.putFile('decrees/archive/2024/415-2024.pdf', a); tx.putFile('decrees/archive/2018/305-2018.pdf', b); }); }""")
+    app.go('/epeteirida-diatagmata?tab=book')
+    app.page.wait_for_selector('.epd-book [data-act=book]')
+    assert cells('.epd-book [data-booky]') and all('on' in c for c in app.page.eval_on_selector_all('.epd-book [data-booky]', 'xs => xs.map((x) => x.className)'))  # προεπιλογή: όλα τα έτη
+    book = app.page.evaluate("""async () => { const m = await import('./modules/epeteirida-diatagmata.js'); const { loadScript } = await import('./core/pdf.js');
+      let cover = ''; const obs = new MutationObserver(() => { const c = document.querySelector('.epd-cover'); if (c) cover = c.innerText; }); obs.observe(document.body, { childList: true, subtree: true });
+      const one = await m.makeBook([2018]); const all = await m.makeBook([2018, 2024]); obs.disconnect();
+      const head = new TextDecoder().decode(new Uint8Array(await one.blob.arrayBuffer()).slice(0, 5));
+      return { head, cover, one: [one.pages, one.front, one.decrees, one.label], all: [all.pages, all.front, all.decrees, all.skipped] }; }""")
+    assert book['head'] == '%PDF-' and book['one'][2] == 1 and book['one'][0] == book['one'][1] + 1 and book['one'][3] == 'Έτος 2018', book  # 2018: μόνο το 305/2018 (1 σελίδα)
+    assert book['all'][2] == 2 and book['all'][0] == book['all'][1] + 3 and book['all'][3] == [], book  # 2018 + 2024: 1 + 2 σελίδες Διαταγμάτων
+    assert 'ΕΠΕΤΗΡΙΔΑ' in book['cover'] and 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος' in book['cover'] and 'ΠΕΡΙΕΧΟΜΕΝΑ' in book['cover'] and str(__import__('datetime').date.today().year) in book['cover'], book['cover']
+    app.page.click('.epd-book [data-bookall="0"]')
+    assert app.page.is_disabled('.epd-book [data-act=book]')
+    app.page.click('.epd-book [data-booky="2024"]')
+    assert not app.page.is_disabled('.epd-book [data-act=book]') and 'Έτος 2024' in app.page.inner_text('#epdBookMsg')
     # κινητό: χωρίς οριζόντια κύλιση
     app.page.set_viewport_size({'width': 380, 'height': 820})
     app.go('/epeteirida-diatagmata')

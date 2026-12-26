@@ -7742,6 +7742,30 @@ def test_epeteirida_decree_filters_and_quick_chips(app):
     assert len(rows()) >= 3 and app.page.input_value('#epf [data-s=decree]') == ''
 
 
+def test_epeteirida_table_shows_all_columns_on_desktop(app):
+    """Επετηρίδα (πίνακας): σε υπολογιστή και tablet φαίνονται όλες οι στήλες· σε οθόνη υπολογιστή χωρίς οριζόντια κύλιση του πίνακα."""
+    import os
+    app.connect_local()
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => { for (let i = 0; i < 6; i++) tx.insert('epeteirida', { aa: 700 + i, active: i % 2, title: 'Πρώην Μέγας Έφορος Βιβλιοθήκης και Μουσείου', honorific: 'Λίαν Σεβάσμιος',
+        full_name: 'Πλατύστηλος Κωνσταντίνος ' + i, rank: 'Πρώην Αναπληρωτής Μέγας Διδάσκαλος', province: 'ΠΕΙΡΑΙΩΣ & ΝΗΣΩΝ ΑΡΧ. ΑΙΓΑΙΟΥ', decree_no: 800 + i, decree_year: 2026, tmd: 1, tmd_decree: '415/2024',
+        current: 'Μέγας Γραμματεύς Εκπαιδεύσεως 502/2026' }); }); }""")
+    cols = ['aa', 'regno', 'active', 'title', 'honorific', 'full_name', 'rank', 'province', 'decree_no', 'decree_year', 'tmd', 'tmd_decree', 'current']
+    fits = "() => { const w = document.querySelector('.ep-wrap'); return w.scrollWidth <= w.clientWidth + 1; }"
+    for width, must_fit in ((1366, True), (1920, True), (820, False)):
+        app.page.set_viewport_size({'width': width, 'height': 900})
+        app.go('/epeteirida/pinakas')
+        app.page.wait_for_selector('#epg tbody tr')
+        hidden = [c for c in cols if not app.page.is_visible(f'#epg th.c-{c}')]
+        assert not hidden, (width, hidden)
+        assert app.page.is_visible('#epg th[data-sort=member]')
+        if must_fit:
+            assert app.page.evaluate(fits), width
+        if os.environ.get('EP_SHOT'):
+            app.page.locator('.ep-wrap').screenshot(path=f"{os.environ['EP_SHOT']}/ep{width}.png")
+    app.page.set_viewport_size({'width': 1280, 'height': 900})
+
+
 def test_mobile_epeteirida_lodges_greetings(app):
     """Κινητό: Επετηρίδα (βασικά φίλτρα και στήλες), Συμβολικές Στοές (κάρτες), σύνταξη ευχών (πρώτα παραλήπτες και αποστολή)."""
     app.connect_local()

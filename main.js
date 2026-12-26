@@ -21,6 +21,7 @@ import './modules/declarations.js';
 import './modules/gm-decisions.js';
 import './modules/namedays.js';
 import './modules/epeteirida-table.js';
+import './modules/epeteirida-diatagmata.js';
 import './modules/projects.js';
 import './modules/database.js';
 import './modules/settings.js';

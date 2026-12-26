@@ -5617,7 +5617,7 @@ def test_decree_dress_page_single_brother(app):
     # αρχική: πλακίδιο 15 «👔 Ενδυμασία» με τον Οδηγό Ενδυμασίας
     app.go('/')
     tiles = app.page.locator('.dash > .dtile, .dash > details.dtile')
-    assert tiles.count() == 27 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
+    assert tiles.count() == 28 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
     assert 'ROYAL ARCH' in tiles.nth(17).inner_text() and 'GM DATES' in tiles.nth(18).inner_text()  # πλακίδια 18 και 19
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
@@ -5627,6 +5627,8 @@ def test_decree_dress_page_single_brother(app):
         assert name in tiles.nth(17 + i).inner_text() and tiles.nth(17 + i).locator('a.dchip-open').get_attribute('href') == url, (i, name)
     gs = tiles.nth(26)  # πλακίδιο 27: πίνακας Μεγάλων Επιμελητών + σύνδεσμος στη σελίδα Grand Stewards
     assert 'GRAND STEWARDS' in gs.inner_text() and gs.locator('a.gs-site').get_attribute('href') == 'https://webappngdsib.github.io/' and gs.locator('a.dchip-open').get_attribute('href') == '#/members/stewards'
+    epd = tiles.nth(27)  # πλακίδιο 28: Επετηρίδα και Διατάγματα
+    assert 'ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ' in epd.inner_text() and epd.locator('a.dchip-open').get_attribute('href') == '#/epeteirida-diatagmata'
     assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()
     gala = assembly.locator('details.gala-category')
@@ -7763,6 +7765,72 @@ def test_epeteirida_table_shows_all_columns_on_desktop(app):
             assert app.page.evaluate(fits), width
         if os.environ.get('EP_SHOT'):
             app.page.locator('.ep-wrap').screenshot(path=f"{os.environ['EP_SHOT']}/ep{width}.png")
+    app.page.set_viewport_size({'width': 1280, 'height': 900})
+
+
+def test_epeteirida_diatagmata_page(app):
+    """📚 Επετηρίδα και Διατάγματα: αρχείο Διαταγμάτων σε PDF με δυναμικά φίλτρα έτους, ΜΑΞ ανά έτος, Γενική Επετηρίδα, Τάξις ΜΔ· και αυτόνομα (?solo=1)."""
+    app.connect_local()
+    add_member(app, surname='Τεστάκης', first='Πρώτος', email='tmd1@example.com', mobile='6900000001')
+    mid = app.page.evaluate("async () => { const {db} = await import('./core/store.js'); return db.all('member_registry').find((m) => m.surname === 'Τεστάκης').id; }")
+    app.page.evaluate("""async (mid) => { const {db} = await import('./core/store.js');
+      await db.save('x', (tx) => {
+        tx.putFile('decrees/archive/2024/415-2024.pdf', new TextEncoder().encode('%PDF-1.4 test'));
+        tx.insert('decree_archive', { decree_no: 415, decree_year: 2024, decree_date: '2024-05-18', issuer: 'ΕΜΣτΕ', subject: 'ΑΠΟΝΟΜΗ ΤΜΔ 2024', summary: 'Απονέμει την Τάξιν Μεγάλου Διδασκάλου', file: 'decrees/archive/2024/415-2024.pdf' });
+        tx.insert('decree_archive', { decree_no: 305, decree_year: 2018, decree_date: '2018-05-19', issuer: 'ΕΜΣτΕ', subject: 'ΔΙΟΡΙΣΜΟΣ ΜΑΞ 2018 2019', summary: 'Διορίζει τους Μεγάλους Αξιωματικούς', file: 'decrees/archive/2018/305-2018.pdf' });
+        tx.insert('decree_archive', { decree_no: 1, decree_year: 2018, decree_date: '2018-06-04', issuer: 'ΕπΜΣτ. Αθηνών', subject: 'ΔΙΟΡΙΣΜΟΣ ΜΕΛΟΥΣ ΣΓΥ', summary: 'Διορίζει μέλος ΣΓΥ', file: '' });
+        tx.insert('member_degrees_offices', { member_id: mid, full_name: 'Πρώτος Τεστ', office: 'Μέγας Γραμματεύς', decree_no: 305, decree_year: 2018, valid_from: '2018-05-19', record_type: 'appoint', source: 'decree-pdf' });
+        tx.insert('member_degrees_offices', { member_id: null, full_name: 'Δεύτερος Αναπληρωτής', office: 'Αναπληρωτής Μέγας Διδάσκαλος', decree_no: 305, decree_year: 2018, valid_from: '2018-05-19', record_type: 'appoint', source: 'decree-pdf' });
+        tx.insert('epeteirida', { aa: 2, active: 0, title: 'Πρώην Μέγας Γραμματεύς', full_name: 'Πρώτος Τεστ', rank: 'Πρώην Μέγας Γραμματεύς', decree_no: 305, decree_year: 2018, tmd: 1, tmd_decree: '415/2024', member_id: mid });
+        tx.insert('epeteirida', { aa: 1, active: 1, title: 'Αναπληρωτής Μέγας Διδάσκαλος', full_name: 'Δεύτερος Αναπληρωτής', rank: 'Αναπληρωτής Μέγας Διδάσκαλος', decree_no: 300, decree_year: 2018, tmd: 1, tmd_decree: '363/2021', member_id: 0 });
+        tx.insert('epeteirida', { aa: 5, active: 0, title: 'Πρώην Μέγας Ξιφοφόρος', full_name: 'Πρώτος Τεστ', rank: '', decree_no: 290, decree_year: 2016, tmd: 0, member_id: mid });
+      }); }""", mid)
+    cells = lambda sel: app.page.eval_on_selector_all(sel, 'xs => xs.map((x) => x.textContent.trim())')
+    app.go('/epeteirida-diatagmata')
+    app.page.wait_for_selector('.epd-dec tbody tr')
+    assert app.page.is_visible('#mainnav') and 'ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ' in app.page.inner_text('.epd-head h1')
+    assert cells('.epd-dec tbody td:first-child') == ['415/2024', '1/2018', '305/2018']  # νεώτερα πρώτα
+    chips = cells('.epd-chips [data-year]')
+    assert chips[0].startswith('Όλα τα έτη') and any(c.startswith('2018') and '(2)' in c for c in chips) and any(c.startswith('2024') and '(1)' in c for c in chips), chips
+    row305 = app.page.locator('.epd-dec tbody tr', has_text='305/2018')
+    assert 'Διορίζει τους Μεγάλους Αξιωματικούς' in row305.inner_text() and 'Δεύτερος Αναπληρωτής' in row305.inner_text() and row305.locator(f'a[href="#/members/{mid}"]').count() == 1
+    app.page.click('.epd-chips [data-year="2018"]')
+    assert cells('.epd-dec tbody td:first-child') == ['1/2018', '305/2018']
+    opts = cells('.epd-filters [data-f=issuer] option')
+    assert any(o.startswith('ΕΜΣτΕ (1)') for o in opts) and any(o.startswith('ΕπΜΣτ. Αθηνών (1)') for o in opts), opts  # δυναμικά, ανάλογα με το έτος
+    app.page.fill('.epd-filters [data-f=q]', 'αναπληρωτής')
+    assert cells('.epd-dec tbody td:first-child') == ['305/2018']
+    # το PDF ανοίγει από το αποθετήριο δεδομένων
+    app.page.click('.epd-chips [data-year=""]'); app.page.fill('.epd-filters [data-f=q]', '415')
+    got = app.page.evaluate("""async () => { let u = null; const o = window.open; window.open = (x) => { u = x; return {}; };
+      document.querySelector('.epd-dec [data-act=pdf]').click(); for (let i = 0; i < 50 && !u; i++) await new Promise((r) => setTimeout(r, 50)); window.open = o;
+      return u ? await (await fetch(u)).text() : null; }""")
+    assert got == '%PDF-1.4 test', got
+    # ΜΑΞ ανά έτος: κατά τάξη προβαδίσματος
+    app.go('/epeteirida-diatagmata?tab=max')
+    app.page.wait_for_selector('.epd-max tbody tr')
+    assert cells('.epd-max tbody td:nth-child(2)') == ['Αναπληρωτής Μέγας Διδάσκαλος', 'Μέγας Γραμματεύς'] and cells('.epd-max tbody td:nth-child(4)') == ['305/2018', '305/2018']
+    # Γενική Επετηρίδα: μία γραμμή ανά Αδελφό, από τον Νο 1
+    app.go('/epeteirida-diatagmata?tab=gen')
+    app.page.wait_for_selector('.epd-gen tbody tr')
+    assert cells('.epd-gen tbody td:first-child') == ['1', '2'] and cells('.epd-gen tbody td:nth-child(2)') == ['Αναπληρωτής Μέγας Διδάσκαλος', 'Πρώην Μέγας Γραμματεύς']
+    app.page.click('.epd-chips [data-only="former"]')
+    assert cells('.epd-gen tbody td:first-child') == ['2']
+    # Τάξις Μεγάλου Διδασκάλου: νεώτερος → αρχαιότερος, με κινητό, email, Διάταγμα και ημερομηνία εκδόσεως
+    app.go('/epeteirida-diatagmata?tab=tmd&solo=1')
+    app.page.wait_for_selector('.epd-tmd tbody tr')
+    assert not app.page.is_visible('#mainnav')  # αυτόνομη σελίδα: χωρίς το μενού της εφαρμογής
+    assert cells('.epd-tmd tbody td:nth-child(5)') == ['415/2024', '363/2021']
+    first = app.page.locator('.epd-tmd tbody tr').first.inner_text()
+    assert '6900000001' in first and 'tmd1@example.com' in first and '18/05/2024' in first, first
+    # στην καρτέλα του μέλους: σύνδεσμος στο PDF του Διατάγματος
+    app.go(f'/members/{mid}')
+    assert app.page.locator('a[href="#/epeteirida-diatagmata?q=305/2018"]').count() == 1
+    # κινητό: χωρίς οριζόντια κύλιση
+    app.page.set_viewport_size({'width': 380, 'height': 820})
+    app.go('/epeteirida-diatagmata')
+    app.page.wait_for_selector('.epd-dec tbody tr')
+    assert app.page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
     app.page.set_viewport_size({'width': 1280, 'height': 900})
 
 

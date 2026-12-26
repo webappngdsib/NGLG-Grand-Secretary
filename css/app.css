@@ -1217,3 +1217,35 @@ input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
   .gtbl table.stack tr>td:nth-child(5) [data-act=send]::before{content:"📤 Αποστολή";font-size:13px}
   body:not(.show-opts) .gtbl table.stack tr>td:nth-child(4),body:not(.show-opts) .gtbl .altsend{display:none}
 }
+/* ── 📚 ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ (πλακίδιο 28 · αυτόνομη σελίδα) ─────────────────────────────── */
+.wrap:has(.epd){max-width:1500px}
+.epd-head{background:linear-gradient(135deg,#0b2f63,#1d2f5e 60%,#3b2a12);color:#fff;border-radius:14px;padding:20px 22px 0;margin-bottom:14px;border-bottom:4px solid #b18a43}
+.epd-over{font-size:.8rem;letter-spacing:.14em;color:#e7c77a;font-weight:700}
+.epd-head h1{color:#fff;margin:4px 0 2px;font-size:clamp(1.4rem,3vw,2.1rem);letter-spacing:.04em}
+.epd-sub{margin:0 0 14px;color:#d5deee}
+.epd-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.epd-tab{padding:10px 16px;border-radius:10px 10px 0 0;background:#ffffff1f;color:#fff;text-decoration:none;font-weight:700}
+.epd-head a.epd-tab:not(.on):not(.epd-back){color:#fff}
+.epd-tab:hover{background:#ffffff38}.epd-tab.on{background:#f5f7fb;color:#0b2f63}
+.epd-tab.epd-back{margin-left:auto;background:none;font-weight:600;color:#e7c77a}
+.epd-solo{padding-top:8px}
+.epd-filters{display:grid;gap:10px}.epd-chips{display:flex;flex-wrap:wrap;gap:6px}.epd-chips small{font-weight:600;opacity:.75}
+.epd-frow{display:grid;grid-template-columns:minmax(220px,2fr) minmax(200px,1fr);gap:12px;align-items:end}
+.epd-frow label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
+.epd-count{align-self:center;font-weight:700;color:#0b2f63!important}
+.epd-table{width:100%;border-collapse:collapse;font-size:.93em}
+.epd-table th{position:sticky;top:0;background:#1d2f5e;color:#fff;text-align:left;padding:8px;font-weight:600}
+.epd-table td{padding:7px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}
+.epd-table tbody tr:hover td{background:#fafbfe}
+.epd-no{font-size:1.08em;color:#0b2f63;white-space:nowrap}
+.epd-sum{color:#4a5468;font-size:.92em;margin-top:3px;line-height:1.35}.epd-note{color:#8a5a00;font-size:.88em;margin-top:3px}.epd-ms{font-size:.92em;line-height:1.5}
+.epd-dec td:nth-child(2),.epd-dec td:nth-child(6){white-space:nowrap}.epd-dec td:nth-child(4){min-width:280px}.epd-dec td:nth-child(5){min-width:200px}
+@media screen and (max-width:800px){
+  .epd-head{padding:14px 12px 0;border-radius:10px}.epd-tab{padding:8px 10px;font-size:.9rem}.epd-tab.epd-back{margin-left:0}
+  .epd-frow{grid-template-columns:1fr}
+  .epd-table thead{display:none}.epd-table,.epd-table tbody,.epd-table tr,.epd-table td{display:block;width:auto}
+  .epd-table tr{border:1px solid #dfe5f0;border-radius:10px;margin:8px;padding:8px 10px;background:#fff}
+  .epd-table td{border:0;padding:2px 0;white-space:normal!important;min-width:0!important}
+  .epd-table td[data-label]::before{content:attr(data-label) ': ';font-weight:700;color:#6a7488;font-size:.82em}
+  .epd-table td:empty{display:none}
+}

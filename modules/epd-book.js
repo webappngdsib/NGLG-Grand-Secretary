@@ -9,6 +9,7 @@ import { loadScript } from '../core/pdf.js';
 import { IMG } from '../core/paper.js';
 
 export const BOOK_EDITOR = 'Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος';
+export const BOOK_YEAR = 2026; // σταθερό έτος επιμέλειας (εντολή Μεγάλου Γραμματέως)· τα έτη του περιεχομένου γράφονται χωριστά
 const A4 = { w: 794, h: 1123 }; // px στα 96 dpi
 
 export const yearsLabel = (years, all) => {
@@ -23,7 +24,7 @@ export const yearsLabel = (years, all) => {
 // opt:   { general, tmd, officers, decrees } (ποιες ενότητες μπαίνουν)
 export async function buildBook(parts, opt, onProgress = () => {}) {
   await Promise.all([loadScript('../vendor/html2canvas.min.js'), loadScript('../vendor/jspdf.umd.min.js'), loadScript('../vendor/pdf-lib.min.js')]);
-  const year = new Date().getFullYear(), label = yearsLabel(parts.years, parts.allYears);
+  const year = BOOK_YEAR, label = yearsLabel(parts.years, parts.allYears);
   const stage = document.createElement('div');
   stage.className = 'epd-book-stage';
   document.body.appendChild(stage);
@@ -48,7 +49,7 @@ export async function buildBook(parts, opt, onProgress = () => {}) {
     cover.innerHTML = `<div class="epd-cover-frame"><img src="${IMG.emblem}" alt=""><div class="epd-cover-org">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ ΤΗΣ ΕΛΛΑΔΟΣ</div><div class="epd-cover-sub">των Αρχαίων, Ελευθέρων και Αποδεκτών Τεκτόνων</div>
 <div class="epd-cover-gs">ΜΕΓΑΛΗ ΓΡΑΜΜΑΤΕΙΑ</div><div class="epd-cover-rule"></div><h1>ΕΠΕΤΗΡΙΔΑ<br>ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ</h1><div class="epd-cover-years">${esc(label)}</div>
 <div class="epd-cover-toc"><b>ΠΕΡΙΕΧΟΜΕΝΑ</b>${secs.map((s) => `<div>${esc(s.title)} <span>${esc(s.info)}</span></div>`).join('')}${decs.length ? `<div>Διατάγματα <span>${decs.filter((d) => d.file).length} έγγραφα, αυτούσια, στο τέλος του βιβλίου</span></div>` : ''}</div>
-<div class="epd-cover-foot">${esc(foot)}</div></div>`;
+<div class="epd-cover-foot">${esc(foot)}<small>Περιέχει: ${esc(label)}</small></div></div>`;
     await Promise.all([...cover.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))));
 
     // ── σελίδες πινάκων: γεμίζουμε γραμμή-γραμμή και αλλάζουμε φύλλο όταν ξεχειλίσει
@@ -68,7 +69,7 @@ export async function buildBook(parts, opt, onProgress = () => {}) {
         if (sh.scrollHeight > A4.h && body.children.length > 1) { tr.remove(); open(); body.appendChild(tr); }
       }
     }
-    sheets.forEach((s, i) => { const f = s.querySelector('.epd-sheet-foot'); if (f) f.textContent = `${foot}   ·   σελ. ${i + 1}`; });
+    sheets.forEach((s, i) => { const f = s.querySelector('.epd-sheet-foot'); if (f) f.textContent = `${foot}   ·   ${label}   ·   σελ. ${i + 1}`; });
 
     // ── φύλλα → PDF
     if (document.fonts) await document.fonts.ready.catch(() => {});

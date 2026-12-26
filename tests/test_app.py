@@ -7867,7 +7867,7 @@ def test_epeteirida_diatagmata_page(app):
       return { head, cover, one: [one.pages, one.front, one.decrees, one.label], all: [all.pages, all.front, all.decrees, all.skipped] }; }""")
     assert book['head'] == '%PDF-' and book['one'][2] == 1 and book['one'][0] == book['one'][1] + 1 and book['one'][3] == 'Έτος 2018', book  # 2018: μόνο το 305/2018 (1 σελίδα)
     assert book['all'][2] == 2 and book['all'][0] == book['all'][1] + 3 and book['all'][3] == [], book  # 2018 + 2024: 1 + 2 σελίδες Διαταγμάτων
-    assert 'ΕΠΕΤΗΡΙΔΑ' in book['cover'] and 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος' in book['cover'] and 'ΠΕΡΙΕΧΟΜΕΝΑ' in book['cover'] and str(__import__('datetime').date.today().year) in book['cover'], book['cover']
+    assert 'ΕΠΕΤΗΡΙΔΑ' in book['cover'] and 'Επιμέλεια Εκδόσεως Πσεβ. Αδ. Δημήτριος Σκιαδόπουλος' in book['cover'] and 'ΠΕΡΙΕΧΟΜΕΝΑ' in book['cover'] and 'Σκιαδόπουλος 2026' in book['cover'] and 'Περιέχει: Έτη 2018–2024' in book['cover'], book['cover']
     app.page.click('.epd-book [data-bookall="0"]')
     assert app.page.is_disabled('.epd-book [data-act=book]')
     app.page.click('.epd-book [data-booky="2024"]')

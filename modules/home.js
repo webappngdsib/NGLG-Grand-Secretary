@@ -15,7 +15,7 @@ module({
   menu: [
     M('✉ Έγγραφα', 10, [
       ['# Επιστολές'], ['+ Νέα Επιστολή', '#/letters/new'], ['Αρχείο Επιστολών', '#/letters'], ['📎 Καταχώριση έτοιμης επιστολής (PDF)', '#/letter-import'], ['🏛 + Έγκριση Εσωτερικού Κανονισμού', '#/letters/new?template=kanonismos'],
-      ['# Διατάγματα'], ['+ Νέο Διάταγμα', '#/decrees/new'], ['Αρχείο Διαταγμάτων', '#/decrees'], ['📚 Διατάγματα σε PDF (2015–)', '#/epeteirida-diatagmata'], ['📨 ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ', '#/intents'], ['👔 Οδηγός Ενδυμασίας (Dress Code) ↗', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/', true],
+      ['# Διατάγματα'], ['+ Νέο Διάταγμα', '#/decrees/new'], ['Αρχείο Διαταγμάτων', '#/decrees'], ['📨 ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ', '#/intents'], ['👔 Οδηγός Ενδυμασίας (Dress Code) ↗', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/', true],
       ['# Έντυπα & Πρωτόκολλο'], ['🎓 + Δίπλωμα Διδασκάλου Τέκτονος (A3)', '#/members/diploma'], ['Πρότυπα (Επιστολές & Διατάγματα)', '#/templates'], ['📖 Βιβλίο Πρωτοκόλλου', '#/database/protocol']], 'letters'),
     M('👥 Μέλη', 20, [
       ['# Μητρώο'], ['Μητρώο Μελών', '#/members'], ['🪪 Κάρτα Μέλους', '#/members/card'],

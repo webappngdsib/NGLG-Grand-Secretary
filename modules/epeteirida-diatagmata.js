@@ -12,7 +12,7 @@ import { canonicalId, person, deceasedMark } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { precedenceOf } from './decree-catalog.js';
 import { historyDetails, historyText } from './office-history.js';
-import { buildBook, yearsLabel, BOOK_EDITOR } from './epd-book.js';
+import { buildBook, yearsLabel, BOOK_EDITOR, BOOK_YEAR } from './epd-book.js';
 
 export const EPD_PATH = '/epeteirida-diatagmata';
 const TABS = [['dec', '📄 Διατάγματα'], ['max', '🏛 ΜΑΞ ανά έτος'], ['gen', '📜 Γενική Επετηρίδα'], ['tmd', '⭐ Τάξις Μεγάλου Διδασκάλου'], ['book', '📕 Βιβλίο PDF']];
@@ -177,7 +177,7 @@ ${tools(`${xs.length} Αδελφοί με την Τάξη Μεγάλου Διδ�
             html: `<div class="card epd-filters epd-book"><b>1. Έτη του βιβλίου</b><div class="epd-chips" role="group"><button type="button" class="btn small" data-bookall="1">✓ Όλα τα έτη</button><button type="button" class="btn small" data-bookall="0">✕ Κανένα</button>
 ${allYears.map((y) => `<button type="button" class="chipbtn${st.bookYears.has(y) ? ' on' : ''}" data-booky="${y}">${y} <small>(${decs.filter((d) => d.year === y).length})</small></button>`).join('')}</div>
 <b>2. Περιεχόμενα</b><div class="epd-bsec">${sec.map(([k, l]) => `<label><input type="checkbox" data-bsec="${k}"${st.bsec[k] ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
-<p class="muted">Το βιβλίο ανοίγει με εξώφυλλο (τίτλος, έτη, τι περιέχει) και κάτω πάντα «Επιμέλεια Εκδόσεως ${esc(BOOK_EDITOR)} ${new Date().getFullYear()}». Ακολουθεί η Επετηρίδα και στο τέλος τα Διατάγματα των ετών που επιλέξατε, αυτούσια.
+<p class="muted">Το βιβλίο ανοίγει με εξώφυλλο (τίτλος, έτη, τι περιέχει) και κάτω πάντα «Επιμέλεια Εκδόσεως ${esc(BOOK_EDITOR)} ${BOOK_YEAR}», μαζί με τα έτη που περιέχει. Ακολουθεί η Επετηρίδα και στο τέλος τα Διατάγματα των ετών που επιλέξατε, αυτούσια.
 Για πολλά έτη η δημιουργία χρειάζεται λίγα λεπτά και το αρχείο είναι μεγάλο (όλα τα έτη: περίπου 60 MB).</p>
 <div class="toolbar"><button type="button" class="btn primary" data-act="book"${ys.length ? '' : ' disabled'}>📕 Δημιουργία βιβλίου PDF</button><span class="muted epd-count" id="epdBookMsg">${ys.length ? esc(`${yearsLabel(ys, ys.length === allYears.length)} · ${nd.length} Διατάγματα`) : 'Επιλέξτε τουλάχιστον ένα έτος.'}</span></div></div>` };
         },

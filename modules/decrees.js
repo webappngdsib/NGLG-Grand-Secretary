@@ -789,7 +789,7 @@ function decreeForm(d, query = {}) {
   if (!choices.length) return { html: '<p>Δεν υπάρχουν ενεργά πρότυπα με τη λέξη «Διάταγμα». <a href="#/templates">Πρότυπα</a></p>' };
   const gBody = d && gen ? d.body_src || d.body : tpl.body || GENERAL_BODY;
   m.source = d;
-  const guide = `<div class="card noprint dec-guide"><b>✅ Βήματα:</b> <span class="on">① Σύνταξη</span> → <span class="on">② Προεπισκόπηση (δεξιά)</span> → <span class="on">③ Διορθώσεις</span> → ④ Αποθήκευση${d && d.id ? '' : ' / Έκδοση'} (αρ. Διατάγματος + Πρωτοκόλλου) → ⑤ Drive → ⑥ Πρόθεση → ⑦ Αποδοχή → ⑧ Μ. Θησαυροφύλαξ → ⑨ OK → ⑩ Τελικό στο Drive → ⑪ Αποστολή
+  const guide = `<div class="card noprint dec-guide opt2"><b>✅ Βήματα:</b> <span class="on">① Σύνταξη</span> → <span class="on">② Προεπισκόπηση (δεξιά)</span> → <span class="on">③ Διορθώσεις</span> → ④ Αποθήκευση${d && d.id ? '' : ' / Έκδοση'} (αρ. Διατάγματος + Πρωτοκόλλου) → ⑤ Drive → ⑥ Πρόθεση → ⑦ Αποδοχή → ⑧ Μ. Θησαυροφύλαξ → ⑨ OK → ⑩ Τελικό στο Drive → ⑪ Αποστολή
 <small class="muted">Μετά την αποθήκευση, η σελίδα του Διατάγματος δείχνει τη <b>Λίστα ελέγχου</b> με το κουμπί κάθε βήματος.</small></div>`;
   return { m, html: `${guide}<div class="dec-split"><div class="dec-formcol"><form id="df">
 <div class="card dec-kind"><label for="dTemplate">Είδος Διατάγματος (Πρότυπο)</label><select id="dTemplate" name="template_key"${d?.id ? ' disabled' : ''}>

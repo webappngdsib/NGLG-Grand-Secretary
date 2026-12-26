@@ -7643,3 +7643,25 @@ def test_grand_stewards_tile_table_and_master_date(app):
     t.locator(':scope > summary').click()
     r = t.locator('.gs-tile tr', has_text='Επιμελητίδης').inner_text()
     assert '6900000777' in r and 'st@example.com' in r and 'Μέγας Επιμελητής' in r and 'ΑΚΡΟΠΟΛΙΣ 2' in r and '15/06/2019' in r, r
+
+
+def test_mobile_primary_first_more_options(app):
+    """Κινητό / Fold: στη Νέα Επιστολή φαίνονται πρώτα τα βασικά (Πρότυπο, Παραλήπτης, Θέμα, Κείμενο, Αποθήκευση)·
+    τα δευτερεύοντα (Κοιν., BCC, Υπογράφων, Χαιρετισμός…) ανοίγουν με «⚙ Περισσότερες επιλογές». Σε μεγάλη οθόνη φαίνονται όλα."""
+    app.connect_local()
+    app.go('/letters/new')
+    assert app.page.is_visible('[name=bcc_email]') and not app.page.is_visible('.more-toggle')  # μεγάλη οθόνη: όλα, χωρίς κουμπί
+    app.page.set_viewport_size({'width': 720, 'height': 900})  # Fold ανοιχτό
+    app.go('/letters/new')
+    for sel in ['[name=template_id]', '[name=recipient_name]', '[name=subject]', '[name=body]', '#lf .form-actions button']:
+        assert app.page.is_visible(sel), sel
+    for sel in ['[name=bcc_email]', '[name=cc_email]', 'select[name=signer]', '[name=closing]', '[name=letter_date]', '#topSigner']:
+        assert not app.page.is_visible(sel), sel
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('#lf .form-actions')).position") == 'sticky'
+    app.page.click('#lf .more-toggle')
+    assert app.page.is_visible('[name=bcc_email]') and app.page.is_visible('[name=closing]') and 'Λιγότερες' in app.page.inner_text('#lf .more-toggle')
+    app.page.fill('[name=subject]', 'Από κινητό'); app.page.fill('[name=body]', 'Κείμενο.')
+    app.go('/letters')
+    assert not app.page.evaluate("() => document.body.classList.contains('show-opts')")  # νέα σελίδα: ξανά τα βασικά
+    assert not app.page.is_visible('.protonext') and app.page.is_visible('.hero a:has-text("+ Νέα Επιστολή")')
+    app.page.set_viewport_size({'width': 1280, 'height': 900})

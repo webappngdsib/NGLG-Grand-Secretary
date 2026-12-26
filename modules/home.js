@@ -137,3 +137,14 @@ module({
   id: 'sgy-report-tile',
   tile: { order: 16, render: () => { setTimeout(sgyRefresh, 0); return sgyTileHtml(); } },
 });
+
+// «⚙ Περισσότερες επιλογές» (κινητό / tablet / Fold): σε στενή οθόνη κάθε σελίδα δείχνει πρώτα τα βασικά πεδία και κουμπιά·
+// τα δευτερεύοντα (class="opt2") ανοίγουν με το κουμπί .more-toggle. Σε μεγάλη οθόνη φαίνονται όλα.
+const moreLabel = (b, on) => { b.textContent = on ? '▲ Λιγότερες επιλογές' : '⚙ Περισσότερες επιλογές'; b.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.more-toggle'); if (!b) return;
+  e.preventDefault();
+  const on = document.body.classList.toggle('show-opts');
+  document.querySelectorAll('.more-toggle').forEach((x) => moreLabel(x, on));
+});
+window.addEventListener('hashchange', () => { document.body.classList.remove('show-opts'); });

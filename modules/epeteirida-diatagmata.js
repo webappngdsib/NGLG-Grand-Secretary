@@ -71,7 +71,7 @@ export function officersByYear() {
   for (const [y, xs] of m) m.set(y, sortBy(xs, 'prec', (x) => x.no || 9e9, (x) => x.o.id));
   return m;
 }
-// Γενική Επετηρίδα: μία γραμμή ανά Αδελφό (η ανώτερη), κατά Α/Α
+// Γενική Επετηρίδα: μία γραμμή ανά Αδελφό (η ανώτερη)
 export function generalRoll() {
   const seen = new Set(), out = [];
   for (const e of sortBy(db.all('epeteirida').filter((r) => T(r.full_name)), (r) => num(r.aa) || 9e9, 'id')) {
@@ -80,7 +80,10 @@ export function generalRoll() {
     seen.add(k);
     out.push({ e, id, name: nameOf(e), former: /^Πρώην/.test(T(e.title)), decree: num(e.decree_no) ? `${num(e.decree_no)}/${num(e.decree_year) || '—'}` : num(e.decree_year) ? String(num(e.decree_year)) : '' });
   }
-  return out.map((x, i) => ({ ...x, n: i + 1 }));
+  // διάταξη: αύξουσα ιεραρχία αξιώματος (τάξη προβαδίσματος του τίτλου) και, μέσα στο ίδιο αξίωμα, από τον νεώτερο προς τον αρχαιότερο
+  // (κατά έτος και αριθμό Διατάγματος)· τίτλοι εκτός καταλόγου μένουν στο τέλος, με τη σειρά του πίνακα
+  const prec = (x) => precedenceOf(T(x.e.title)) ?? precedenceOf(T(x.e.rank)) ?? 9999;
+  return sortBy(out, prec, (x) => -(num(x.e.decree_year) * 1000 + num(x.e.decree_no)), (x) => num(x.e.aa) || 9e9).map((x, i) => ({ ...x, n: i + 1 }));
 }
 // Τάξις Μεγάλου Διδασκάλου: από τον νεώτερο έως τον αρχαιότερο (κατά ημερομηνία του Διατάγματος)
 export function tmdRoll() {
@@ -155,7 +158,7 @@ ${tools(`${xs.length} διορισμοί Μεγάλων Αξιωματικών �
           const H = ['Α/Α', 'Τίτλος αξιώματος', 'Προσφώνηση', 'Ονοματεπώνυμο', 'Ανώτατο αξίωμα / βαθμός', 'Διάταγμα', 'Εν ενεργεία αξίωμα', 'ΤΜΔ', 'Παλαιότερα αξιώματα / Διατάγματα'];
           return { title: 'ΓΕΝΙΚΗ ΕΠΕΤΗΡΙΔΑ ΜΕΓΑΛΩΝ ΑΞΙΩΜΑΤΙΚΩΝ', headers: H, rows, data: xs.map(cols),
             html: `<div class="card epd-filters">${chips('only', [['all', 'Όλοι', roll.length], ['now', '✓ Εν ενεργεία', roll.filter((x) => !x.former).length], ['former', 'Πρώην', roll.filter((x) => x.former).length]], st.only)}<div class="epd-frow">${search('Όνομα, αξίωμα, διάταγμα…')}</div></div>
-${tools(`Εμφανίζονται ${xs.length} από ${roll.length} Αδελφούς — από τον Νο 1 έως τον τελευταίο Πρώην Μεγάλο Αξιωματικό, ένας ανά γραμμή`)}
+${tools(`Εμφανίζονται ${xs.length} από ${roll.length} Αδελφούς — κατά αύξουσα ιεραρχία αξιώματος και, στο ίδιο αξίωμα, από τον νεώτερο προς τον αρχαιότερο`)}
 <div class="card tablecard">${tbl('epd-gen', H, rows(false), 'Η Επετηρίδα είναι κενή.')}</div>` };
         },
         tmd() {

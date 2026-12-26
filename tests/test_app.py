@@ -7816,6 +7816,14 @@ def test_epeteirida_diatagmata_page(app):
     assert cells('.epd-gen tbody td:first-child') == ['1', '2'] and cells('.epd-gen tbody td:nth-child(2)') == ['Αναπληρωτής Μέγας Διδάσκαλος', 'Πρώην Μέγας Γραμματεύς']
     app.page.click('.epd-chips [data-only="former"]')
     assert cells('.epd-gen tbody td:first-child') == ['2']
+    # διάταξη: αύξουσα ιεραρχία αξιώματος· στο ίδιο αξίωμα από τον νεώτερο προς τον αρχαιότερο (έτος / αριθμός Διατάγματος)
+    order = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = await import('./modules/epeteirida-diatagmata.js');
+      const add = await db.save('x', (tx) => [['Παλαιός Ξιφοφόρος', 'Πρώην Μέγας Ξιφοφόρος', 100, 2010, 3], ['Νέος Ξιφοφόρος', 'Πρώην Μέγας Ξιφοφόρος', 400, 2022, 4], ['Μέσος Ξιφοφόρος', 'Πρώην Μέγας Ξιφοφόρος', 399, 2022, 9], ['Ευχέτης Τις', 'Πρώην Μέγας Ευχέτης', 50, 2001, 30]]
+        .map(([full_name, title, decree_no, decree_year, aa]) => tx.insert('epeteirida', { aa, active: 0, title, rank: title, full_name, decree_no, decree_year, tmd: 0, member_id: 0 }).id));
+      const out = m.generalRoll().map((x) => x.name);
+      await db.save('x', (tx) => { for (const id of add) tx.remove('epeteirida', id); });
+      return out; }""")
+    assert order[0] == 'Δεύτερος Αναπληρωτής' and order.index('Ευχέτης Τις') < order.index('Νέος Ξιφοφόρος') < order.index('Μέσος Ξιφοφόρος') < order.index('Παλαιός Ξιφοφόρος'), order
     # Τάξις Μεγάλου Διδασκάλου: νεώτερος → αρχαιότερος, με κινητό, email, Διάταγμα και ημερομηνία εκδόσεως
     app.go('/epeteirida-diatagmata?tab=tmd&solo=1')
     app.page.wait_for_selector('.epd-tmd tbody tr')

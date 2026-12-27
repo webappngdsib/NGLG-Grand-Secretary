@@ -3586,7 +3586,7 @@ def test_home_sgy_tile_numbered_and_sgy_templates(app):
     app.go('/')
     tile = app.page.locator('.dash .dtile', has_text='ΣΓΥ').first
     assert tile.count() == 1 and tile.locator('a:has-text("+ Επιστολή ΣΓΥ")').count() == 1
-    assert app.page.evaluate("() => getComputedStyle(document.querySelector('.dash .dtile h3'), '::before').content") == 'counter(dt)'  # αρίθμηση
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('.dash .dtile:not(.topsecret) h3'), '::before').content") == 'counter(dt)'  # αρίθμηση
     app.page.set_viewport_size({'width': 390, 'height': 844})
     cols = app.page.evaluate("() => getComputedStyle(document.querySelector('.dash')).gridTemplateColumns.split(' ').length")
     assert cols == 2, cols
@@ -5616,8 +5616,8 @@ def test_decree_dress_page_single_brother(app):
     assert m == [['grand', 'grand_secretary'], ['province', 'pgm'], ['past', 'past_grand_officer'], ['grand', 'grand_chaplain'], ['stewards', 'steward_bro'], ['stewards', 'steward_wm']], m
     # αρχική: πλακίδιο 15 «👔 Ενδυμασία» με τον Οδηγό Ενδυμασίας
     app.go('/')
-    tiles = app.page.locator('.dash > .dtile, .dash > details.dtile')
-    assert tiles.count() == 29 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
+    tiles = app.page.locator('.dash > .dtile:not(.topsecret), .dash > details.dtile:not(.topsecret)')  # τα αριθμημένα πλακίδια 1–28
+    assert tiles.count() == 28 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
     assert 'ROYAL ARCH' in tiles.nth(17).inner_text() and 'GM DATES' in tiles.nth(18).inner_text()  # πλακίδια 18 και 19
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
@@ -5629,9 +5629,10 @@ def test_decree_dress_page_single_brother(app):
     assert 'GRAND STEWARDS' in gs.inner_text() and gs.locator('a.gs-site').get_attribute('href') == 'https://webappngdsib.github.io/' and gs.locator('a.dchip-open').get_attribute('href') == '#/members/stewards'
     epd = tiles.nth(27)  # πλακίδιο 28: Επετηρίδα και Διατάγματα
     assert 'ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ' in epd.inner_text() and epd.locator('a.dchip-open').get_attribute('href') == '#/epeteirida-diatagmata'
-    ts = tiles.nth(28)  # πλακίδιο 29: TOP SECRET — ολόκληρο κόκκινο με χρυσά γράμματα
+    ts = app.page.locator('.dash > *').first  # TOP SECRET: πρώτο στην Αρχική, ολόκληρο κόκκινο με χρυσά γράμματα, χωρίς αριθμό (★)
     assert 'TOP SECRET' in ts.inner_text() and ts.locator('a.dchip-open').get_attribute('href') == 'https://webappngdsib.github.io/RA/briefing/' and ts.locator('a.dchip-open').get_attribute('target') == '_blank'
-    assert ts.evaluate("(e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('h3')).color]") == ['rgb(163, 22, 26)', 'rgb(243, 217, 139)']
+    assert ts.evaluate("(e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('h3')).color, getComputedStyle(e.querySelector('h3'), '::before').content]") == ['rgb(163, 22, 26)', 'rgb(243, 217, 139)', '"★"']
+    assert app.page.evaluate("() => { const x = document.querySelectorAll('.dash > *')[1].querySelector('h3'); const c = getComputedStyle(x, '::before'); return c.content; }") == 'counter(dt)'  # τα υπόλοιπα κρατούν την αρίθμησή τους από το 1
     assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()
     gala = assembly.locator('details.gala-category')

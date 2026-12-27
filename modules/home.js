@@ -83,11 +83,12 @@ module({
 ${stewardsTileTable()}
 <div class="acts"><a class="btn primary" href="${STEWARDS_HREF}">📋 Πλήρης πίνακας · αλλαγές · Excel</a><a class="btn gs-site" href="${GS_SITE}" target="_blank" rel="noopener">Σελίδα Grand Stewards ↗</a></div></div>` },
 });
-// Πλακίδιο 29 — TOP SECRET: ολόκληρο κόκκινο με χρυσά γράμματα· ανοίγει την ενημέρωση (briefing) του Royal Arch σε νέα καρτέλα
+// Πλακίδιο «TOP SECRET» — ΠΡΩΤΟ στην Αρχική, ολόκληρο κόκκινο με χρυσά γράμματα· ανοίγει την ενημέρωση (briefing) του Royal Arch σε νέα καρτέλα.
+// Δεν παίρνει αριθμό (έχει ★), ώστε τα υπόλοιπα πλακίδια να κρατούν την αρίθμησή τους 1–28.
 const TOP_SECRET_URL = 'https://webappngdsib.github.io/RA/briefing/';
 module({
   id: 'top-secret-tile',
-  tile: { order: 210, render: () => `<div class="dtile topsecret" data-tile="top-secret"><h3><a href="${TOP_SECRET_URL}" target="_blank" rel="noopener">TOP SECRET</a></h3><div class="muted">Ενημέρωση (briefing)</div>
+  tile: { order: -100, render: () => `<div class="dtile topsecret" data-tile="top-secret"><h3><a href="${TOP_SECRET_URL}" target="_blank" rel="noopener">TOP SECRET</a></h3><div class="muted">Ενημέρωση (briefing)</div>
 <div class="acts"><a class="btn primary" href="${TOP_SECRET_URL}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
 });
 // Σύνταγμα (Βοηθός Συντάγματος): πλακίδιο στην Αρχική που ανοίγει μόνο την αυτόνομη σελίδα constitution/ σε νέα καρτέλα

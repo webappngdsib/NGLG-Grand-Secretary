@@ -1303,7 +1303,8 @@ input.gs-wm{padding:2px 6px;font-size:13px;min-height:0;width:auto}
 /* Γενική Επετηρίδα: οι «Πρώην» με απαλό κόκκινο φόντο */
 .epd-table tr.epd-former td,.epd-table tbody tr.epd-former:hover td{background:#fdeeee}
 @media screen and (max-width:800px){.epd-table tr.epd-former{background:#fdeeee;border-color:#f1c9c9}}
-/* Πλακίδιο 29 «TOP SECRET»: ολόκληρο κόκκινο με χρυσά γράμματα (και ως συμπτυγμένο πλακίδιο, και ανοιχτό) */
+/* Πλακίδιο «TOP SECRET» (πρώτο στην Αρχική, χωρίς αριθμό): ολόκληρο κόκκινο με χρυσά γράμματα (και ως συμπτυγμένο πλακίδιο, και ανοιχτό) */
+.dash>.dtile.topsecret{counter-increment:none}.dash>.dtile.topsecret h3::before{content:'★'}
 .dash>.dtile.topsecret,.dash>details.dchip.topsecret{background:#a3161a;border-color:#7d0f12;border-top-color:#e7c77a;border-left-color:#e7c77a;color:#f3d98b}
 .dash>.topsecret h3,.dash>.topsecret h3 a,.dash>.topsecret .muted,.dash>.topsecret .caret,.dash>.topsecret summary h3{color:#f3d98b!important;letter-spacing:.14em;font-weight:800}
 .dash>.topsecret .muted{letter-spacing:.02em;font-weight:500;opacity:.9}

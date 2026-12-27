@@ -7544,7 +7544,7 @@ def test_lodge_officers_page_entry_and_portal_approval(app):
 
 
 def test_greeting_email_gm_photo_and_signature(app):
-    """Ευχές: μέσα στο email η φωτογραφία του ΜΔ (από το ιδιωτικό αποθετήριο, ενσωματωμένη cid) και η εικόνα της υπογραφής του πάνω από το όνομά του."""
+    """Ευχές: μέσα στο email η φωτογραφία του ΜΔ χωρίς φόντο, αριστερά του κειμένου (από το ιδιωτικό αποθετήριο, ενσωματωμένη cid) και η εικόνα της υπογραφής του πάνω από το όνομά του."""
     app.connect_local()
     r = app.page.evaluate("""async () => { const N = await import('./modules/namedays.js'); const G = await import('./core/gmail.js'); const {db} = await import('./core/store.js');
       const text = 'Αγαπητέ Αδελφέ,\\n\\nΧρόνια πολλά.\\n\\nΜε αδελφική αγάπη,\\n\\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\\nΜέγας Διδάσκαλος';
@@ -7554,12 +7554,12 @@ def test_greeting_email_gm_photo_and_signature(app):
       const mime = G.buildMime({ from: 'a@b.gr', to: 'c@d.gr', subject: 's', body: 'x', htmlBody: e.html, inline: e.inline });
       const gs = N.greetHtml('Αγαπητέ Αδελφέ,\\n\\nΧρόνια πολλά.\\n\\nΜε εκτίμηση,\\n\\nΠσεβ. Αδ. Κάποιος Άλλος\\nΜέγας Γραμματεύς');
       const gone = await G.embedHtml(h.replace(N.GM_PHOTO_FILE, 'templates/missing.jpg'));
-      return { noFile: before.includes('data-dfile'), tag: h.includes(`data-dfile="${N.GM_PHOTO_FILE}"`), order: h.indexOf('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ') < h.indexOf('data-dfile') && h.indexOf('data-dfile') < h.indexOf('Αγαπητέ'),
+      return { noFile: before.includes('data-dfile'), tag: h.includes(`data-dfile="${N.GM_PHOTO_FILE}"`), order: h.indexOf('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ') < h.indexOf('data-dfile') && h.indexOf('data-dfile') < h.indexOf('Αγαπητέ'), left: /<td data-gmphoto="1" width="150"[^>]*>\\s*<img data-dfile=[^>]*width="140"[^>]*><\\/td><td valign="top"[^>]*><p/.test(h),
         sign: h.includes(N.GM_SIGN_URL) && h.indexOf(N.GM_SIGN_URL) < h.indexOf('Ιωάννης Μπενετάτος'), gsSign: gs.includes(N.GM_SIGN_URL),
         cids: e.inline.map((i) => i.cid + ':' + i.type), embedded: e.html.includes('src="cid:nglg-file-1"') && !e.html.includes('data-dfile') && e.html.includes('cid:nglg-gm-signature'),
-        mime: mime.includes('Content-ID: <nglg-file-1>') && /Content-Type: image\\/jpeg; name="gm-portrait.jpg"/.test(mime) && mime.includes('Content-ID: <nglg-gm-signature>'),
+        mime: mime.includes('Content-ID: <nglg-file-1>') && /Content-Type: image\\/png; name="gm-portrait.png"/.test(mime) && mime.includes('Content-ID: <nglg-gm-signature>'),
         missing: !gone.html.includes('missing.jpg') && !gone.html.includes('data-dfile'), paste: !N.withoutPrivateImages(h).includes('data-dfile') && N.withoutPrivateImages(h).includes('Χρόνια πολλά') }; }""")
-    assert r == {'noFile': False, 'tag': True, 'order': True, 'sign': True, 'gsSign': False, 'cids': ['nglg-greet-emblem:image/jpeg', 'nglg-gm-signature:image/png', 'nglg-file-1:image/jpeg'], 'embedded': True, 'mime': True, 'missing': True, 'paste': True}, r
+    assert r == {'noFile': False, 'tag': True, 'order': True, 'left': True, 'sign': True, 'gsSign': False, 'cids': ['nglg-greet-emblem:image/jpeg', 'nglg-gm-signature:image/png', 'nglg-file-1:image/png'], 'embedded': True, 'mime': True, 'missing': True, 'paste': True}, r
 
 
 def test_greeting_email_has_emblem_header(app):

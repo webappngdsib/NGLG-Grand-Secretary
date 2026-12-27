@@ -296,15 +296,15 @@ const PLAQUE = '<table width="100%" cellpadding="0" cellspacing="0" style="borde
 // στην άμεση αποστολή / Πρόχειρο μέσω Gmail API ενσωματώνεται στο μήνυμα (cid — core/gmail.js), ώστε να φαίνεται χωρίς «Εμφάνιση εικόνων»
 export const GREET_EMBLEM_URL = 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg';
 const EMBLEM_HEAD = `<div style="text-align:center;margin:0 0 14px"><img src="${GREET_EMBLEM_URL}" alt="Εθνική Μεγάλη Στοά της Ελλάδος" width="200" style="width:200px;max-width:60%;height:auto;display:block;margin:0 auto;border:0"></div>`;
-// Φωτογραφία του Μεγάλου Διδασκάλου μέσα στο email των ευχών (όχι στις επιστολές): με το φυσικό της φόντο, κάτω από την πλακέτα.
-// Το αρχείο ζει ΜΟΝΟ στο ιδιωτικό αποθετήριο δεδομένων (files/templates/gm-portrait.jpg)· στην αποστολή ενσωματώνεται στο μήνυμα (cid).
-export const GM_PHOTO_FILE = 'templates/gm-portrait.jpg';
+// Φωτογραφία του Μεγάλου Διδασκάλου μέσα στο email των ευχών (όχι στις επιστολές): χωρίς φόντο (διαφανές PNG), στα αριστερά του κειμένου.
+// Το αρχείο ζει ΜΟΝΟ στο ιδιωτικό αποθετήριο δεδομένων (files/templates/gm-portrait.png)· στην αποστολή ενσωματώνεται στο μήνυμα (cid).
+export const GM_PHOTO_FILE = 'templates/gm-portrait.png';
 // Υπογραφή του Μεγάλου Διδασκάλου πάνω από το όνομά του (εικόνα της εφαρμογής, ενσωματώνεται στο μήνυμα όπως το έμβλημα)
 export const GM_SIGN_URL = 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/signature_grand_master.png';
-const gmPhoto = () => (db.hasFile(GM_PHOTO_FILE) ? `<div data-gmphoto="1" style="text-align:center;margin:0 0 24px"><img data-dfile="${GM_PHOTO_FILE}" alt="Ο Μέγας Διδάσκαλος" width="230" style="width:230px;max-width:64%;height:auto;display:block;margin:0 auto;border:3px solid #c9a54e;border-radius:6px"></div>` : '');
+const gmPhoto = () => (db.hasFile(GM_PHOTO_FILE) ? `<img data-dfile="${GM_PHOTO_FILE}" alt="Ο Μέγας Διδάσκαλος" width="140" style="width:140px;max-width:100%;height:auto;display:block;border:0">` : '');
 const GM_SIGN_IMG = `<img src="${GM_SIGN_URL}" alt="" width="170" style="width:170px;max-width:50%;height:auto;border:0;display:inline-block;margin:0 0 2px"><br>`;
 // για «Άνοιγμα στο Gmail» με επικόλληση: η ιδιωτική φωτογραφία δεν μπορεί να επικολληθεί (δεν έχει δημόσιο σύνδεσμο) → αφαιρείται
-export const withoutPrivateImages = (html) => String(html).replace(/<div data-gmphoto="1"[\s\S]*?<\/div>/g, '');
+export const withoutPrivateImages = (html) => String(html).replace(/<td data-gmphoto="1"[\s\S]*?<\/td>/g, '');
 export function greetHtml(text) {
   const ps = esc(text.trim()).split(/\n{2,}/), last = ps.length - 1;
   const out = ps.map((p, i) => {
@@ -319,7 +319,8 @@ export function greetHtml(text) {
     if (i === last - 1 && /^Με\s.*,\s*$/.test(p)) return `<p style="margin:26px 0 0;text-align:right;font-style:italic;color:#4a5068">${br}</p>`;
     return `<p style="margin:0 0 14px;${p.startsWith('Αγαπητ') ? '' : 'text-align:justify'}">${br}</p>`;
   }).join('');
-  return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${EMBLEM_HEAD}${PLAQUE}${gmPhoto()}${out}</div>`;
+  const photo = gmPhoto(); // η φωτογραφία του ΜΔ στα αριστερά, το κείμενο δεξιά (πίνακας δύο στηλών: δουλεύει σε όλα τα προγράμματα email)
+  return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${EMBLEM_HEAD}${PLAQUE}${photo ? `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td data-gmphoto="1" width="150" valign="top" style="width:150px;padding:4px 14px 0 0;vertical-align:top">${photo}</td><td valign="top" style="vertical-align:top;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${out.replaceAll('text-align:justify', 'text-align:left')}</td></tr></table>` : out}</div>`;
 }
 
 // Εορτολόγιο: μόνο η κύρια Στοά (η πρώτη ενεργή κατά σειρά), ώστε κάθε μέλος να πιάνει μία γραμμή· οι υπόλοιπες ως «+N» με tooltip

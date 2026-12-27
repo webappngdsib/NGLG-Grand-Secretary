@@ -28,7 +28,9 @@ const BODY_PREV = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑ�
 // Από 27/12/2026 (εντολή Μεγάλου Γραμματέως): οι ευχές σε Α΄ πρόσωπο — ο Μέγας Διδάσκαλος απευθύνεται ο ίδιος στον εορτάζοντα και υπογράφει
 const BODY_V1 = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε ιδιαίτερη χαρά σας απευθύνω τις θερμότερες ευχές μου για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΣας εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
 // Από 27/12/2026 (β΄): άμεσο, ζεστό, αδελφικό — σε α΄ ενικό («Αγαπημένε μου … σου εύχομαι …»)
-const BODY_DEFAULT = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπημένε μου {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε μεγάλη χαρά σου στέλνω τις πιο θερμές μου ευχές για την ονομαστική σου εορτή. Χρόνια πολλά!\n\nΣου εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σου.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
+const BODY_V2 = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπημένε μου {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε μεγάλη χαρά σου στέλνω τις πιο θερμές μου ευχές για την ονομαστική σου εορτή. Χρόνια πολλά!\n\nΣου εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σου.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
+// Από 27/12/2026 (γ΄): προσφώνηση με το μικρό όνομα στην κλητική («Αγαπημένε μου Δημήτριε,»)
+const BODY_DEFAULT = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπημένε μου {Κλητική},\n\n{Αναφορά Εορτής}\n\nΜε μεγάλη χαρά σου στέλνω τις πιο θερμές μου ευχές για την ονομαστική σου εορτή. Χρόνια πολλά!\n\nΣου εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σου.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
 db.defaultSettings({ greet_subject: SUBJECT_DEFAULT, greet_body: BODY_DEFAULT, greet_bcc_self: '', greet_cc_rules: '' });
 // Κανόνες κοινοποίησης ευχών (Ρυθμίσεις): «αν το email περιέχει Χ => Υ» → κρυφή κοινοποίηση (Bcc) στο Υ·
 // με «cc:» μπροστά (π.χ. «Χ => cc: Υ») → ορατή κοινοποίηση (Κοιν.). → [ifs, add, kind]
@@ -49,6 +51,7 @@ db.migrate('greet-body-date-2026-10', (tx) => { const v = tx.setting('greet_body
 db.migrate('greet-first-person-gm-2026-12', (tx) => { const b = tx.setting('greet_body'), t = tx.setting('greet_subject'); if (!b || b === BODY_PREV) tx.setting('greet_body', BODY_DEFAULT); if (!t || t === SUBJECT_PREV) tx.setting('greet_subject', SUBJECT_DEFAULT); });
 // Α΄ ενικό: όπου ισχύει κάποιο από τα προηγούμενα αρχικά κείμενα / θέματα (όχι δικό σας προσαρμοσμένο), μπαίνει το νέο
 db.migrate('greet-singular-warm-2026-12', (tx) => { const b = tx.setting('greet_body'), t = tx.setting('greet_subject'); if (!b || b === BODY_PREV || b === BODY_V1) tx.setting('greet_body', BODY_DEFAULT); if (!t || t === SUBJECT_PREV || t === SUBJECT_V1) tx.setting('greet_subject', SUBJECT_DEFAULT); });
+db.migrate('greet-first-name-vocative-2026-12', (tx) => { const b = tx.setting('greet_body'); if (!b || b === BODY_PREV || b === BODY_V1 || b === BODY_V2) tx.setting('greet_body', BODY_DEFAULT); });
 
 const ndKey = (first) => (first ? foldName(String(first).split(' ')[0].split('-')[0]) : '');
 db.seed('namedays', async () => {
@@ -291,7 +294,24 @@ export function epName(m) {
   const rest = ws.filter((_, i) => i !== li), fi = rest.findIndex((w) => tok(w) === F || (F && tok(w).startsWith(F.slice(0, 3))));
   return { first: fi >= 0 ? accentName(rest[fi]) : out.first, last: accentName(ws[li]) };
 }
-const fill = (t, m, rk, lbl, d) => { const n = epName(m); return t.replaceAll('{Προσφώνηση}', VOC[rk + 1]).replaceAll('{Τίτλος}', TITLE[rk + 1]).replaceAll('{Όνομα}', n.first).replaceAll('{Επώνυμο}', n.last)
+// Κλητική του μικρού ονόματος για την προσφώνηση: Δημήτριος → Δημήτριε, Νικόλαος → Νικόλαε, Γιώργος → Γιώργο, Πέτρος → Πέτρο,
+// Ανδρέας → Ανδρέα, Ιωάννης → Ιωάννη, Λουκάς → Λουκά· ονόματα σε -ων (Ιάσων), ξένα ή με λατινικούς χαρακτήρες μένουν όπως είναι.
+const VOWEL_RUN = /[αεηιουωάέήίόύώϊϋΐΰ]+/gi;
+function vocativeWord(w) {
+  if (!/[α-ωά-ώ]/i.test(w) || w.length < 3) return w;
+  const up = w === w.toUpperCase(), low = w.toLowerCase();
+  const end = (n, e) => w.slice(0, w.length - n) + (up ? e.toUpperCase() : e);
+  if (/(ας|άς|ης|ής|ες|ές|ους|ούς)$/.test(low)) return w.slice(0, -1);
+  if (/ός$/.test(low)) return end(2, 'έ');
+  if (/ος$/.test(low)) {
+    if (/ιος$/.test(low)) return /^(στέλιος|στελιος)$/.test(low) ? end(2, 'ο') : end(2, 'ε');
+    const runs = low.match(VOWEL_RUN) || []; // δισύλλαβα παροξύτονα (Γιώργος, Νίκος, Πέτρος, Παύλος, Σπύρος, Χρήστος) → -ο
+    return !up && runs.length === 2 && /[άέήίόύώ]/.test(runs[0]) ? end(2, 'ο') : end(2, 'ε');
+  }
+  return w;
+}
+export const vocativeName = (name) => String(name || '').split(/(\s+|-)/).map((x) => (/^(\s+|-)$/.test(x) ? x : vocativeWord(x))).join('');
+const fill = (t, m, rk, lbl, d) => { const n = epName(m); return t.replaceAll('{Προσφώνηση}', VOC[rk + 1]).replaceAll('{Τίτλος}', TITLE[rk + 1]).replaceAll('{Κλητική}', vocativeName(n.first)).replaceAll('{Όνομα}', n.first).replaceAll('{Επώνυμο}', n.last)
   .replaceAll('{Αναφορά Εορτής}', feastSentence(lbl, d)).replaceAll('{Εορτή}', lbl || '').replaceAll('{Ημερομηνία Εορτής}', longDate(d)).replaceAll('{Ημερομηνία}', dayStr(d)).replaceAll('{Σήμερα}', longDate(today())).replace(/\n{3,}/g, '\n\n'); };
 const PLAQUE = '<table width="100%" cellpadding="0" cellspacing="0" style="border:6px ridge #c9a54e;border-collapse:separate;margin:0 0 26px"><tr><td bgcolor="#14234a" align="center" style="background-color:#14234a;padding:6px">'
   + '<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#14234a" style="border:1px solid #c9a54e;border-collapse:separate;background-color:#14234a"><tr><td align="center" bgcolor="#14234a" style="padding:12px 10px 12px;text-align:center;background-color:#14234a">'
@@ -418,7 +438,7 @@ function greetPage() {
 <h3 id="sampleTitle">Προεπισκόπηση: όπως θα φτάσει${items.length ? ` στον ${esc(epName(items[0].m).first)} ${esc(epName(items[0].m).last)}` : ''}</h3><div class="card" id="sample"></div>
 <details class="card fold greet-tpl" id="greetTpl" open><summary><b>✎ Κείμενο ευχών & κοινοποιήσεις</b> <small class="muted">— θέμα, κείμενο, Κοιν. / κρυφή κοιν., αποστολέας</small></summary>${senderBanner('general')}
 <div class="card"><p class="muted" style="margin-top:0">Για κάθε εορτάζοντα: <b>1.</b> πατήστε «Αντιγραφή & Gmail» — αντιγράφεται το μορφοποιημένο μήνυμα (με την πλακέτα) και ανοίγει το Gmail με παραλήπτη, κρυφή κοινοποίηση και θέμα· στο Gmail πατήστε <b>Επικόλληση</b> (Ctrl+V) στο κείμενο και «Αποστολή». <b>2.</b> Πατήστε «Στάλθηκε» για το ιστορικό.
-Τα {Τίτλος}, {Προσφώνηση}, {Όνομα}, {Επώνυμο} (από την Επετηρίδα, όπου υπάρχει), {Εορτή}, {Ημερομηνία Εορτής}, {Σήμερα} και {Αναφορά Εορτής} (π.χ. «Σήμερα, 22 Νοεμβρίου, είναι η μνήμη του Οσίου Ιακώβου του εν Ευβοία.» — από το πεδίο «Εορτή / μνήμη» του Εορτολογίου) συμπληρώνονται αυτόματα.</p>
+Τα {Τίτλος}, {Προσφώνηση}, {Όνομα}, {Κλητική} (το μικρό όνομα στην κλητική, π.χ. «Δημήτριε»), {Επώνυμο} (από την Επετηρίδα, όπου υπάρχει), {Εορτή}, {Ημερομηνία Εορτής}, {Σήμερα} και {Αναφορά Εορτής} (π.χ. «Σήμερα, 22 Νοεμβρίου, είναι η μνήμη του Οσίου Ιακώβου του εν Ευβοία.» — από το πεδίο «Εορτή / μνήμη» του Εορτολογίου) συμπληρώνονται αυτόματα.</p>
 <label>Θέμα</label><input id="gSubj" value="${esc(db.setting('greet_subject'))}"><label style="margin-top:10px">Κείμενο</label><textarea id="gBody" data-rich style="min-height:240px">${esc(db.setting('greet_body'))}</textarea>
 <div style="margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 18px"><label class="chk"><input type="checkbox" id="gGm"${gmCc.length ? ' checked' : ' disabled'}> Κοινοποίηση (Κοιν.) στον Μέγα Διδάσκαλο: ${esc(gmCc.join(', ') || '— (Ρυθμίσεις → «Email Μεγάλου Διδασκάλου»)')}</label>
 <label class="chk"><input type="checkbox" id="gProv" checked> Κρυφή κοινοποίηση στη Γραμματεία και στον ΕπΜΔ της Επαρχίας</label>

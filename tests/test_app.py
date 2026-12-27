@@ -322,7 +322,7 @@ def test_namedays_greetings(app):
     app.click('✉ Ευχές στους επιλεγμένους')
     app.page.wait_for_selector('#gBody')
     sample = app.text('#sample')
-    assert 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in sample and 'Αγαπημένε μου Αδελφέ' in sample and 'Νικόλαος Εορτάζων' in sample
+    assert 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in sample and 'Αγαπημένε μου Νικόλαε,' in sample and 'Νικόλαος Εορτάζων' in sample
     MG = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου']
     t = date.today()
     assert f'Αθήνα, {t.day} {MG[t.month - 1]} {t.year}' in sample and 'για την ονομαστική σου εορτή. Χρόνια πολλά!' in sample and '{' not in sample and '[b]' not in sample
@@ -332,10 +332,10 @@ def test_namedays_greetings(app):
     assert 'Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σου εορτή' in app.page.input_value('#gSubj')
     assert app.page.locator('#sample b', has_text='Σεβτ. Αδ. Ιωάννης Μπενετάτος').count() == 1 and app.page.locator('.richbar').count() == 1
     # όπου ίσχυε το προηγούμενο αρχικό κείμενο μπαίνει το νέο· ένα προσαρμοσμένο κείμενο δεν πειράζεται
-    mig = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = db.migrations.find((x) => x.id === 'greet-singular-warm-2026-12');
+    mig = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = db.migrations.find((x) => x.id === 'greet-first-name-vocative-2026-12');
       const run = async (body) => { let out; await db.save('x', async (tx) => { tx.setting('greet_body', body); await m.fn(tx); out = tx.setting('greet_body'); }); return out; };
       const prev = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\\n\\nΑθήνα, {Σήμερα}\\n\\nΑγαπητέ {Προσφώνηση},\\n\\n{Αναφορά Εορτής}\\n\\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του [b]Σεβτ. Αδ. Ιωάννη Μπενετάτου[/b], Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\\n\\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\\n\\nΜε αφοσίωση και εκτίμηση,\\n\\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος\\nΜέγας Γραμματεύς';
-      const a = await run(prev), b = await run('Δικό μου κείμενο {Σήμερα}'); await run(a); return [a.includes('Αγαπημένε μου {Προσφώνηση},') && a.includes('σου στέλνω τις πιο θερμές μου ευχές') && a.endsWith('Μέγας Διδάσκαλος'), b]; }""")
+      const a = await run(prev), b = await run('Δικό μου κείμενο {Σήμερα}'); await run(a); return [a.includes('Αγαπημένε μου {Κλητική},') && a.includes('σου στέλνω τις πιο θερμές μου ευχές') && a.endsWith('Μέγας Διδάσκαλος'), b]; }""")
     assert mig == [True, 'Δικό μου κείμενο {Σήμερα}'], mig
     # Επετηρίδα: υπερισχύει στον τίτλο/προσφώνηση και στη γραφή του ονόματος
     app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const m = db.all('member_registry').find((x) => x.surname === 'Εορτάζων');"
@@ -344,7 +344,7 @@ def test_namedays_greetings(app):
     app.go('/namedays/greet')
     app.page.wait_for_selector('#gBody')
     sample = app.text('#sample')
-    assert 'Πσεβ. Αδ. Νικόλαος ΕΟΡΤΑΖΩΝ' in sample and 'Αγαπημένε μου Πανσεβάσμιε Αδελφέ' in sample, sample[:300]
+    assert 'Πσεβ. Αδ. Νικόλαος ΕΟΡΤΑΖΩΝ' in sample and 'Αγαπημένε μου Νικόλαε,' in sample, sample[:300]
     acc = app.page.evaluate("async () => { const m = await import('./modules/namedays.js'); return [m.accentName('Λουκας'), m.accentName('ΛΟΥΚΑΣ'), m.accentName('Ιωαννης-Γεωργιος'), m.accentName('Δομεστιχος'), m.accentName('Αγαπητος')]; }")
     assert acc == ['Λουκάς', 'ΛΟΥΚΑΣ', 'Ιωάννης-Γεώργιος', 'Δομεστιχος', 'Αγαπητός'], acc
     nd = app.page.evaluate("async () => (await import('./core/store.js')).db.all('namedays').find((x) => x.name_key === 'αγαπητοσ').name")
@@ -7541,6 +7541,16 @@ def test_lodge_officers_page_entry_and_portal_approval(app):
     app.page.wait_for_selector('.lo-decl:not(.pending)')
     r = app.page.evaluate(f"""async () => {{ const {{ db }} = await import('./core/store.js'); const l = db.get('lodges', {lid}); return [l.portal_officers_status, l.master_term_to, l.secretary_mobile, l.installation_rule, l.officers_checked_at ? 1 : 0]; }}""")
     assert r == ['approved', '2028-06-10', '6900000333', 'τον Ιούνιο', 1], r
+
+
+def test_greeting_first_name_vocative(app):
+    """Ευχές: προσφώνηση με το μικρό όνομα στην κλητική («Αγαπημένε μου Δημήτριε,»)."""
+    app.connect_local()
+    names = ['Δημήτριος', 'Νικόλαος', 'Γεώργιος', 'Ιωάννης', 'Κωνσταντίνος', 'Ανδρέας', 'Λουκάς', 'Παναγιώτης', 'Γιώργος', 'Νίκος', 'Πέτρος', 'Παύλος', 'Σπύρος', 'Χρήστος', 'Μάριος', 'Στέλιος',
+             'Αλέξανδρος', 'Θεόδωρος', 'Άγγελος', 'Σπυρίδων', 'Ιάσων', 'Χαράλαμπος', 'Εμμανουήλ', 'Μιχαήλ', 'Σπυρίδων Διονύσιος', 'ΝΙΚΟΛΑΟΣ', 'Dennis', 'François', '']
+    got = app.page.evaluate("async (xs) => { const N = await import('./modules/namedays.js'); return xs.map((x) => N.vocativeName(x)); }", names)
+    assert got == ['Δημήτριε', 'Νικόλαε', 'Γεώργιε', 'Ιωάννη', 'Κωνσταντίνε', 'Ανδρέα', 'Λουκά', 'Παναγιώτη', 'Γιώργο', 'Νίκο', 'Πέτρο', 'Παύλο', 'Σπύρο', 'Χρήστο', 'Μάριε', 'Στέλιο',
+                   'Αλέξανδρε', 'Θεόδωρε', 'Άγγελε', 'Σπυρίδων', 'Ιάσων', 'Χαράλαμπε', 'Εμμανουήλ', 'Μιχαήλ', 'Σπυρίδων Διονύσιε', 'ΝΙΚΟΛΑΕ', 'Dennis', 'François', ''], got
 
 
 def test_greeting_email_gm_photo_and_signature(app):

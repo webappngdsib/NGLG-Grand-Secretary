@@ -76,7 +76,7 @@ export async function saveDocToDrive(table, id, title, _docx, paperEl) {
   const p = await uploadFile(pdf, title + '.pdf', 'application/pdf');
   const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
   await db.save(`Drive: ${title}`, (tx) => tx.update(table, id, { drive_docx: '', drive_pdf: p.webViewLink || '', drive_saved_at: now, drive_title: title }));
-  return { p };
+  return { p, pdf };
 }
 const escA = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Κουμπί + κατάσταση για τη σελίδα εγγράφου

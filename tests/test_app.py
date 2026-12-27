@@ -7811,6 +7811,16 @@ def test_epeteirida_diatagmata_page(app):
       const id = await db.save('x', (tx) => tx.insert('decree_documents', { decree_no: '532', decree_year: '2026', decree_date: '2026-12-23', matter: 'Απονομής Αξιώματος Πρώην Μεγάλου Αξιωματικού', recipient_name: 'Ιωάννης Τάδε', drive_title: '20626 - ΔΙΑΤΑΓΜΑ 532 2026 ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ', drive_pdf: 'https://drive.google.com/file/d/x/view' }).id);
       const d = m.allDecrees().find((x) => x.no === 532); await db.save('x', (tx) => tx.remove('decree_documents', id)); return [d.subject, d.summary]; }""")
     assert appdec == ['ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ', 'ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ'], appdec
+    # 🗄 το PDF ενός Διατάγματος της εφαρμογής μπαίνει αυτόματα στο αρχείο (μία εγγραφή ανά αριθμό / έτος· νέα αποθήκευση το αντικαθιστά)
+    arch = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = await import('./modules/epeteirida-diatagmata.js'); const a = await import('./modules/decree-archive.js');
+      const id = await db.save('x', (tx) => tx.insert('decree_documents', { decree_no: '533', decree_year: '2026', decree_date: '2026-12-27', matter: 'Απονομής', recipient_name: 'Ιωάννης Τάδε' }).id);
+      const d = db.get('decree_documents', id), title = '20630 - ΔΙΑΤΑΓΜΑ 533 2026 ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ';
+      await a.archiveDecreePdf(d, new Blob(['%PDF-first'], { type: 'application/pdf' }), title); await a.archiveDecreePdf(d, new Blob(['%PDF-second'], { type: 'application/pdf' }), title);
+      const rows = db.all('decree_archive').filter((r) => r.decree_no === 533), x = m.allDecrees().find((r) => r.no === 533);
+      const text = new TextDecoder().decode(await db.file(rows[0].file));
+      await db.save('x', (tx) => { tx.remove('decree_documents', id); tx.remove('decree_archive', rows[0].id); tx.deleteFile(rows[0].file); });
+      return [rows.length, rows[0].file, rows[0].subject, rows[0].decree_date, text, x.file, x.app_id === id]; }""")
+    assert arch == [1, 'decrees/archive/2026/533-2026.pdf', 'ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ', '2026-12-27', '%PDF-second', 'decrees/archive/2026/533-2026.pdf', True], arch
     # ΜΑΞ ανά έτος: κατά τάξη προβαδίσματος
     app.go('/epeteirida-diatagmata?tab=max')
     app.page.wait_for_selector('.epd-max tbody tr')

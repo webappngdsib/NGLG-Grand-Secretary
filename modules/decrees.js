@@ -9,6 +9,7 @@ import { docTitle, driveBox, saveDocToDrive, driveReady } from '../core/drive.js
 import { GM_SIGNER, isGmSigner, GM_BUREAU, gmJewelAnchors, letterhead, IMG, printPaper, pageLayers, layoutTop, customHead, defaultHead, headOn, HEAD_COLORS, resolveFileImages, dfileUrl } from '../core/paper.js';
 import { senderBanner, gmailUrl } from '../core/mail.js';
 import { mailSheet } from '../core/gmail.js';
+import { archiveDecreePdf } from './decree-archive.js';
 import { historyRows } from './office-history.js';
 import { attachPicker, memberItems, contactItems } from '../core/pickers.js';
 import { DECREE_KINDS, DECREE_PLACEHOLDERS, GENERAL_BODY, PROVINCIAL_OFFICES, keyFor, decreeKey, decreeTemplate, layoutOf, decreeChoices, templateKey, decreeProfile, isAffiliation, isGeneralDecree, hasDecreeTitle } from './decree-templates.js';
@@ -1203,7 +1204,9 @@ ${decreeStage(d) !== 'final' ? `<p class="noprint decree-sent">${sentBadge(d)}</
         async word() { download(fileName(d) + '.docx', await decreeDocxBlob(d)); },
         async drive() {
           const fin = decreeStage(db.get('decree_documents', d.id) || d) === 'final';
-          await saveDocToDrive('decree_documents', d.id, fileName(d), null, el.querySelector('.print-area .paper'));
+          const { pdf } = await saveDocToDrive('decree_documents', d.id, fileName(d), null, el.querySelector('.print-area .paper'));
+          // το ίδιο PDF και στο Αρχείο Διαταγμάτων (σελίδα «Επετηρίδα και Διατάγματα», βιβλίο PDF) — δεν εμποδίζει την αποθήκευση στο Drive αν αποτύχει
+          try { await archiveDecreePdf(db.get('decree_documents', d.id) || d, pdf, fileName(d)); } catch (e) { console.warn(e); toast('Το PDF αποθηκεύτηκε στο Drive αλλά όχι στο Αρχείο Διαταγμάτων: ' + (e.message || e), 'error'); }
           if (fin) await db.save(`Διάταγμα ${decreeNo(d)}: τελικό στο Drive`, (tx) => tx.update('decree_documents', d.id, { drive_final_at: new Date().toISOString() }));
           flash(fin ? 'Το τελικό Διάταγμα αποθηκεύτηκε στο Drive (Εξερχόμενα).' : 'Αποθηκεύτηκε στο Drive (Εξερχόμενα).'); go(`/decrees/${d.id}`);
         },

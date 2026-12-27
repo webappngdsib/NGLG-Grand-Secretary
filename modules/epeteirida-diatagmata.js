@@ -12,6 +12,7 @@ import { canonicalId, person, deceasedMark } from '../core/people.js';
 import { reportPaper, printPaper } from '../core/paper.js';
 import { precedenceOf } from './decree-catalog.js';
 import { historyDetails, historyText } from './office-history.js';
+import { archiveSubject } from './decree-archive.js';
 import { buildBook, yearsLabel, bookTitle, BOOK_EDITOR, BOOK_YEAR, BOOK_GM } from './epd-book.js';
 
 export const EPD_PATH = '/epeteirida-diatagmata';
@@ -34,7 +35,7 @@ export function allDecrees() {
     const hit = byKey.get(`${no}/${year}`);
     if (hit) { hit.app_id = d.id; hit.drive = d.drive_pdf || ''; if (!hit.date) hit.date = d.decree_date || ''; continue; }
     // ίδια μορφή με το αρχείο: θέμα «ΟΝΟΜΑΤΕΠΩΝΥΜΟ ΑΞΙΩΜΑ» (ο τίτλος του εγγράφου χωρίς πρωτόκολλο και αριθμό)· αλλιώς το «Περί»
-    const fromTitle = T(String(d.drive_title || '').replace(/^\s*\d+\s*-\s*ΔΙΑΤΑΓΜΑ\s+\d+\s+\d{4}\s*/i, '')), subject = /[Α-ΩA-Z]{3}/.test(fromTitle) ? fromTitle : T(d.recipient_name ? `${d.matter || ''} — ${d.recipient_name}` : d.matter || d.subject);
+    const subject = archiveSubject(d);
     out.push({ key: 'd' + d.id, no, year, date: d.decree_date || '', issuer: GL, subject, summary: subject, file: '', note: '', app_id: d.id, drive: d.drive_pdf || '' });
   }
   return sortBy(out, (d) => -(d.year || 0), (d) => (d.date ? -Number(d.date.replace(/-/g, '')) : 0), (d) => -(d.no || 0));

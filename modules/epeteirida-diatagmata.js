@@ -33,7 +33,9 @@ export function allDecrees() {
     if (!no) continue;
     const hit = byKey.get(`${no}/${year}`);
     if (hit) { hit.app_id = d.id; hit.drive = d.drive_pdf || ''; if (!hit.date) hit.date = d.decree_date || ''; continue; }
-    out.push({ key: 'd' + d.id, no, year, date: d.decree_date || '', issuer: GL, subject: T(d.matter || d.subject), summary: T(d.recipient_name ? `${d.matter || ''} — ${d.recipient_name}` : d.subject), file: '', note: '', app_id: d.id, drive: d.drive_pdf || '' });
+    // ίδια μορφή με το αρχείο: θέμα «ΟΝΟΜΑΤΕΠΩΝΥΜΟ ΑΞΙΩΜΑ» (ο τίτλος του εγγράφου χωρίς πρωτόκολλο και αριθμό)· αλλιώς το «Περί»
+    const fromTitle = T(String(d.drive_title || '').replace(/^\s*\d+\s*-\s*ΔΙΑΤΑΓΜΑ\s+\d+\s+\d{4}\s*/i, '')), subject = /[Α-ΩA-Z]{3}/.test(fromTitle) ? fromTitle : T(d.recipient_name ? `${d.matter || ''} — ${d.recipient_name}` : d.matter || d.subject);
+    out.push({ key: 'd' + d.id, no, year, date: d.decree_date || '', issuer: GL, subject, summary: subject, file: '', note: '', app_id: d.id, drive: d.drive_pdf || '' });
   }
   return sortBy(out, (d) => -(d.year || 0), (d) => (d.date ? -Number(d.date.replace(/-/g, '')) : 0), (d) => -(d.no || 0));
 }
@@ -101,7 +103,7 @@ export function tmdRoll() {
 // ---------------------------------------------------------------- σελίδα
 const link = (x, print) => (x.id && !print ? `<a href="#/members/${x.id}">${esc(x.name)}</a>${deceasedMark(person(x.id)?.member)}` : esc(x.name));
 const chips = (name, items, cur) => `<div class="epd-chips" role="group">${items.map(([v, l, n]) => `<button type="button" class="chipbtn${String(v) === String(cur) ? ' on' : ''}" data-${name}="${esc(v)}">${esc(l)}${n != null ? ` <small>(${n})</small>` : ''}</button>`).join('')}</div>`;
-const tbl = (cls, headers, rows, empty) => `<table class="epd-table ${cls}"><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((r) => `<tr>${r.map((c, i) => `<td data-label="${esc(headers[i])}">${c ?? ''}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}" class="muted">${esc(empty)}</td></tr>`}</tbody></table>`;
+const tbl = (cls, headers, rows, empty) => `<table class="epd-table ${cls}"><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((r) => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.map((c, i) => `<td data-label="${esc(headers[i])}">${c ?? ''}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}" class="muted">${esc(empty)}</td></tr>`}</tbody></table>`;
 
 function page({ query }) {
   const solo = query.solo === '1', tab = TABS.some(([k]) => k === query.tab) ? query.tab : 'dec';
@@ -154,7 +156,7 @@ ${tools(`${xs.length} διορισμοί Μεγάλων Αξιωματικών �
         gen() {
           const xs = roll.filter((x) => (st.only === 'all' || (st.only === 'now') === !x.former) && hit(x.name, x.e.title, x.e.rank, x.decree, x.e.province, x.e.current));
           const cols = (x) => [x.n, T(x.e.title), T(x.e.honorific), x.name, T(x.e.rank), x.decree, T(x.e.current), Number(x.e.tmd) ? 'ΤΜΔ' : '', x.id ? historyText(x.id, { skip: x.e }) : ''];
-          const rows = (print) => xs.map((x) => { const c = cols(x); return [c[0], `<b>${esc(c[1])}</b>`, esc(c[2]), link(x, print), esc(c[4]), esc(c[5]), esc(c[6]), c[7] ? '<span class="pill ok">ΤΜΔ</span>' : '', print ? esc(c[8]) : x.id ? historyDetails(x.id, { skip: x.e }) : '']; });
+          const rows = (print) => xs.map((x) => { const c = cols(x); return Object.assign([c[0], `<b>${esc(c[1])}</b>`, esc(c[2]), link(x, print), esc(c[4]), esc(c[5]), esc(c[6]), c[7] ? '<span class="pill ok">ΤΜΔ</span>' : '', print ? esc(c[8]) : x.id ? historyDetails(x.id, { skip: x.e }) : ''], { cls: x.former && !print ? 'epd-former' : '' }); });
           const H = ['Α/Α', 'Τίτλος αξιώματος', 'Προσφώνηση', 'Ονοματεπώνυμο', 'Ανώτατο αξίωμα / βαθμός', 'Διάταγμα', 'Εν ενεργεία αξίωμα', 'ΤΜΔ', 'Παλαιότερα αξιώματα / Διατάγματα'];
           return { title: 'ΓΕΝΙΚΗ ΕΠΕΤΗΡΙΔΑ ΜΕΓΑΛΩΝ ΑΞΙΩΜΑΤΙΚΩΝ', headers: H, rows, data: xs.map(cols),
             html: `<div class="card epd-filters">${chips('only', [['all', 'Όλοι', roll.length], ['now', '✓ Εν ενεργεία', roll.filter((x) => !x.former).length], ['former', 'Πρώην', roll.filter((x) => x.former).length]], st.only)}<div class="epd-frow">${search('Όνομα, αξίωμα, διάταγμα…')}</div></div>

@@ -7806,6 +7806,11 @@ def test_epeteirida_diatagmata_page(app):
       document.querySelector('.epd-dec [data-act=pdf]').click(); for (let i = 0; i < 50 && !u; i++) await new Promise((r) => setTimeout(r, 50)); window.open = o;
       return u ? await (await fetch(u)).text() : null; }""")
     assert got == '%PDF-1.4 test', got
+    # Διάταγμα μόνο της εφαρμογής: ίδια μορφή με του αρχείου (θέμα «ΟΝΟΜΑΤΕΠΩΝΥΜΟ ΑΞΙΩΜΑ», χωρίς δεύτερη γραμμή)
+    appdec = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = await import('./modules/epeteirida-diatagmata.js');
+      const id = await db.save('x', (tx) => tx.insert('decree_documents', { decree_no: '532', decree_year: '2026', decree_date: '2026-12-23', matter: 'Απονομής Αξιώματος Πρώην Μεγάλου Αξιωματικού', recipient_name: 'Ιωάννης Τάδε', drive_title: '20626 - ΔΙΑΤΑΓΜΑ 532 2026 ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ', drive_pdf: 'https://drive.google.com/file/d/x/view' }).id);
+      const d = m.allDecrees().find((x) => x.no === 532); await db.save('x', (tx) => tx.remove('decree_documents', id)); return [d.subject, d.summary]; }""")
+    assert appdec == ['ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ', 'ΙΩΑΝΝΗΣ ΤΑΔΕ ΠΡΩΗΝ ΜΕΓΑΣ ΞΙΦΟΦΟΡΟΣ'], appdec
     # ΜΑΞ ανά έτος: κατά τάξη προβαδίσματος
     app.go('/epeteirida-diatagmata?tab=max')
     app.page.wait_for_selector('.epd-max tbody tr')
@@ -7814,6 +7819,8 @@ def test_epeteirida_diatagmata_page(app):
     app.go('/epeteirida-diatagmata?tab=gen')
     app.page.wait_for_selector('.epd-gen tbody tr')
     assert cells('.epd-gen tbody td:first-child') == ['1', '2'] and cells('.epd-gen tbody td:nth-child(2)') == ['Αναπληρωτής Μέγας Διδάσκαλος', 'Πρώην Μέγας Γραμματεύς']
+    assert app.page.eval_on_selector_all('.epd-gen tbody tr', 'xs => xs.map((x) => x.classList.contains("epd-former"))') == [False, True]  # οι «Πρώην» με απαλό κόκκινο φόντο
+    assert app.page.evaluate("() => getComputedStyle(document.querySelector('.epd-gen tr.epd-former td')).backgroundColor") == 'rgb(253, 238, 238)'
     app.page.click('.epd-chips [data-only="former"]')
     assert cells('.epd-gen tbody td:first-child') == ['2']
     # διάταξη: αύξουσα ιεραρχία αξιώματος· στο ίδιο αξίωμα από τον νεώτερο προς τον αρχαιότερο (έτος / αριθμός Διατάγματος)

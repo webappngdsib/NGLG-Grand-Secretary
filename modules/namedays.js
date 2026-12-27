@@ -296,6 +296,15 @@ const PLAQUE = '<table width="100%" cellpadding="0" cellspacing="0" style="borde
 // στην άμεση αποστολή / Πρόχειρο μέσω Gmail API ενσωματώνεται στο μήνυμα (cid — core/gmail.js), ώστε να φαίνεται χωρίς «Εμφάνιση εικόνων»
 export const GREET_EMBLEM_URL = 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg';
 const EMBLEM_HEAD = `<div style="text-align:center;margin:0 0 14px"><img src="${GREET_EMBLEM_URL}" alt="Εθνική Μεγάλη Στοά της Ελλάδος" width="200" style="width:200px;max-width:60%;height:auto;display:block;margin:0 auto;border:0"></div>`;
+// Φωτογραφία του Μεγάλου Διδασκάλου μέσα στο email των ευχών (όχι στις επιστολές): με το φυσικό της φόντο, κάτω από την πλακέτα.
+// Το αρχείο ζει ΜΟΝΟ στο ιδιωτικό αποθετήριο δεδομένων (files/templates/gm-portrait.jpg)· στην αποστολή ενσωματώνεται στο μήνυμα (cid).
+export const GM_PHOTO_FILE = 'templates/gm-portrait.jpg';
+// Υπογραφή του Μεγάλου Διδασκάλου πάνω από το όνομά του (εικόνα της εφαρμογής, ενσωματώνεται στο μήνυμα όπως το έμβλημα)
+export const GM_SIGN_URL = 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/signature_grand_master.png';
+const gmPhoto = () => (db.hasFile(GM_PHOTO_FILE) ? `<div data-gmphoto="1" style="text-align:center;margin:0 0 24px"><img data-dfile="${GM_PHOTO_FILE}" alt="Ο Μέγας Διδάσκαλος" width="230" style="width:230px;max-width:64%;height:auto;display:block;margin:0 auto;border:3px solid #c9a54e;border-radius:6px"></div>` : '');
+const GM_SIGN_IMG = `<img src="${GM_SIGN_URL}" alt="" width="170" style="width:170px;max-width:50%;height:auto;border:0;display:inline-block;margin:0 0 2px"><br>`;
+// για «Άνοιγμα στο Gmail» με επικόλληση: η ιδιωτική φωτογραφία δεν μπορεί να επικολληθεί (δεν έχει δημόσιο σύνδεσμο) → αφαιρείται
+export const withoutPrivateImages = (html) => String(html).replace(/<div data-gmphoto="1"[\s\S]*?<\/div>/g, '');
 export function greetHtml(text) {
   const ps = esc(text.trim()).split(/\n{2,}/), last = ps.length - 1;
   const out = ps.map((p, i) => {
@@ -306,11 +315,11 @@ export function greetHtml(text) {
     if (/^Προς(\s|:)/.test(p)) return `<p style="margin:0 0 20px;font-size:18px"><span style="font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#7a6a3a">Προς</span><br><b style="color:#1d2f5e">${br.replace(/^Προς\s*:?\s*/, '')}</b></p>`;
     if (i === last && last > 1) { const [t, ...rest] = p.split('\n'); // υπογραφή: «Όνομα / Τίτλος» (ή παλαιά «Ο Τίτλος / Όνομα»)
       if (/^Ο\s/.test(t)) return `<p style="margin:30px 0 0;text-align:right;line-height:1.5">${rest.length ? `<span style="font-style:italic;color:#4a5068">${t}</span><br><b>${rest.join('<br>')}</b>` : t}</p>`;
-      return `<p style="margin:8px 0 0;text-align:right;line-height:1.5"><b>${t}</b>${rest.length ? `<br><span style="color:#4a5068">${rest.join('<br>')}</span>` : ''}</p>`; }
+      return `<p style="margin:8px 0 0;text-align:right;line-height:1.5">${/Μέγας Διδάσκαλος/.test(rest.join(' ')) ? GM_SIGN_IMG : ''}<b>${t}</b>${rest.length ? `<br><span style="color:#4a5068">${rest.join('<br>')}</span>` : ''}</p>`; }
     if (i === last - 1 && /^Με\s.*,\s*$/.test(p)) return `<p style="margin:26px 0 0;text-align:right;font-style:italic;color:#4a5068">${br}</p>`;
     return `<p style="margin:0 0 14px;${p.startsWith('Αγαπητ') ? '' : 'text-align:justify'}">${br}</p>`;
   }).join('');
-  return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${EMBLEM_HEAD}${PLAQUE}${out}</div>`;
+  return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${EMBLEM_HEAD}${PLAQUE}${gmPhoto()}${out}</div>`;
 }
 
 // Εορτολόγιο: μόνο η κύρια Στοά (η πρώτη ενεργή κατά σειρά), ώστε κάθε μέλος να πιάνει μία γραμμή· οι υπόλοιπες ως «+N» με tooltip
@@ -426,7 +435,8 @@ function greetPage() {
       let cur = 0;
       const sample = () => { const m = msg(cur), n = epName(items[cur].m);
         el.querySelector('#sampleTitle').textContent = `Προεπισκόπηση: όπως θα φτάσει στον ${n.first} ${n.last} (${m.to || 'χωρίς email'})`;
-        el.querySelector('#sample').innerHTML = `<p class="muted" style="margin-top:0"><b>Από:</b> ${esc(senderFor('general'))} · <b>Προς:</b> ${esc(m.to)}${m.cc.length ? ` · <b>Κοιν.:</b> ${esc(m.cc.join(', '))}` : ''} · <b>Θέμα:</b> ${esc(m.subject)}${m.bcc.length ? ` · <b>Bcc:</b> ${esc(m.bcc.join(', '))}` : ''}</p>${m.html}`; };
+        el.querySelector('#sample').innerHTML = `<p class="muted" style="margin-top:0"><b>Από:</b> ${esc(senderFor('general'))} · <b>Προς:</b> ${esc(m.to)}${m.cc.length ? ` · <b>Κοιν.:</b> ${esc(m.cc.join(', '))}` : ''} · <b>Θέμα:</b> ${esc(m.subject)}${m.bcc.length ? ` · <b>Bcc:</b> ${esc(m.bcc.join(', '))}` : ''}</p>${m.html}`;
+        import('../core/paper.js').then(({ resolveFileImages }) => resolveFileImages(el.querySelector('#sample'))).catch(() => {}); };
       const logSent = async (i) => { const it = items[i], m = msg(i), nm = epName(it.m);
         await db.save(`Ευχές: ${nm.last} ${nm.first}`, (tx) => tx.insert('greetings_log', { member_id: it.m.id, registry_no: it.m.registry_no ?? null, feast_date: it.date, feast: it.label, name: `${nm.last} ${nm.first}`, email: it.email, subject: m.subject, bcc: [...m.cc, ...m.bcc].join(', '), sent_on: today(), sent_at: new Date().toISOString().slice(0, 19), source: 'app' }));
         el.querySelector(`[data-res="${i}"]`).innerHTML = '<span class="vok">✓ Στάλθηκε και καταχωρίστηκε</span>';
@@ -447,6 +457,7 @@ function greetPage() {
           cur = Number(d.i); sample();
           const ov = Object.assign(document.createElement('div'), { className: 'gprev' });
           ov.innerHTML = `<div class="gprev-box" role="dialog" aria-label="Προεπισκόπηση email"><div class="gprev-bar"><b>${esc(el.querySelector('#sampleTitle').textContent)}</b><button type="button" class="btn small" data-x>✕ Κλείσιμο</button></div>${el.querySelector('#sample').innerHTML}</div>`;
+          import('../core/paper.js').then(({ resolveFileImages }) => resolveFileImages(ov)).catch(() => {});
           const close = () => { ov.remove(); document.removeEventListener('keydown', esc_); };
           const esc_ = (e) => { if (e.key === 'Escape') close(); };
           ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-x]')) close(); });
@@ -500,7 +511,7 @@ function greetPage() {
           prog.innerHTML = `<span class="${bad.length ? 'warn' : 'vok'}">✓ Στάλθηκαν ${ok} από ${sel.length}${skipped ? ` · ${skipped} παραλείφθηκαν (είχαν ήδη λάβει ευχές)` : ''}${bad.length ? ` · δεν στάλθηκαν: ${esc(bad.join(', '))}` : ''}</span>`;
           toast(`Στάλθηκαν ${ok} ευχές.`);
         },
-        async open(d) { const m = msg(Number(d.i)); await copyHtml(m.html, 'Εθνική Μεγάλη Στοά της Ελλάδος\n\n' + m.text); window.open(gmailUrl({ to: m.to, cc: m.cc, bcc: m.bcc, subject: m.subject, body: '', kind: 'general' }), '_blank', 'noopener'); toast('Αντιγράφηκε — επικολλήστε το στο Gmail.'); },
+        async open(d) { const m = msg(Number(d.i)); await copyHtml(withoutPrivateImages(m.html), 'Εθνική Μεγάλη Στοά της Ελλάδος\n\n' + m.text); window.open(gmailUrl({ to: m.to, cc: m.cc, bcc: m.bcc, subject: m.subject, body: '', kind: 'general' }), '_blank', 'noopener'); toast('Αντιγράφηκε — επικολλήστε το στο Gmail.'); },
         async done(d) { await logSent(Number(d.i)); },
         async saveTpl() { await db.save('Ευχές: πρότυπο κειμένου', (tx) => { tx.setting('greet_subject', S.value); tx.setting('greet_body', B.value); }); toast('Το πρότυπο αποθηκεύτηκε.'); },
         resetTpl() { S.value = SUBJECT_DEFAULT; B.value = BODY_DEFAULT; sample(); },

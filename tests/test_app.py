@@ -377,7 +377,7 @@ def test_namedays_greetings(app):
     raw = sent[0]['raw']
     mime = base64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4)).decode()
     html = base64.b64decode(mime.split('Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
-    assert 'From: info@nglgreece.gr' in mime and 'To: nik@example.com' in mime and 'Cc: gm@example.com, vis@example.com' in mime and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in mime and 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in html and 'Ιωάννης Μπενετάτος</b>' in html and 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in html and html.count('cid:') == 1 and 'cid:nglg-greet-emblem' in html and 'Content-ID: <nglg-greet-emblem>' in mime
+    assert 'From: info@nglgreece.gr' in mime and 'To: nik@example.com' in mime and 'Cc: gm@example.com, vis@example.com' in mime and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in mime and 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in html and 'Ιωάννης Μπενετάτος</b>' in html and 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in html and html.count('cid:') == 2 and 'cid:nglg-greet-emblem' in html and 'Content-ID: <nglg-greet-emblem>' in mime and 'cid:nglg-gm-signature' in html and 'Content-ID: <nglg-gm-signature>' in mime and 'data-dfile' not in html
     app.wait_saved()
     app.go(f'/namedays?frm={y}-01-01&to={y}-12-31')
     assert '✓ Ευχές' in app.text()
@@ -7541,6 +7541,25 @@ def test_lodge_officers_page_entry_and_portal_approval(app):
     app.page.wait_for_selector('.lo-decl:not(.pending)')
     r = app.page.evaluate(f"""async () => {{ const {{ db }} = await import('./core/store.js'); const l = db.get('lodges', {lid}); return [l.portal_officers_status, l.master_term_to, l.secretary_mobile, l.installation_rule, l.officers_checked_at ? 1 : 0]; }}""")
     assert r == ['approved', '2028-06-10', '6900000333', 'τον Ιούνιο', 1], r
+
+
+def test_greeting_email_gm_photo_and_signature(app):
+    """Ευχές: μέσα στο email η φωτογραφία του ΜΔ (από το ιδιωτικό αποθετήριο, ενσωματωμένη cid) και η εικόνα της υπογραφής του πάνω από το όνομά του."""
+    app.connect_local()
+    r = app.page.evaluate("""async () => { const N = await import('./modules/namedays.js'); const G = await import('./core/gmail.js'); const {db} = await import('./core/store.js');
+      const text = 'Αγαπητέ Αδελφέ,\\n\\nΧρόνια πολλά.\\n\\nΜε αδελφική αγάπη,\\n\\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\\nΜέγας Διδάσκαλος';
+      const before = N.greetHtml(text);
+      await db.save('x', (tx) => tx.putFile(N.GM_PHOTO_FILE, new Uint8Array([255, 216, 255, 224, 1, 2, 3])));
+      const h = N.greetHtml(text), e = await G.embedHtml(h);
+      const mime = G.buildMime({ from: 'a@b.gr', to: 'c@d.gr', subject: 's', body: 'x', htmlBody: e.html, inline: e.inline });
+      const gs = N.greetHtml('Αγαπητέ Αδελφέ,\\n\\nΧρόνια πολλά.\\n\\nΜε εκτίμηση,\\n\\nΠσεβ. Αδ. Κάποιος Άλλος\\nΜέγας Γραμματεύς');
+      const gone = await G.embedHtml(h.replace(N.GM_PHOTO_FILE, 'templates/missing.jpg'));
+      return { noFile: before.includes('data-dfile'), tag: h.includes(`data-dfile="${N.GM_PHOTO_FILE}"`), order: h.indexOf('ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ') < h.indexOf('data-dfile') && h.indexOf('data-dfile') < h.indexOf('Αγαπητέ'),
+        sign: h.includes(N.GM_SIGN_URL) && h.indexOf(N.GM_SIGN_URL) < h.indexOf('Ιωάννης Μπενετάτος'), gsSign: gs.includes(N.GM_SIGN_URL),
+        cids: e.inline.map((i) => i.cid + ':' + i.type), embedded: e.html.includes('src="cid:nglg-file-1"') && !e.html.includes('data-dfile') && e.html.includes('cid:nglg-gm-signature'),
+        mime: mime.includes('Content-ID: <nglg-file-1>') && /Content-Type: image\\/jpeg; name="gm-portrait.jpg"/.test(mime) && mime.includes('Content-ID: <nglg-gm-signature>'),
+        missing: !gone.html.includes('missing.jpg') && !gone.html.includes('data-dfile'), paste: !N.withoutPrivateImages(h).includes('data-dfile') && N.withoutPrivateImages(h).includes('Χρόνια πολλά') }; }""")
+    assert r == {'noFile': False, 'tag': True, 'order': True, 'sign': True, 'gsSign': False, 'cids': ['nglg-greet-emblem:image/jpeg', 'nglg-gm-signature:image/png', 'nglg-file-1:image/jpeg'], 'embedded': True, 'mime': True, 'missing': True, 'paste': True}, r
 
 
 def test_greeting_email_has_emblem_header(app):

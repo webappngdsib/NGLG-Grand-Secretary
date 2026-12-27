@@ -3,6 +3,7 @@
 // με Προς / Κοιν. / Bcc / θέμα / κείμενο και το PDF συνημμένο, και ανοίγει στο Gmail (σελίδα ή εφαρμογή)· ο χρήστης πατά «Αποστολή».
 // Χωρίς Client ID: κινητό → κοινοποίηση του PDF στην εφαρμογή Gmail (οι διευθύνσεις αντιγράφονται)· υπολογιστής → λήψη PDF + Gmail έτοιμο.
 import { esc, download } from './util.js';
+import { db } from './store.js';
 import { senderFor, gmailUrl, withMailHeader, MAIL_HEADER, GM_MAIL_HEADER, MAIL_SENDERS } from './mail.js';
 import { richPlain, richHtml } from './rich.js';
 import { googleToken, driveReady } from './drive.js';
@@ -75,7 +76,8 @@ export function buildMime({ from, to, cc, bcc, subject, body, attachments = [], 
 }
 
 // Έτοιμο HTML (π.χ. ευχές) με εικόνες της εφαρμογής σε απόλυτο σύνδεσμο → ενσωματωμένες στο μήνυμα (cid)
-const EMBED = [{ url: 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg', file: 'img/greet_emblem.jpg', cid: 'nglg-greet-emblem', type: 'image/jpeg', name: 'emblem.jpg' }];
+const EMBED = [{ url: 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg', file: 'img/greet_emblem.jpg', cid: 'nglg-greet-emblem', type: 'image/jpeg', name: 'emblem.jpg' },
+  { url: 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/signature_grand_master.png', file: 'img/signature_grand_master.png', cid: 'nglg-gm-signature', type: 'image/png', name: 'signature.png' }];
 const embedCache = {};
 export async function embedHtml(html) {
   const out = [];
@@ -84,6 +86,17 @@ export async function embedHtml(html) {
     if (embedCache[e.file] == null) { try { const r = await fetch(new URL('../' + e.file, import.meta.url)); embedCache[e.file] = r.ok ? b64(new Uint8Array(await r.arrayBuffer())) : ''; } catch { embedCache[e.file] = ''; } }
     if (!embedCache[e.file]) continue;
     html = html.split(e.url).join('cid:' + e.cid); out.push({ cid: e.cid, b64: embedCache[e.file], name: e.name, type: e.type });
+  }
+  // εικόνες από το ιδιωτικό αποθετήριο δεδομένων (<img data-dfile="…">, π.χ. η φωτογραφία του ΜΔ στις ευχές) → ενσωματωμένες (cid)·
+  // αν το αρχείο λείπει, η εικόνα αφαιρείται ώστε να μη φαίνεται «σπασμένη»
+  const files = [...new Set([...String(html).matchAll(/<img\b[^>]*\bdata-dfile="([^"]+)"/g)].map((m) => m[1]))];
+  for (const [i, path] of files.entries()) {
+    let bytes = null; try { bytes = await db.file(path); } catch { bytes = null; }
+    const tag = new RegExp(`(<img\\b[^>]*?)\\bdata-dfile="${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g');
+    if (!bytes) { html = String(html).replace(new RegExp(`<img\\b[^>]*\\bdata-dfile="${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`, 'g'), ''); continue; }
+    const ext = path.split('.').pop().toLowerCase(), cid = `nglg-file-${i + 1}`;
+    html = String(html).replace(tag, `$1src="cid:${cid}"`);
+    out.push({ cid, b64: b64(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)), name: path.split('/').pop(), type: ext === 'png' ? 'image/png' : 'image/jpeg' });
   }
   return { html, inline: out };
 }

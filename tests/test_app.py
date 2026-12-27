@@ -326,7 +326,17 @@ def test_namedays_greetings(app):
     MG = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου']
     t = date.today()
     assert f'Αθήνα, {t.day} {MG[t.month - 1]} {t.year}' in sample and 'για την ονομαστική σας εορτή της ' in sample and '{' not in sample and '[b]' not in sample
-    assert app.page.locator('#sample b', has_text='Σεβτ. Αδ. Ιωάννη Μπενετάτου').count() == 1 and app.page.locator('.richbar').count() == 1
+    # Α΄ πρόσωπο: ο Μέγας Διδάσκαλος απευθύνεται ο ίδιος στον εορτάζοντα και υπογράφει (όχι «σας μεταφέρω τις ευχές του…» από τον Μ. Γραμματέα)
+    assert 'σας απευθύνω τις θερμότερες ευχές μου' in sample and 'Σας εύχομαι από καρδιάς' in sample and 'Σας μεταφέρω' not in sample and 'Εύχεται' not in sample and 'Σκιαδόπουλος' not in sample
+    assert sample.rstrip().endswith('Μέγας Διδάσκαλος') and 'Με αδελφική αγάπη,' in sample and 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in sample
+    assert 'Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σας εορτή' in app.page.input_value('#gSubj')
+    assert app.page.locator('#sample b', has_text='Σεβτ. Αδ. Ιωάννης Μπενετάτος').count() == 1 and app.page.locator('.richbar').count() == 1
+    # όπου ίσχυε το προηγούμενο αρχικό κείμενο μπαίνει το νέο· ένα προσαρμοσμένο κείμενο δεν πειράζεται
+    mig = app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const m = db.migrations.find((x) => x.id === 'greet-first-person-gm-2026-12');
+      const run = async (body) => { let out; await db.save('x', async (tx) => { tx.setting('greet_body', body); await m.fn(tx); out = tx.setting('greet_body'); }); return out; };
+      const prev = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\\n\\nΑθήνα, {Σήμερα}\\n\\nΑγαπητέ {Προσφώνηση},\\n\\n{Αναφορά Εορτής}\\n\\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του [b]Σεβτ. Αδ. Ιωάννη Μπενετάτου[/b], Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\\n\\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\\n\\nΜε αφοσίωση και εκτίμηση,\\n\\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος\\nΜέγας Γραμματεύς';
+      const a = await run(prev), b = await run('Δικό μου κείμενο {Σήμερα}'); await run(a); return [a.includes('σας απευθύνω τις θερμότερες ευχές μου') && a.endsWith('Μέγας Διδάσκαλος'), b]; }""")
+    assert mig == [True, 'Δικό μου κείμενο {Σήμερα}'], mig
     # Επετηρίδα: υπερισχύει στον τίτλο/προσφώνηση και στη γραφή του ονόματος
     app.page.evaluate("async () => { const {db} = await import('./core/store.js'); const m = db.all('member_registry').find((x) => x.surname === 'Εορτάζων');"
                       " await db.save('x', (tx) => tx.insert('epeteirida', { member_id: m.id, honorific: 'Πανσεβάσμιος', full_name: 'ΕΟΡΤΑΖΩΝ Νικόλαος' })); }")
@@ -342,10 +352,10 @@ def test_namedays_greetings(app):
     # προεπισκόπηση + άμεση αποστολή από info@ (Gmail API) με την πλακέτα
     assert 'Από: info@nglgreece.gr' in sample and 'Προς: nik@example.com' in sample and 'Κοιν.: gm@example.com, vis@example.com' in sample and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in sample and 'never@example.com' not in sample
     subj = app.page.locator('#sample').inner_text()
-    assert 'Θέμα: Πσεβ. Αδ. Νικόλαος ΕΟΡΤΑΖΩΝ - Ευχές για την ονομαστική σας εορτή από τον Μέγα Διδάσκαλο' in subj, subj[:300]
+    assert 'Θέμα: Πσεβ. Αδ. Νικόλαος ΕΟΡΤΑΖΩΝ - Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σας εορτή' in subj, subj[:300]
     app.page.click('[data-act=preview]')
     app.page.wait_for_selector('.gprev-box')
-    assert 'όπως θα φτάσει στον Νικόλαος' in app.page.inner_text('.gprev-bar') and 'Μπενετάτου' in app.page.inner_text('.gprev-box')
+    assert 'όπως θα φτάσει στον Νικόλαος' in app.page.inner_text('.gprev-bar') and 'Ιωάννης Μπενετάτος' in app.page.inner_text('.gprev-box')
     app.page.click('.gprev [data-x]')
     assert app.page.locator('.gprev').count() == 0
     sent = []
@@ -367,7 +377,7 @@ def test_namedays_greetings(app):
     raw = sent[0]['raw']
     mime = base64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4)).decode()
     html = base64.b64decode(mime.split('Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace('\r\n', '')).decode()
-    assert 'From: info@nglgreece.gr' in mime and 'To: nik@example.com' in mime and 'Cc: gm@example.com, vis@example.com' in mime and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in mime and 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in html and 'Μπενετάτου</b>' in html and html.count('cid:') == 1 and 'cid:nglg-greet-emblem' in html and 'Content-ID: <nglg-greet-emblem>' in mime
+    assert 'From: info@nglgreece.gr' in mime and 'To: nik@example.com' in mime and 'Cc: gm@example.com, vis@example.com' in mime and 'Bcc: piraeus.secretary@nglgreece.gr, extra@example.com' in mime and 'ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ' in html and 'Ιωάννης Μπενετάτος</b>' in html and 'Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ' in html and html.count('cid:') == 1 and 'cid:nglg-greet-emblem' in html and 'Content-ID: <nglg-greet-emblem>' in mime
     app.wait_saved()
     app.go(f'/namedays?frm={y}-01-01&to={y}-12-31')
     assert '✓ Ευχές' in app.text()

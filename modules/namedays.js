@@ -20,9 +20,12 @@ const RULES = { '': '—', george: 'Αγ. Γεωργίου (μετά το Πάσ
 const RK = ['Αδ.', 'Σεβ.', 'Λίαν Σεβ.', 'Πσεβ.', 'Σεβτ.'], TITLE = ['Αδ.', 'Σεβ. Αδ.', 'Λίαν Σεβ. Αδ.', 'Πσεβ. Αδ.', 'Σεβτ. Αδ.'];
 const VOC = ['Αδελφέ', 'Σεβάσμιε Αδελφέ', 'Λίαν Σεβάσμιε Αδελφέ', 'Πανσεβάσμιε Αδελφέ', 'Σεβασμιώτατε Αδελφέ'];
 const SUBJECT_OLD = 'Χρόνια πολλά για την ονομαστική σας εορτή';
-const SUBJECT_DEFAULT = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές για την ονομαστική σας εορτή από τον Μέγα Διδάσκαλο';
+const SUBJECT_PREV = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές για την ονομαστική σας εορτή από τον Μέγα Διδάσκαλο';
+const SUBJECT_DEFAULT = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σας εορτή';
 const BODY_OLD = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑγαπητέ {Προσφώνηση},\n\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του Σεβτ. Αδ. Ιωάννη Μπενετάτου, Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή.\n\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΟ Μέγας Γραμματεύς\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος';
-const BODY_DEFAULT = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του [b]Σεβτ. Αδ. Ιωάννη Μπενετάτου[/b], Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αφοσίωση και εκτίμηση,\n\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος\nΜέγας Γραμματεύς';
+const BODY_PREV = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του [b]Σεβτ. Αδ. Ιωάννη Μπενετάτου[/b], Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αφοσίωση και εκτίμηση,\n\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος\nΜέγας Γραμματεύς';
+// Από 27/12/2026 (εντολή Μεγάλου Γραμματέως): οι ευχές σε Α΄ πρόσωπο — ο Μέγας Διδάσκαλος απευθύνεται ο ίδιος στον εορτάζοντα και υπογράφει
+const BODY_DEFAULT = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε ιδιαίτερη χαρά σας απευθύνω τις θερμότερες ευχές μου για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΣας εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
 db.defaultSettings({ greet_subject: SUBJECT_DEFAULT, greet_body: BODY_DEFAULT, greet_bcc_self: '', greet_cc_rules: '' });
 // Κανόνες κοινοποίησης ευχών (Ρυθμίσεις): «αν το email περιέχει Χ => Υ» → κρυφή κοινοποίηση (Bcc) στο Υ·
 // με «cc:» μπροστά (π.χ. «Χ => cc: Υ») → ορατή κοινοποίηση (Κοιν.). → [ifs, add, kind]
@@ -39,6 +42,8 @@ db.migrate('greet-feast-reference-2026-11', (tx) => {
 });
 db.migrate('greet-subject-title-2026-10', (tx) => { const v = tx.setting('greet_subject'); if (!v || v === SUBJECT_OLD) tx.setting('greet_subject', SUBJECT_DEFAULT); });
 db.migrate('greet-body-date-2026-10', (tx) => { const v = tx.setting('greet_body'); if (!v || v === BODY_OLD || !/\{Σήμερα\}/.test(v)) tx.setting('greet_body', BODY_DEFAULT); });
+// Α΄ πρόσωπο: όπου ισχύει ακόμη το προηγούμενο αρχικό κείμενο / θέμα (όχι δικό σας προσαρμοσμένο), μπαίνει το νέο
+db.migrate('greet-first-person-gm-2026-12', (tx) => { const b = tx.setting('greet_body'), t = tx.setting('greet_subject'); if (!b || b === BODY_PREV) tx.setting('greet_body', BODY_DEFAULT); if (!t || t === SUBJECT_PREV) tx.setting('greet_subject', SUBJECT_DEFAULT); });
 
 const ndKey = (first) => (first ? foldName(String(first).split(' ')[0].split('-')[0]) : '');
 db.seed('namedays', async () => {
@@ -286,7 +291,7 @@ const fill = (t, m, rk, lbl, d) => { const n = epName(m); return t.replaceAll('{
 const PLAQUE = '<table width="100%" cellpadding="0" cellspacing="0" style="border:6px ridge #c9a54e;border-collapse:separate;margin:0 0 26px"><tr><td bgcolor="#14234a" align="center" style="background-color:#14234a;padding:6px">'
   + '<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#14234a" style="border:1px solid #c9a54e;border-collapse:separate;background-color:#14234a"><tr><td align="center" bgcolor="#14234a" style="padding:12px 10px 12px;text-align:center;background-color:#14234a">'
   + '<div style="color:#c9a54e;font-size:12px;letter-spacing:8px">✦ ✦ ✦</div><div style="font-family:Georgia,\'Times New Roman\',serif;font-size:27px;font-weight:bold;letter-spacing:5px;line-height:1.3;color:#f0d78c;margin-top:4px">ΕΘΝΙΚΗ ΜΕΓΑΛΗ ΣΤΟΑ</div>'
-  + '<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:20px;font-weight:bold;letter-spacing:8px;line-height:1.4;color:#f0d78c">ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="color:#c9a54e;font-size:12px;letter-spacing:8px;margin-top:4px">✦ ✦ ✦</div></td></tr></table></td></tr></table>';
+  + '<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:20px;font-weight:bold;letter-spacing:8px;line-height:1.4;color:#f0d78c">ΤΗΣ ΕΛΛΑΔΟΣ</div><div style="font-family:Georgia,\'Times New Roman\',serif;font-size:14px;font-weight:bold;letter-spacing:6px;line-height:1.4;color:#c9a54e;margin-top:8px">Ο ΜΕΓΑΣ ΔΙΔΑΣΚΑΛΟΣ</div><div style="color:#c9a54e;font-size:12px;letter-spacing:8px;margin-top:4px">✦ ✦ ✦</div></td></tr></table></td></tr></table>';
 // Έμβλημα «ΕΓΩ ΕΙΜΙ Ο ΩΝ» στην κεφαλίδα των ευχών: με απόλυτο σύνδεσμο (για «Άνοιγμα στο Gmail» με επικόλληση)·
 // στην άμεση αποστολή / Πρόχειρο μέσω Gmail API ενσωματώνεται στο μήνυμα (cid — core/gmail.js), ώστε να φαίνεται χωρίς «Εμφάνιση εικόνων»
 export const GREET_EMBLEM_URL = 'https://webappngdsib.github.io/NGLG-Grand-Secretary/img/greet_emblem.jpg';

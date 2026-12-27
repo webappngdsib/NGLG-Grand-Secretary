@@ -21,11 +21,14 @@ const RK = ['Αδ.', 'Σεβ.', 'Λίαν Σεβ.', 'Πσεβ.', 'Σεβτ.'], T
 const VOC = ['Αδελφέ', 'Σεβάσμιε Αδελφέ', 'Λίαν Σεβάσμιε Αδελφέ', 'Πανσεβάσμιε Αδελφέ', 'Σεβασμιώτατε Αδελφέ'];
 const SUBJECT_OLD = 'Χρόνια πολλά για την ονομαστική σας εορτή';
 const SUBJECT_PREV = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές για την ονομαστική σας εορτή από τον Μέγα Διδάσκαλο';
-const SUBJECT_DEFAULT = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σας εορτή';
+const SUBJECT_V1 = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σας εορτή';
+const SUBJECT_DEFAULT = '{Τίτλος} {Όνομα} {Επώνυμο} - Ευχές του Μεγάλου Διδασκάλου για την ονομαστική σου εορτή';
 const BODY_OLD = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑγαπητέ {Προσφώνηση},\n\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του Σεβτ. Αδ. Ιωάννη Μπενετάτου, Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή.\n\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΟ Μέγας Γραμματεύς\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος';
 const BODY_PREV = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΣας μεταφέρω, με ιδιαίτερη χαρά, τις θερμότερες ευχές του [b]Σεβτ. Αδ. Ιωάννη Μπενετάτου[/b], Μεγάλου Διδασκάλου της Εθνικής Μεγάλης Στοάς της Ελλάδος, για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΕύχεται από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αφοσίωση και εκτίμηση,\n\nΠσεβ. Αδ. Δημήτριος Σκιαδόπουλος\nΜέγας Γραμματεύς';
 // Από 27/12/2026 (εντολή Μεγάλου Γραμματέως): οι ευχές σε Α΄ πρόσωπο — ο Μέγας Διδάσκαλος απευθύνεται ο ίδιος στον εορτάζοντα και υπογράφει
-const BODY_DEFAULT = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε ιδιαίτερη χαρά σας απευθύνω τις θερμότερες ευχές μου για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΣας εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
+const BODY_V1 = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπητέ {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε ιδιαίτερη χαρά σας απευθύνω τις θερμότερες ευχές μου για την ονομαστική σας εορτή της {Ημερομηνία Εορτής}.\n\nΣας εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σας.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
+// Από 27/12/2026 (β΄): άμεσο, ζεστό, αδελφικό — σε α΄ ενικό («Αγαπημένε μου … σου εύχομαι …»)
+const BODY_DEFAULT = 'Προς: {Τίτλος} {Όνομα} {Επώνυμο}\n\nΑθήνα, {Σήμερα}\n\nΑγαπημένε μου {Προσφώνηση},\n\n{Αναφορά Εορτής}\n\nΜε μεγάλη χαρά σου στέλνω τις πιο θερμές μου ευχές για την ονομαστική σου εορτή. Χρόνια πολλά!\n\nΣου εύχομαι από καρδιάς υγεία, χαρά, οικογενειακή ευτυχία και κάθε καλό στη ζωή και στο έργο σου.\n\nΜε αδελφική αγάπη,\n\nΣεβτ. Αδ. Ιωάννης Μπενετάτος\nΜέγας Διδάσκαλος';
 db.defaultSettings({ greet_subject: SUBJECT_DEFAULT, greet_body: BODY_DEFAULT, greet_bcc_self: '', greet_cc_rules: '' });
 // Κανόνες κοινοποίησης ευχών (Ρυθμίσεις): «αν το email περιέχει Χ => Υ» → κρυφή κοινοποίηση (Bcc) στο Υ·
 // με «cc:» μπροστά (π.χ. «Χ => cc: Υ») → ορατή κοινοποίηση (Κοιν.). → [ifs, add, kind]
@@ -44,6 +47,8 @@ db.migrate('greet-subject-title-2026-10', (tx) => { const v = tx.setting('greet_
 db.migrate('greet-body-date-2026-10', (tx) => { const v = tx.setting('greet_body'); if (!v || v === BODY_OLD || !/\{Σήμερα\}/.test(v)) tx.setting('greet_body', BODY_DEFAULT); });
 // Α΄ πρόσωπο: όπου ισχύει ακόμη το προηγούμενο αρχικό κείμενο / θέμα (όχι δικό σας προσαρμοσμένο), μπαίνει το νέο
 db.migrate('greet-first-person-gm-2026-12', (tx) => { const b = tx.setting('greet_body'), t = tx.setting('greet_subject'); if (!b || b === BODY_PREV) tx.setting('greet_body', BODY_DEFAULT); if (!t || t === SUBJECT_PREV) tx.setting('greet_subject', SUBJECT_DEFAULT); });
+// Α΄ ενικό: όπου ισχύει κάποιο από τα προηγούμενα αρχικά κείμενα / θέματα (όχι δικό σας προσαρμοσμένο), μπαίνει το νέο
+db.migrate('greet-singular-warm-2026-12', (tx) => { const b = tx.setting('greet_body'), t = tx.setting('greet_subject'); if (!b || b === BODY_PREV || b === BODY_V1) tx.setting('greet_body', BODY_DEFAULT); if (!t || t === SUBJECT_PREV || t === SUBJECT_V1) tx.setting('greet_subject', SUBJECT_DEFAULT); });
 
 const ndKey = (first) => (first ? foldName(String(first).split(' ')[0].split('-')[0]) : '');
 db.seed('namedays', async () => {
@@ -317,7 +322,7 @@ export function greetHtml(text) {
       if (/^Ο\s/.test(t)) return `<p style="margin:30px 0 0;text-align:right;line-height:1.5">${rest.length ? `<span style="font-style:italic;color:#4a5068">${t}</span><br><b>${rest.join('<br>')}</b>` : t}</p>`;
       return `<p style="margin:8px 0 0;text-align:right;line-height:1.5">${/Μέγας Διδάσκαλος/.test(rest.join(' ')) ? GM_SIGN_IMG : ''}<b>${t}</b>${rest.length ? `<br><span style="color:#4a5068">${rest.join('<br>')}</span>` : ''}</p>`; }
     if (i === last - 1 && /^Με\s.*,\s*$/.test(p)) return `<p style="margin:26px 0 0;text-align:right;font-style:italic;color:#4a5068">${br}</p>`;
-    return `<p style="margin:0 0 14px;${p.startsWith('Αγαπητ') ? '' : 'text-align:justify'}">${br}</p>`;
+    return `<p style="margin:0 0 14px;${/^Αγαπ(ητ|ημέν)/.test(p) ? '' : 'text-align:justify'}">${br}</p>`;
   }).join('');
   const photo = gmPhoto(); // η φωτογραφία του ΜΔ στα αριστερά, το κείμενο δεξιά (πίνακας δύο στηλών: δουλεύει σε όλα τα προγράμματα email)
   return `<div style="max-width:620px;margin:0 auto;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${EMBLEM_HEAD}${PLAQUE}${photo ? `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td data-gmphoto="1" width="150" valign="top" style="width:150px;padding:4px 14px 0 0;vertical-align:top">${photo}</td><td valign="top" style="vertical-align:top;font-family:Georgia,'Times New Roman',serif;color:#1b1f2a;font-size:16px;line-height:1.6">${out.replaceAll('text-align:justify', 'text-align:left')}</td></tr></table>` : out}</div>`;

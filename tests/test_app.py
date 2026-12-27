@@ -5617,7 +5617,7 @@ def test_decree_dress_page_single_brother(app):
     # αρχική: πλακίδιο 15 «👔 Ενδυμασία» με τον Οδηγό Ενδυμασίας
     app.go('/')
     tiles = app.page.locator('.dash > .dtile, .dash > details.dtile')
-    assert tiles.count() == 28 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
+    assert tiles.count() == 29 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
     assert 'ROYAL ARCH' in tiles.nth(17).inner_text() and 'GM DATES' in tiles.nth(18).inner_text()  # πλακίδια 18 και 19
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
@@ -5629,6 +5629,9 @@ def test_decree_dress_page_single_brother(app):
     assert 'GRAND STEWARDS' in gs.inner_text() and gs.locator('a.gs-site').get_attribute('href') == 'https://webappngdsib.github.io/' and gs.locator('a.dchip-open').get_attribute('href') == '#/members/stewards'
     epd = tiles.nth(27)  # πλακίδιο 28: Επετηρίδα και Διατάγματα
     assert 'ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ' in epd.inner_text() and epd.locator('a.dchip-open').get_attribute('href') == '#/epeteirida-diatagmata'
+    ts = tiles.nth(28)  # πλακίδιο 29: TOP SECRET — ολόκληρο κόκκινο με χρυσά γράμματα
+    assert 'TOP SECRET' in ts.inner_text() and ts.locator('a.dchip-open').get_attribute('href') == 'https://webappngdsib.github.io/RA/briefing/' and ts.locator('a.dchip-open').get_attribute('target') == '_blank'
+    assert ts.evaluate("(e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('h3')).color]") == ['rgb(163, 22, 26)', 'rgb(243, 217, 139)']
     assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()
     gala = assembly.locator('details.gala-category')

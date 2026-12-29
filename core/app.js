@@ -156,13 +156,26 @@ function wireNav(root) {
 }
 
 let renderSeq = 0;
+// Η επιστροφή μετά την είσοδο επιτρέπεται μόνο σε γνωστή εσωτερική σελίδα.
+const directoryHash = '#/sgy/directory';
+let pendingDirectory = location.hash === directoryHash;
+export function afterLogin() {
+  const target = pendingDirectory ? directoryHash : '#/';
+  pendingDirectory = false;
+  return target;
+}
 // Συνδεδεμένη συσκευή με email + κωδικό, αλλά χωρίς ενεργή συνεδρία → σελίδα εισόδου
 const sealedPending = () => { try { return JSON.parse(localStorage.getItem('nglg-connection') || 'null')?.kind === 'sealed'; } catch { return false; } };
 export async function render() {
   const seq = ++renderSeq;
   const { path, query } = parseHash();
   const root = document.getElementById('app');
-  if (!db.backend && path !== '/connect' && path !== '/portal' && path !== '/login') { location.hash = sealedPending() ? '#/login' : '#/connect'; return; }
+  if (!db.backend && path !== '/connect' && path !== '/portal' && path !== '/login') {
+    pendingDirectory = '#' + path === directoryHash;
+    location.hash = sealedPending() ? '#/login' : '#/connect';
+    return;
+  }
+  if (db.backend || path === '/portal') pendingDirectory = false;
   let r = null, params = {};
   for (const x of routes) { const m = x.re.exec(path); if (m) { r = x; x.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1]))); break; } }
   let out;

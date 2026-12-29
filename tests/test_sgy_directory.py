@@ -1,0 +1,72 @@
+"""Πλοήγηση και αναζήτηση στον κατάλογο ΣΓΥ με συνθετικά δεδομένα."""
+import json
+
+from playwright.sync_api import expect
+
+from mock_github import MockGitHub
+
+
+def test_sgy_directory_sign_in_and_filters(app):
+    page = app.page
+    data = [
+        {'id': 1, 'meeting': '2027-01-11', 'period': '2026–2027', 'members': [
+            {'surname': 'Βήτα', 'first_name': 'Δοκιμή', 'category': 'Αιρετά', 'province': 'Αθηνών',
+             'start': 2025, 'end': 2028, 'committees': [{'name': 'Πρώτη', 'role': 'Μέλος'},
+                                                       {'name': 'Δεύτερη', 'role': 'Πρόεδρος'}]},
+            {'surname': 'Άλφας', 'first_name': 'Δείγμα', 'category': 'Εξ αξιώματος',
+             'roles': ['Πρώτη ιδιότητα', 'Δεύτερη ιδιότητα'], 'committees': [{'name': 'Πρώτη', 'role': 'Πρόεδρος'}]},
+            {'surname': 'Γάμμα', 'first_name': 'Δείγμα', 'category': 'Διορισμένα', 'start': 2026, 'end': 2027}],
+         'vacancies': [{'category': 'Αιρετά', 'province': 'Κενή θέση', 'start': 2026, 'end': 2029}]},
+        {'id': 2, 'meeting': '2026-09-14', 'members': []},
+    ]
+    gh = MockGitHub()
+    blob = gh.put_blob(json.dumps(data).encode())
+    gh.ref = gh.put_commit(gh.put_tree({'data/sgy_directory.json': blob}), [], 'Δοκιμή')
+    page.route('https://api.github.com/**', gh.handle)
+    page.goto(app.base + '#/portal')
+    page.locator('.portal-card[href="#/sgy/directory"]').click()
+    page.wait_for_selector('#ghForm')
+    assert not page.locator('.sgyd').count()
+    page.fill('[name=repo]', 'example/test')
+    page.fill('[name=token]', gh.token)
+    page.locator('#ghForm button').click()
+    page.wait_for_selector('#sd-form', timeout=30000)
+    rows = page.locator('.sgyd tbody tr')
+    expect(rows).to_have_count(3)
+    expect(rows.first).to_contain_text('Άλφας')
+    page.fill('#sd-form [name=q]', 'δειγμα ΑΛΦΑΣ')
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text('Δεύτερη ιδιότητα')
+    rows.first.locator('button').click()
+    page.locator('dialog [data-committee]').click()
+    expect(rows).to_have_count(2)
+    page.click('[data-extra]')
+    page.select_option('#sd-form [name=position]', 'Πρόεδρος')
+    expect(rows).to_have_count(1)  # η προεδρία άλλης επιτροπής δεν αρκεί
+    expect(rows.first).to_contain_text('Άλφας')
+    page.select_option('#sd-form [name=end]', '2028')
+    expect(page.locator('.sd-empty')).to_be_visible()
+    page.click('.sd-empty [data-reset]')
+    page.select_option('.sgyd [name=order]', 'early')
+    expect(rows.first).to_contain_text('Γάμμα')
+    expect(rows.last).to_contain_text('Άλφας')
+    page.click('[data-popup=vacancies]')
+    expect(page.locator('dialog li')).to_have_count(1)
+    page.keyboard.press('Escape')
+
+    app.go('/')
+    tile = page.locator('[data-tile="sgy"]')
+    tile.locator('summary').click()
+    tile.locator('.acts a[href="#/sgy/directory"]').click()
+    page.wait_for_selector('#sd-form')
+    for width in (320, 390, 768, 1024):
+        page.set_viewport_size({'width': width, 'height': 850})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    page.set_viewport_size({'width': 390, 'height': 850})
+    page.click('[data-index]')
+    page.click('[data-letter="Β"]')
+    page.select_option('#sd-form [name=term]', '2025–2028')
+    page.select_option('#sd-form [name=end]', '2028')
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text('Βήτα')
+    assert gh.read_json('data/sgy_directory.json') == data

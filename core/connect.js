@@ -1,7 +1,7 @@
 // Σύνδεση με τα δεδομένα: μία φορά σε κάθε συσκευή. Τα στοιχεία μένουν μόνο σε αυτόν τον browser.
 import { GitHubBackend, LocalBackend } from './backend.js';
 import { db } from './store.js';
-import { module, onSubmit, render, toast, bind } from './app.js';
+import { module, onSubmit, render, toast, bind, afterLogin } from './app.js';
 import { esc } from './util.js';
 import { seal, unseal, readSeal, strongEnough } from './seal.js';
 
@@ -69,7 +69,7 @@ ${query.error ? `<div class="card toast error" style="position:static;white-spac
         try { await connect({ kind: 'github', repo, token: d.token.trim() }); }
         catch (e) { db.backend = null; location.hash = '#/connect?error=' + encodeURIComponent(e.message || String(e)); return; } // με οδηγίες εισόδου
         toast('Συνδεθήκατε.');
-        location.hash = '#/';
+        location.hash = afterLogin();
       });
       bind(el, { async local() { await connect({ kind: 'local' }); location.hash = '#/'; } });
     },
@@ -101,7 +101,7 @@ ${query.error ? `<div class="card toast error" style="position:static">${esc(que
         // «Να μένω συνδεδεμένος»: η συσκευή κρατά τη σύνδεση όπως με κωδικό GitHub (μόνο σε αυτό το προφίλ του browser)
         if (d.remember) { saveConnection({ kind: 'github', repo: c.repo, token: x.token, email: c.email }); setSession(''); }
         toast('Καλώς ήλθατε.');
-        location.hash = '#/';
+        location.hash = afterLogin();
       });
     },
   };

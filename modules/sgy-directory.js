@@ -1,7 +1,7 @@
 // Κατάλογος ανά συνεδρίαση. Μόνο ανάγνωση από την ιδιωτική βάση.
 // Οι παλιότερες λίστες επικοινωνίας δεν προσθέτουν μέλη στο παρουσιολόγιο.
 import { db } from '../core/store.js';
-import { esc, foldName, longDate } from '../core/util.js';
+import { download, esc, foldName, longDate } from '../core/util.js';
 
 export function latestDirectory(src = db) {
   return src.all('sgy_directory').filter(x => Array.isArray(x.members) && x.meeting)
@@ -17,6 +17,7 @@ const duration = m => term(m) ? m.end - m.start : 0;
 const years = n => n === 1 ? '1 έτος' : `${n} έτη`;
 const fullname = m => `${m.surname} ${m.first_name}`;
 const count = n => n === 1 ? '1 μέλος' : `${n} μέλη`;
+const subject = 'Κατάλογος μελών ΣΓΥ';
 const option = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
 const alphabet = [...'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'];
 const byCommittee = (a, b) => greek.compare(a.name, b.name);
@@ -26,6 +27,8 @@ styles.search = new URL(import.meta.url).search;
 const paths = {
   search: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
   print: '<path d="M6 9V3h12v6M6 17H3v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7h-3M6 14h12v7H6zM17 11h1"/>',
+  pdf: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6zM14 3v6h6M12 10v7m-3-3 3 3 3-3"/>',
+  pen: '<path d="m14 6 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 5z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   tune: '<path d="M3 7h3m4 0h11m-18 10h11m4 0h3"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>',
@@ -141,6 +144,28 @@ function vacancies(d) {
     <p>Οι θέσεις αυτές δεν προσμετρώνται στα μέλη του καταλόγου.</p>`;
 }
 
+// Οι λεζάντες προέρχονται από τις ίδιες επιλογές με τα φίλτρα της οθόνης.
+function letterFilters(active) {
+  return active.map(([key, value]) => {
+    if (key === 'q') return `Αναζήτηση «${value}»`;
+    if (key === 'category') return value === 'Εξ αξιώματος' ? 'Εξ αξιώματος μέλη' : `${value} μέλη`;
+    const label = value.replace(' · ', ' ');
+    if (key !== 'committee') return label;
+    return label.replace(/ \(\d+\)$/, '').replace('Επιτροπή Χωρίς', 'Χωρίς');
+  });
+}
+
+function editSubject(view) {
+  return `<p class="sd-kicker">Μεγάλη Γραμματεία</p><h2 id="sd-title">Επιστολή PDF</h2>
+    <form id="sd-letter">
+      <label>Θέμα επιστολής<textarea name="subject" rows="3" maxlength="160" required>${esc(subject)}</textarea></label>
+      <p><b>${count(view.rows.length)}</b> · ${esc(view.order)}</p>
+      <p>${esc(view.filters.join(' · ') || 'Όλα τα μέλη')}</p>
+      <small>Η επιστολή περιέχει τίτλους, κατηγορίες και στοιχεία επικοινωνίας. Το αρχείο αποθηκεύεται στη συσκευή σας.</small>
+      <button type="submit">${icon('pdf')} Λήψη PDF</button>
+    </form>`;
+}
+
 export function directoryPage() {
   const d = latestDirectory();
   const css = `<link rel="stylesheet" href="${esc(styles.href)}">`;
@@ -191,7 +216,12 @@ export function directoryPage() {
         <label class="sd-order noprint">${icon('sort')}<select name="order" aria-label="Ταξινόμηση">
           ${option('asc','Επώνυμο Α–Ω')}${option('desc','Επώνυμο Ω–Α')}${option('early','Πρώτα οι κοντινότερες λήξεις')}${option('late','Πρώτα οι πιο μακρινές λήξεις')}
         </select></label>
+        <div class="sd-pdf-actions noprint" role="group" aria-label="Επιστολή Μεγάλης Γραμματείας">
+          <button type="button" data-pdf disabled title="Λήψη καταλόγου με τίτλους, τηλέφωνα και ηλεκτρονικές διευθύνσεις">${icon('pdf')} <span>Επιστολή PDF</span></button>
+          <button type="button" data-subject disabled aria-label="Αλλαγή θέματος επιστολής" title="Αλλαγή θέματος επιστολής" aria-haspopup="dialog">${icon('pen')}<span>Θέμα</span></button>
+        </div>
       </div>
+      <div id="sd-pdf-result" class="noprint" role="status"></div>
       <div id="sd-active"></div>
       <div class="sd-table"><table aria-label="Μέλη του Συμβουλίου Γενικών Υποθέσεων"><thead><tr>
         <th scope="col">Ονοματεπώνυμο · Ιδιότητα / Επαρχία</th><th scope="col">Κατηγορία · Θητεία</th><th scope="col">Λήξη</th><th scope="col">Επιτροπές</th><th aria-label="Προβολή"></th>
@@ -208,7 +238,37 @@ function wire(root, d, members) {
   const $ = sel => root.querySelector(sel);
   const form = $('#sd-form'), order = $('[name=order]'), extra = $('#sd-extra'), more = $('[data-extra]');
   const dialog = $('.sd-dialog'), body = $('tbody');
-  let category = '', initial = '';
+  const pdfButton = $('[data-pdf]'), changeSubject = $('[data-subject]'), result = $('#sd-pdf-result');
+  let category = '', initial = '', view, busy = false;
+  const pdfState = () => {
+    pdfButton.disabled = changeSubject.disabled = busy || !view.rows.length;
+    pdfButton.setAttribute('aria-busy', String(busy));
+    pdfButton.querySelector('span').textContent = busy ? 'Ετοιμασία…' : 'Επιστολή PDF';
+  };
+  const exportPdf = async (title = subject) => {
+    if (busy || !view.rows.length) return;
+    const selected = view;
+    busy = true;
+    pdfState();
+    result.textContent = '';
+    try {
+      const { directoryLetter } = await import('./sgy-directory-pdf.js');
+      const file = await directoryLetter({ ...selected, subject: title, meeting: d.meeting, period: d.period });
+      if (!root.isConnected) return;
+      download(file.name, file.blob, 'application/pdf');
+      if (view === selected) {
+        result.classList.remove('sd-error');
+        result.textContent = [file.name, count(selected.rows.length), file.notice].filter(Boolean).join(' · ');
+      }
+    } catch (err) {
+      result.classList.add('sd-error');
+      result.textContent = 'Δεν δημιουργήθηκε η επιστολή. Ελέγξτε τη σύνδεσή σας και ανανεώστε τη σελίδα.';
+      console.warn('ΣΓΥ · Επιστολή PDF', err.message);
+    } finally {
+      busy = false;
+      pdfState();
+    }
+  };
   const draw = () => {
     const read = Object.fromEntries(new FormData(form));
     const f = { ...read, category, initial, words: normal(read.q).split(' ').filter(Boolean) };
@@ -224,6 +284,10 @@ function wire(root, d, members) {
       if (select.value) tags[select.name] = select.parentNode.firstChild.textContent + ' · ' + select.selectedOptions[0].textContent;
     }
     const active = Object.entries(tags).filter(([, value]) => value);
+    view = { rows, filters: letterFilters(active), order: order.selectedOptions[0].textContent,
+      category, committee: f.committee === '-' ? '' : f.committee };
+    result.textContent = '';
+    pdfState();
     $('#sd-active').innerHTML = active.map(([key, text]) => `<button type="button" data-remove="${key}"${key === 'category' ? ` data-category="${esc(text)}"` : ''} aria-label="Αφαίρεση φίλτρου ${esc(text)}">${esc(text)} ${icon('close')}</button>`).join('');
     $('[data-reset]').disabled = !active.length && order.value === 'asc';
     body.innerHTML = rows.map((m, i) => memberRow(m, i, f)).join('');
@@ -243,6 +307,13 @@ function wire(root, d, members) {
   form.addEventListener('input', e => { if (e.target.name === 'q') draw(); });
   form.addEventListener('change', e => { if (e.target.matches('select')) draw(); });
   order.addEventListener('change', draw);
+  dialog.addEventListener('submit', e => {
+    if (e.target.id !== 'sd-letter') return;
+    e.preventDefault();
+    const title = e.target.elements.subject.value.trim();
+    dialog.close();
+    exportPdf(title || subject);
+  });
   dialog.addEventListener('click', e => { if (e.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close(); });
@@ -257,6 +328,12 @@ function wire(root, d, members) {
     if ('close' in a) return dialog.close();
     if ('top' in a) return top();
     if ('print' in a) return window.print();
+    if ('pdf' in a) return exportPdf();
+    if ('subject' in a) {
+      show(editSubject(view));
+      $('#sd-letter textarea').select();
+      return;
+    }
     if ('open' in a) return show(memberDetails(members[+a.open]));
     if ('popup' in a) return show(a.popup === 'info' ? info(d) : vacancies(d));
     if ('index' in a) {

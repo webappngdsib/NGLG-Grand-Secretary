@@ -75,9 +75,23 @@
 .sgyd .sd-abc button:hover:not(:disabled):not([aria-pressed=true]) {background:#e8eff6}
 .sd-results {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:17px 0 10px}
 .sgyd .sd-results h2 {font:700 21px/1.35 'Noto Serif',Georgia,serif;letter-spacing:-.02em}
-.sgyd .sd-order {display:inline-flex;gap:6px;position:relative;align-items:center}
+.sgyd .sd-order {display:inline-flex;gap:6px;position:relative;align-items:center;margin-left:auto}
 .sd-order svg {position:absolute;left:8px;pointer-events:none;color:var(--mid)}
 .sgyd .sd-order select {margin:0;height:39px;font-size:14px;font-weight:600;padding-left:34px;background-color:transparent;border-color:var(--line);width:100%;max-width:270px}
+.sd-pdf-actions {display:flex;flex:none}
+.sgyd .sd-pdf-actions button,.sgyd #sd-letter button {min-height:40px;padding:8px 14px;color:#fff;background:var(--blue)}
+.sgyd .sd-pdf-actions [data-pdf] {border-radius:8px 0 0 8px}
+.sgyd .sd-pdf-actions [data-subject] {border-radius:0 8px 8px 0;padding-inline:11px;border-left:1px solid #ffffff55}
+.sgyd .sd-pdf-actions [data-subject] span {display:none}
+.sgyd .sd-pdf-actions button:enabled:hover,.sgyd #sd-letter button:hover {background:var(--ink)}
+.sgyd .sd-pdf-actions button:focus-visible {position:relative;z-index:1}
+.sgyd .sd-pdf-actions [aria-busy=true] {cursor:wait}
+.sgyd #sd-letter {margin:18px 0 0;padding:0;border:0;box-shadow:none}
+.sgyd #sd-letter textarea {display:block;margin-top:6px;width:100%;min-height:5em;font-size:16px;line-height:1.4;padding:8px 10px;resize:vertical}
+.sgyd #sd-letter p {overflow-wrap:anywhere}
+.sgyd #sd-letter button {margin-top:18px;width:100%}
+.sgyd #sd-pdf-result:not(:empty) {margin-bottom:12px;border-left:3px solid var(--gold);padding:7px 12px;background:#f1f5fa;font-size:13px;overflow-wrap:anywhere}
+.sgyd #sd-pdf-result.sd-error {color:#9d1822}
 #sd-active:not(:empty) {display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 12px}
 .sgyd #sd-active button {background:#eaf1f9;color:#184978;min-height:32px;padding:5px 8px;font-size:13px;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .sgyd #sd-active button[data-category] {background:var(--tint);color:var(--accent);font-weight:700;font-size:calc(13px + var(--plus,0px))}
@@ -246,7 +260,11 @@ body:has(.sd-dialog[open]) {overflow:hidden}
   .sd-tools svg,.sd-foot svg {width:15px}
   .sd-abc {grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}
   .sgyd .sd-abc button:first-child {grid-column:span 3}
-  .sd-results {margin:12px 0 9px;justify-content:space-between}
+  .sd-results {margin:12px 0 9px;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .sgyd .sd-pdf-actions {width:100%}
+  .sgyd .sd-pdf-actions button {min-height:43px}
+  .sgyd .sd-pdf-actions [data-pdf] {flex:1}
+  .sgyd .sd-pdf-actions [data-subject] span {display:inline}
   .sgyd .sd-results h2 {font-size:17px}
   .sgyd .sd-order {max-width:55%}
   .sgyd .sd-order select {font-size:13px;padding-left:29px}

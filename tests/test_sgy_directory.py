@@ -194,3 +194,64 @@ def test_sgy_directory_letter_pdf(app):
     expect(pdf_btn).to_be_disabled()
     expect(page.locator('.sgyd [data-subject]')).to_be_disabled()
     assert page.evaluate(snapshot) == before
+
+
+def test_sgy_directory_pdf_touch(app):
+    """Η προεπισκόπηση και η λήψη στο κινητό αφήνουν τον κατάλογο ανοιχτό."""
+    import io
+    import pypdf
+    app.connect_local()
+    page = app.page
+    page.set_viewport_size({'width': 320, 'height': 720})
+    page.evaluate("""async () => {
+      const {db} = await import('./core/store.js');
+      await db.save('Δοκιμή', tx => tx.insert('sgy_directory', {
+        period:'2026–2027', meeting:'2027-01-11',
+        members:['Άλφα', 'Βήτα'].map(surname => ({surname, first_name:'Δοκιμή',
+          category:'Αιρετά', committees:[{name:'Οικονομικών',role:'Μέλος'}]}))
+      }));
+      Object.defineProperty(navigator, 'maxTouchPoints', {value: 1});
+      Object.defineProperty(navigator, 'canShare', {
+        value: ({files}) => files.length === 1 && files[0].type === 'application/pdf'});
+      Object.defineProperty(navigator, 'share', {value: async ({files}) => {
+        window.shareName = files[0].name;
+        throw new DOMException('Ακύρωση', 'AbortError');
+      }});
+      window.print = () => {window.didPrint = true;};
+    }""")
+    app.go('/sgy/directory')
+    search = page.locator('#sd-form [name=q]')
+    search.fill('αλφα')
+    original = page.url
+    navigations, downloads, popups = [], [], []
+    page.on('framenavigated', lambda f: navigations.append(f.url) if f == page.main_frame else None)
+    page.on('download', lambda f: downloads.append(f.suggested_filename))
+    page.on('popup', lambda p: popups.append(p.url))
+    page.route('**/vendor/jspdf.umd.min.js', lambda r: r.abort(), times=1)
+    page.click('[data-pdf]')
+    expect(page.locator('[data-retry-file]')).to_be_visible()
+    page.click('[data-retry-file]')
+    sheet = page.locator('#sd-preview svg')
+    expect(sheet).to_be_visible()
+    expect(sheet).to_contain_text('Άλφα Δοκιμή')
+    expect(sheet).not_to_contain_text('Βήτα')
+    assert not downloads and not navigations and not popups
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    with page.expect_download() as event:
+        page.click('[data-save-file]')
+    assert 'Άλφα Δοκιμή' in pypdf.PdfReader(event.value.path()).pages[0].extract_text()
+    page.click('[data-share-file]')
+    assert page.evaluate('window.shareName') == event.value.suggested_filename
+    page.evaluate("() => {URL.createObjectURL = () => {throw new Error('blocked')};}")
+    page.click('[data-save-file]')
+    expect(page.locator('.sd-file-message')).to_contain_text('Αποθήκευση ως PDF')
+    expect(sheet).to_be_visible()
+    page.click('[data-print-file]')
+    assert page.evaluate('window.didPrint')
+    printed = pypdf.PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True)))
+    assert len(printed.pages) == 1 and 'Άλφα' in printed.pages[0].extract_text()
+    page.click('[data-dismiss-file]')
+    expect(sheet).to_have_count(0)
+    expect(search).to_have_value('αλφα')
+    expect(page.locator('.sgyd tbody tr')).to_have_count(1)
+    assert page.url == original and not navigations and not popups and len(downloads) == 1

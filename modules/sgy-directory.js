@@ -1,7 +1,7 @@
 // Κατάλογος ανά συνεδρίαση. Μόνο ανάγνωση από την ιδιωτική βάση.
 // Οι παλιότερες λίστες επικοινωνίας δεν προσθέτουν μέλη στο παρουσιολόγιο.
 import { db } from '../core/store.js';
-import { download, esc, foldName, longDate } from '../core/util.js';
+import { esc, foldName, longDate } from '../core/util.js';
 
 export function latestDirectory(src = db) {
   return src.all('sgy_directory').filter(x => Array.isArray(x.members) && x.meeting)
@@ -28,6 +28,7 @@ const paths = {
   search: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
   print: '<path d="M6 9V3h12v6M6 17H3v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7h-3M6 14h12v7H6zM17 11h1"/>',
   pdf: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6zM14 3v6h6M12 10v7m-3-3 3 3 3-3"/>',
+  share: '<path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/>',
   pen: '<path d="m14 6 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 5z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
@@ -155,14 +156,102 @@ function letterFilters(active) {
   });
 }
 
+const manualSave = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches ||
+  /Android|Mobile|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.self !== window.top;
+
+// Ακόμη και αν ο περιηγητής αγνοήσει το download, δεν αντικαθιστά τον κατάλογο
+// με διεύθυνση blob. Η λήψη περιορίζεται σε ξεχωριστό, μη ορατό πλαίσιο.
+function saveLetter(result, file) {
+  if (!('download' in HTMLAnchorElement.prototype)) throw new Error('Λήψη μη διαθέσιμη');
+  const url = URL.createObjectURL(file.blob);
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.title = 'Λήψη αρχείου';
+  frame.setAttribute('sandbox', 'allow-same-origin allow-downloads');
+  result.append(frame);
+  setTimeout(() => { URL.revokeObjectURL(url); frame.remove(); }, 60000);
+  const doc = frame.contentDocument;
+  if (!doc?.body) throw new Error('Λήψη μη διαθέσιμη');
+  const a = doc.createElement('a');
+  a.download = file.name;
+  a.href = url;
+  doc.body.append(a);
+  a.click();
+}
+
+function readyLetter(root, result, file, n) {
+  const manual = manualSave();
+  const pages = file.sheets.length === 1 ? '1 σελίδα' : `${file.sheets.length} σελίδες`;
+  result.innerHTML = `<div class="sd-file-bar">
+      <div class="sd-file-caption" role="status"><strong>Η επιστολή είναι έτοιμη</strong>
+        <span>${count(n)} · ${pages}</span></div>
+      <button type="button" data-dismiss-file aria-label="Κλείσιμο επιστολής">${icon('close')}</button>
+      <div class="sd-file-options">
+        <button type="button" data-save-file>${icon('pdf')} Λήψη PDF</button>
+        <button type="button" data-share-file hidden>${icon('share')} Κοινοποίηση</button>
+        <button type="button" data-print-file>${icon('print')} Εκτύπωση</button>
+      </div>
+      <p class="sd-file-message" role="status"></p>
+      <button type="button" data-preview-file aria-controls="sd-preview" aria-expanded="${manual}">Προεπισκόπηση ${icon('next')}</button>
+      <span class="sd-file-name">${esc(file.name)}</span>
+    </div>
+    <div class="sd-file-pages" id="sd-preview"></div>
+    ${file.notice ? `<p class="sd-file-note">${esc(file.notice)}</p>` : ''}`;
+  const $ = s => result.querySelector(s);
+  const preview = $('#sd-preview'), toggle = $('[data-preview-file]'), message = $('.sd-file-message');
+  preview.append(...file.sheets);
+  preview.hidden = !manual;
+  toggle.onclick = () => {
+    preview.hidden = !preview.hidden;
+    toggle.setAttribute('aria-expanded', String(!preview.hidden));
+  };
+  $('[data-dismiss-file]').onclick = () => {
+    root.classList.remove('sd-print-letter');
+    result.replaceChildren();
+    root.querySelector('[data-pdf]').focus({ preventScroll: true });
+  };
+  const shareButton = $('[data-share-file]');
+  try {
+    const data = { files: [new File([file.blob], file.name, { type: 'application/pdf' })] };
+    if (navigator.share && navigator.canShare?.(data)) {
+      shareButton.hidden = false;
+      shareButton.onclick = async () => {
+        message.textContent = '';
+        try { await navigator.share(data); }
+        catch (err) {
+          if (err.name !== 'AbortError') message.textContent = 'Η κοινοποίηση δεν είναι διαθέσιμη. Επιλέξτε «Λήψη PDF» ή «Εκτύπωση».';
+        }
+      };
+    }
+  } catch { /* Χωρίς υποστήριξη αρχείων στην κοινοποίηση. */ }
+  $('[data-print-file]').onclick = () => {
+    root.classList.add('sd-print-letter');
+    const done = () => root.classList.remove('sd-print-letter');
+    window.addEventListener('afterprint', done, { once: true });
+    try { window.print(); }
+    catch { done(); message.textContent = 'Η εκτύπωση δεν είναι διαθέσιμη. Δοκιμάστε τη λήψη του αρχείου.'; }
+  };
+  const save = () => {
+    try {
+      saveLetter(result, file);
+      message.textContent = 'Αν δεν βρείτε το αρχείο στις λήψεις, επιλέξτε «Εκτύπωση» και «Αποθήκευση ως PDF».';
+    } catch {
+      message.textContent = 'Η λήψη δεν είναι διαθέσιμη εδώ. Επιλέξτε «Εκτύπωση» και «Αποθήκευση ως PDF».';
+    }
+  };
+  $('[data-save-file]').onclick = save;
+  if (manual) $('.sd-file-bar').scrollIntoView({ block: 'center' });
+  else save();
+}
+
 function editSubject(view) {
   return `<p class="sd-kicker">Μεγάλη Γραμματεία</p><h2 id="sd-title">Επιστολή PDF</h2>
     <form id="sd-letter">
       <label>Θέμα επιστολής<textarea name="subject" rows="3" maxlength="160" required>${esc(subject)}</textarea></label>
       <p><b>${count(view.rows.length)}</b> · ${esc(view.order)}</p>
       <p>${esc(view.filters.join(' · ') || 'Όλα τα μέλη')}</p>
-      <small>Η επιστολή περιέχει τίτλους, κατηγορίες και στοιχεία επικοινωνίας. Το αρχείο αποθηκεύεται στη συσκευή σας.</small>
-      <button type="submit">${icon('pdf')} Λήψη PDF</button>
+      <small>Η επιστολή περιέχει τίτλους, κατηγορίες και στοιχεία επικοινωνίας. Το αρχείο δημιουργείται στη συσκευή σας.</small>
+      <button type="submit">${icon('pdf')} Δημιουργία PDF</button>
     </form>`;
 }
 
@@ -221,7 +310,7 @@ export function directoryPage() {
           <button type="button" data-subject disabled aria-label="Αλλαγή θέματος επιστολής" title="Αλλαγή θέματος επιστολής" aria-haspopup="dialog">${icon('pen')}<span>Θέμα</span></button>
         </div>
       </div>
-      <div id="sd-pdf-result" class="noprint" role="status"></div>
+      <div id="sd-pdf-result" class="noprint"></div>
       <div id="sd-active"></div>
       <div class="sd-table"><table aria-label="Μέλη του Συμβουλίου Γενικών Υποθέσεων"><thead><tr>
         <th scope="col">Ονοματεπώνυμο · Ιδιότητα / Επαρχία</th><th scope="col">Κατηγορία · Θητεία</th><th scope="col">Λήξη</th><th scope="col">Επιτροπές</th><th aria-label="Προβολή"></th>
@@ -250,21 +339,26 @@ function wire(root, d, members) {
     const selected = view;
     busy = true;
     pdfState();
-    result.textContent = '';
+    root.classList.remove('sd-print-letter');
+    result.classList.remove('sd-error');
+    result.innerHTML = '<span role="status">Ετοιμάζεται η επιστολή…</span>';
+    let timer;
     try {
-      const { directoryLetter } = await import('./sgy-directory-pdf.js');
-      const file = await directoryLetter({ ...selected, subject: title, meeting: d.meeting, period: d.period });
-      if (!root.isConnected) return;
-      download(file.name, file.blob, 'application/pdf');
-      if (view === selected) {
-        result.classList.remove('sd-error');
-        result.textContent = [file.name, count(selected.rows.length), file.notice].filter(Boolean).join(' · ');
-      }
+      const prepare = import('./sgy-directory-pdf.js').then(({ directoryLetter }) =>
+        directoryLetter({ ...selected, subject: title, meeting: d.meeting, period: d.period }));
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Έληξε ο χρόνος αναμονής')), 25000);
+      });
+      const file = await Promise.race([prepare, timeout]);
+      if (root.isConnected && view === selected) readyLetter(root, result, file, selected.rows.length);
     } catch (err) {
+      if (view !== selected || !root.isConnected) return;
       result.classList.add('sd-error');
-      result.textContent = 'Δεν δημιουργήθηκε η επιστολή. Ελέγξτε τη σύνδεσή σας και ανανεώστε τη σελίδα.';
+      result.innerHTML = '<span role="alert">Δεν ολοκληρώθηκε η προετοιμασία. Ελέγξτε τη σύνδεσή σας.</span> <button type="button" data-retry-file>Νέα προσπάθεια</button>';
+      result.querySelector('[data-retry-file]').onclick = () => exportPdf(title);
       console.warn('ΣΓΥ · Επιστολή PDF', err.message);
     } finally {
+      clearTimeout(timer);
       busy = false;
       pdfState();
     }
@@ -286,6 +380,7 @@ function wire(root, d, members) {
     const active = Object.entries(tags).filter(([, value]) => value);
     view = { rows, filters: letterFilters(active), order: order.selectedOptions[0].textContent,
       category, committee: f.committee === '-' ? '' : f.committee };
+    root.classList.remove('sd-print-letter');
     result.textContent = '';
     pdfState();
     $('#sd-active').innerHTML = active.map(([key, text]) => `<button type="button" data-remove="${key}"${key === 'category' ? ` data-category="${esc(text)}"` : ''} aria-label="Αφαίρεση φίλτρου ${esc(text)}">${esc(text)} ${icon('close')}</button>`).join('');
@@ -327,7 +422,7 @@ function wire(root, d, members) {
     const a = b.dataset;
     if ('close' in a) return dialog.close();
     if ('top' in a) return top();
-    if ('print' in a) return window.print();
+    if ('print' in a) { root.classList.remove('sd-print-letter'); return window.print(); }
     if ('pdf' in a) return exportPdf();
     if ('subject' in a) {
       show(editSubject(view));

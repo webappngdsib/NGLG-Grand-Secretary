@@ -90,8 +90,38 @@
 .sgyd #sd-letter textarea {display:block;margin-top:6px;width:100%;min-height:5em;font-size:16px;line-height:1.4;padding:8px 10px;resize:vertical}
 .sgyd #sd-letter p {overflow-wrap:anywhere}
 .sgyd #sd-letter button {margin-top:18px;width:100%}
-.sgyd #sd-pdf-result:not(:empty) {margin-bottom:12px;border-left:3px solid var(--gold);padding:7px 12px;background:#f1f5fa;font-size:13px;overflow-wrap:anywhere}
+@font-face {font-family:SgySans;src:url("../fonts/NotoSans-Regular-el.ttf") format("truetype");font-weight:400}
+@font-face {font-family:SgySans;src:url("../fonts/NotoSans-Bold-el.ttf") format("truetype");font-weight:700}
+@font-face {font-family:SgySerif;src:url("../fonts/NotoSerif-Bold-el.ttf") format("truetype");font-weight:700}
+.sgyd #sd-pdf-result:not(:empty) {margin-bottom:12px;border:1px solid #c5d7e7;border-radius:12px;padding:12px 14px;background:#f3f8fc;font-size:13px;overflow-wrap:anywhere}
 .sgyd #sd-pdf-result.sd-error {color:#9d1822}
+.sgyd .sd-file-bar {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px 12px}
+.sgyd .sd-file-caption {grid-column:1/3;display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap}
+.sd-file-caption strong {font-size:16px;color:#0d5a42}
+.sd-file-caption span,.sd-file-name {color:var(--mid)}
+.sd-file-name {grid-column:2/4;min-width:0}
+.sgyd .sd-file-note {margin:8px 0 0;color:#704c12}
+.sgyd .sd-file-options {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}
+.sgyd .sd-file-options button {background:#fff;border-color:#bdcfe0;padding:8px 12px;min-height:42px}
+.sgyd .sd-file-options [data-save-file] {background:var(--blue);color:white;border-color:var(--blue)}
+.sgyd .sd-file-options button:hover {border-color:var(--blue)}
+.sgyd .sd-file-options [data-save-file]:hover {background:var(--ink)}
+.sd-file-message {grid-column:1/-1}
+.sd-file-message:empty {display:none}
+.sgyd [data-preview-file] {padding-inline:0;font-size:13px}
+.sgyd [data-preview-file][aria-expanded=true] svg {transform:rotate(90deg)}
+.sgyd .sd-file-pages {max-height:52vh;max-height:52dvh;overflow:auto;padding:10px;background:#d8e2eb;border-radius:6px}
+.sgyd .sd-file-pages svg {display:block;width:min(100%,700px);height:auto;margin:auto;background:#fff;box-shadow:0 2px 6px #102a4920}
+.sgyd .sd-file-pages svg+svg {margin-top:10px}
+@media screen and (max-width:600px) {
+  .sgyd #sd-pdf-result:not(:empty) {padding:9px}
+  .sgyd .sd-file-caption {display:grid;gap:1px}
+  .sgyd .sd-file-options button {flex:1 auto;gap:5px;font-size:13px;padding:7px;min-height:44px}
+  .sgyd .sd-file-options [data-save-file] {flex-basis:100%}
+  .sd-file-name {grid-column:1/-1;grid-row:2;font-size:12px}
+  .sgyd .sd-file-pages {padding:3px}
+  .sgyd [data-preview-file] {grid-column:1/-1;justify-self:start}
+}
 #sd-active:not(:empty) {display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 12px}
 .sgyd #sd-active button {background:#eaf1f9;color:#184978;min-height:32px;padding:5px 8px;font-size:13px;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .sgyd #sd-active button[data-category] {background:var(--tint);color:var(--accent);font-weight:700;font-size:calc(13px + var(--plus,0px))}
@@ -296,6 +326,7 @@ body:has(.sd-dialog[open]) {overflow:hidden}
   .sgyd .sd-table tr {padding-inline:5px}
 }
 @page sgyDirectory {size:A4 portrait;margin:13mm 10mm}
+@page sgyLetter {size:A4 portrait;margin:0}
 @media print {
   .sgyd {page:sgyDirectory;color:#111;--ink:#111;--blue:#111;--mid:#333}
   .sgyd.print-area>.sd-outer {display:block!important}
@@ -323,4 +354,14 @@ body:has(.sd-dialog[open]) {overflow:hidden}
   .sgyd .sd-many .sd-short {display:inline}
   .sgyd .sd-table td.sd-groups {border-right:1px solid var(--frame,var(--line));border-radius:0 6px 6px 0}
   .sgyd #sd-active:not(:empty) {margin-bottom:6px}
+  .sgyd.sd-print-letter {page:sgyLetter}
+  .sgyd.sd-print-letter .sd-outer>:not(#sd-pdf-result),.sgyd.sd-print-letter #sd-pdf-result>:not(.sd-file-pages) {display:none!important}
+  .sgyd.sd-print-letter #sd-pdf-result,.sgyd.sd-print-letter #sd-preview {
+    display:block!important;max-height:none;overflow:visible;margin:0;padding:0;border:0;border-radius:0;background:white;
+  }
+  .sgyd.sd-print-letter #sd-preview svg {
+    display:block!important;width:210mm;height:296.9mm;margin:0;box-shadow:none;break-inside:avoid;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact
+  }
+  .sgyd.sd-print-letter #sd-preview svg+svg {break-before:page}
 }

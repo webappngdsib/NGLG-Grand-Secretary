@@ -1,0 +1,79 @@
+/* Κοινό ευρετήριο Αρχικής και Πύλης. */
+.topics {counter-reset:dt;--topic-ink:#142f53;--topic-rule:#ccd8e5;--topic-gold:#b18745;margin-top:14px}
+.topics .dash {counter-reset:none;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:7px;margin:0}
+.topic-tools {display:flex;align-items:center;gap:12px;justify-content:space-between}
+.topic-tools .dash {grid-template-columns:repeat(2,minmax(0,1fr));width:min(66%,560px)}
+.topic-tools select,.topic-start {
+  display:flex;align-items:center;border:1px solid #b4c6d8;border-radius:8px;padding:6px 12px;margin:0;
+  min-width:0;min-height:44px;width:min(315px,100%);font:600 15px/1.35 system-ui,sans-serif;
+  cursor:pointer;background:#fff;color:var(--topic-ink);text-overflow:ellipsis;
+}
+.topics .topic-start {color:white;background:var(--topic-ink);border-color:var(--topic-ink);justify-content:center}
+.topic {margin:18px 0 0}
+.topic h2 {
+  display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 19px/1.35 'Noto Serif',Georgia,serif;
+  letter-spacing:-.015em;color:var(--topic-ink);
+}
+.topic h2::before {content:"";width:4px;height:1em;flex:none;border-radius:2px;background:var(--topic-gold)}
+.topic h2::after {content:"";height:1px;background:var(--topic-rule);flex:1}
+.topic-links {display:flex;flex-wrap:wrap;align-items:center;gap:0 5px;margin:3px -6px}
+.topics a.topic-link {
+  display:flex;align-items:center;margin:0;padding:6px;min-height:34px;border-radius:5px;
+  font:600 13.5px/1.35 system-ui,sans-serif;color:#1b4e82;
+}
+.topics a.topic-link:is(:hover,:focus-visible) {background:#e2ecf6;text-decoration:underline}
+.topics :is(select,a,summary):focus-visible {outline:3px solid #3884dc;outline-offset:2px}
+.topics-public .topic .dash {align-items:stretch;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.topics-public .dash .portal-card {padding:12px 14px;gap:7px;border-top:1px solid var(--topic-rule)}
+.topics-public .dash .portal-card:hover {border-color:var(--topic-gold)}
+.topics-public .dash .portal-card h3 {padding:0;line-height:1.35;font-size:16px}
+.topics-public .dash .portal-card h3::before {content:none}
+.topics-public .dash .portal-card span {font:400 14px/1.45 system-ui,sans-serif;color:#495f76}
+.topics-public .topic-links {margin:6px 0 0;gap:6px}
+.topics-public .topic-link {padding:7px 10px;min-height:39px;background:#fff;border:1px solid var(--topic-rule)}
+@media screen {
+  .topics .dchip>summary {min-height:44px;padding-block:5px}
+  .topics .dchip>.dchip-body {min-width:0;width:auto;overflow-wrap:anywhere}
+  .topics .dchip:not([data-tile="grand-lodge-2026"],[data-tile="grand-stewards-site"])>.dchip-body {
+    position:static;border:0;border-top:1px solid var(--topic-rule);box-shadow:none;
+  }
+  .topics .dash>.dchip>summary h3 {font:650 14px/1.2 system-ui,sans-serif;white-space:normal}
+}
+@media screen and (max-width:800px) {
+  body:has(.topics) .top .brand-title {white-space:normal}
+  .topic {margin-top:14px}
+  .topic h2 {font-size:17px;gap:7px}
+  .topic-tools {gap:7px}
+  .topic-tools .dash {grid-template-columns:repeat(2,minmax(0,1fr));width:48%}
+  .topic-tools .dash>.dchip {grid-column:1/-1}
+  .topic-tools select {width:52%;font-size:16px;padding:6px}
+  .topics-public .topic-tools {flex-wrap:wrap}
+  .topics-public .topic-tools>* {flex:1 1 255px;width:auto}
+  .topics .topic .dash {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topics .topic .dash>.dchip:only-child,.topics .topic .dash>.dchip[open] {grid-column:1/-1}
+  .topics .dash>.dchip>summary h3 {white-space:normal;overflow-wrap:anywhere;font-size:13.5px}
+  .topics .topic-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 0;gap:3px 7px}
+  .topics a.topic-link {font-size:13px;padding:5px 6px;min-height:39px}
+  .topics-public .topic .dash {grid-template-columns:1fr}
+}
+@media screen and (max-width:480px) {
+  .topic h2 {font-size:16px}
+  .topics .topic .dash {gap:5px}
+  .topics .dash>.dchip>summary {gap:4px;padding-inline:28px 6px}
+  .topics .dash>.dchip>summary h3 {font-size:13px}
+  .topics .dchip .dnum {font-size:11px;padding:4px 5px}
+  .topics .topic-tools .dash {width:47%}
+  .topics .topic-tools .dash:has([open]) {width:100%}
+  .topics .topic-tools:has([open]) {flex-wrap:wrap}
+  .topics .topic-tools:has([open]) select {width:100%}
+  .topics .topic-tools .topsecret summary h3 {font-size:12px;letter-spacing:.05em}
+  .topics-public .topic-tools select {width:100%}
+  .topics .topic .dash>.dchip[open] {grid-column:1/-1}
+  .topics .dash>.dchip>summary {min-height:46px}
+  .topics .topic .dash {align-items:stretch}
+  .topics .dchip:not([open])>summary {height:100%}
+  .wrap:has(.topics) .home-hero .toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
+  .wrap:has(.topics) .home-hero .toolbar .btn {display:flex;width:100%;align-items:center;justify-content:center;margin:0;min-height:39px;font-size:13px;line-height:1.2}
+  .wrap:has(.topics) .archdrop-menu {left:auto;right:0}
+  .topics .topic-links {gap:2px 5px}
+}

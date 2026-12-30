@@ -77,27 +77,48 @@ function sorted(rows, order) {
   });
 }
 
+// Στη στενή οθόνη η δεύτερη γραμμή χρησιμοποιεί σύντομους τίτλους.
+// Το πλήρες κείμενο μένει στην αναζήτηση και στην καρτέλα του μέλους.
+const shortCommittees = new Map([
+  ['Διαδικασίας και Ειδικών Θεμάτων', 'Διαδικασίας'],
+  ['Εξωτερικών Σχέσεων', 'Εξωτερικών'],
+  ['Βιβλιοθήκης, Τέχνης και Δημοσιευμάτων', 'Βιβλιοθήκης'],
+  ['Πληροφορήσεως και Επικοινωνίας', 'Επικοινωνίας'],
+]);
+const shortOffice = s => s.replace('Πρώην Μέγας Διδάσκαλος · Αντιπρόεδρος ΣΓΥ', 'Πρ. ΜΔ · Αντιπρ. ΣΓΥ').replace('Αναπληρωτής', 'Αναπλ.').replace('Επαρχιακός', 'Επαρχ.')
+  .replace('Περιφερειακός', 'Περιφ.').replace('Μέγας Διδάσκαλος', 'ΜΔ').replace('Μέγας ', 'Μ. ')
+  .replace('Δυτικής Ελλάδος & Πελοποννήσου', 'Δυτ. Ελλάδος & Πελ.');
+const responsive = (full, short) => full === short ? esc(full)
+  : `<span class="sd-full">${esc(full)}</span><span class="sd-short" title="${esc(full)}">${esc(short)}</span>`;
+
 function memberRow(m, i, f) {
   const prioritized = c => c.name === f.committee ? 0 : c.role === 'Πρόεδρος' ? 1 : c.role === 'Μέλος' ? 2 : 3;
   const seats = [...m.committees].sort((a, b) => prioritized(a) - prioritized(b));
+  const office = roleOf(m) || m.province || '';
+  const category = m.category === 'Αιρετά' ? 'Αιρετό' : m.category === 'Διορισμένα' ? 'Διορισμένο' : m.category;
   const committees = seats.map((c, j) => {
     const title = c.role === 'Μέλος' ? '' : c.role;
-    return `<span class="sd-seat${j >= 2 ? ' sd-rest' : ''}${c.name === f.committee ? ' sd-match' : ''}">${esc(c.name)}${title ? ` <small>· ${esc(title)}</small>` : ''}</span>`;
-  }).join('') + (seats.length > 2 ? `<small class="sd-more-seats noprint">+ ${seats.length - 2} ακόμη</small>` : '');
-  return `<tr data-person="${m.index}">
-    <td class="sd-who"><span class="sd-no">${String(i + 1).padStart(2, '0')}</span><button type="button" data-open="${m.index}" aria-haspopup="dialog"><strong>${esc(m.surname)}</strong> ${esc(m.first_name)}</button></td>
-    <td class="sd-job"><span>${esc(roleOf(m) || (m.category === 'Αιρετά' ? 'Αιρετό μέλος' : m.category === 'Διορισμένα' ? 'Διορισμένο μέλος' : m.category))}</span>${m.province ? `<small>${esc(m.province)}</small>` : ''}</td>
-    <td class="sd-span">${m.span ? `${esc(m.span)}<small>${years(m.length)}</small>` : '<span>Εξ αξιώματος</span>'}</td>
-    <td class="sd-until">${m.end ? `<span><b>Λήξη </b>${esc(m.end)}</span>` : '<span class="sd-dash" aria-label="Δεν αναφέρεται">—</span>'}</td>
-    <td class="sd-groups">${committees || '<span class="sd-dash" aria-label="Χωρίς καταχωρισμένη επιτροπή">—</span>'}</td>
+    const label = responsive(c.name, shortCommittees.get(c.name) || c.name);
+    const role = title ? ` <small>· ${responsive(title, title === 'Πρόεδρος' ? 'Πρ.' : title === 'Εξ αξιώματος' ? 'Εξ αξ.' : title)}</small>` : '';
+    return `<span class="sd-seat${j >= 2 ? ' sd-rest' : ''}${c.name === f.committee ? ' sd-match' : ''}">${label}${role}</span>`;
+  }).join('');
+  return `<tr data-person="${m.index}" data-category="${esc(m.category)}">
+    <td class="sd-who"><span class="sd-no">${String(i + 1).padStart(2, '0')}</span><button type="button" data-open="${m.index}" aria-haspopup="dialog"><strong>${esc(m.surname)}</strong> ${esc(m.first_name)}</button>
+      ${office ? `<small class="sd-job">${responsive(office, shortOffice(office))}</small>` : ''}</td>
+    <td class="sd-term"><span class="sd-kind">${esc(category)}${m.category !== category ? '<span class="sd-full"> μέλος</span>' : ''}</span>
+      ${m.span ? `<small class="sd-span">${esc(m.span)}<span> · ${years(m.length)}</span></small>` : ''}</td>
+    <td class="sd-until">${m.end ? `<span>${esc(m.end)}</span>` : '<span class="sd-dash" aria-label="Δεν αναφέρεται">—</span>'}</td>
+    <td class="sd-groups${seats.length > 2 ? ' sd-many' : ''}">${committees ? `<span class="sd-seats">${committees}</span>` : '<span class="sd-dash" aria-label="Χωρίς καταχωρισμένη επιτροπή">—</span>'}
+      ${seats.length > 1 ? `<small class="sd-compact-more noprint">+${seats.length - 1}</small>` : ''}
+      ${seats.length > 2 ? `<small class="sd-more-seats noprint">+${seats.length - 2}</small>` : ''}</td>
     <td class="sd-arrow" aria-hidden="true">${icon('next')}</td>
   </tr>`;
 }
 
 function memberDetails(m) {
   const office = [roleOf(m), m.province].filter(Boolean).map(esc).join(' · ');
-  return `<p class="sd-kicker">Μέλος ΣΓΥ</p><h2 id="sd-title">${esc(fullname(m))}</h2>
-    <p>${esc(m.category)}${office ? `<br>${office}` : ''}</p>
+  return `<p class="sd-kicker">Μέλος ΣΓΥ</p><div data-category="${esc(m.category)}"><h2 id="sd-title">${esc(fullname(m))}</h2>
+    <p><span class="sd-kind">${esc(m.category)}</span>${office ? `<br>${office}` : ''}</p></div>
     <p>${m.span ? `Θητεία <strong>${esc(m.span)}</strong> · ${years(m.length)}<br>Έτος λήξης <strong>${esc(m.end)}</strong>` : 'Στο παρουσιολόγιο δεν αναγράφεται έτος λήξης.'}</p>
     <h3>Επιτροπές</h3>
     ${m.committees.length ? m.committees.map(c => `<button type="button" class="sd-filter-by" data-committee="${esc(c.name)}"><span>${esc(c.name)}<small>${esc(c.role)}</small></span>${icon('next')}</button>`).join('') : '<p>Δεν αναφέρεται συμμετοχή στο πρακτικό.</p>'}
@@ -116,7 +137,7 @@ function info(d) {
 
 function vacancies(d) {
   return `<p class="sd-kicker">Παρουσιολόγιο · ${esc(longDate(d.meeting))}</p><h2 id="sd-title">Θέσεις χωρίς όνομα</h2>
-    <ul>${d.vacancies.map(v => `<li><strong>${esc(v.role || v.province)}</strong><small>${esc(v.category)}${term(v) ? ` · ${esc(term(v))}` : ''}</small></li>`).join('')}</ul>
+    <ul>${d.vacancies.map(v => `<li><strong>${esc(v.role || v.province)}</strong><small data-category="${esc(v.category)}"><span class="sd-kind">${esc(v.category)}</span>${term(v) ? ` · ${esc(term(v))}` : ''}</small></li>`).join('')}</ul>
     <p>Οι θέσεις αυτές δεν προσμετρώνται στα μέλη του καταλόγου.</p>`;
 }
 
@@ -173,7 +194,7 @@ export function directoryPage() {
       </div>
       <div id="sd-active"></div>
       <div class="sd-table"><table aria-label="Μέλη του Συμβουλίου Γενικών Υποθέσεων"><thead><tr>
-        <th scope="col">Ονοματεπώνυμο</th><th scope="col">Ιδιότητα / Επαρχία</th><th scope="col">Θητεία</th><th scope="col">Λήξη</th><th scope="col">Επιτροπές</th><th aria-label="Προβολή"></th>
+        <th scope="col">Ονοματεπώνυμο · Ιδιότητα / Επαρχία</th><th scope="col">Κατηγορία · Θητεία</th><th scope="col">Λήξη</th><th scope="col">Επιτροπές</th><th aria-label="Προβολή"></th>
       </tr></thead><tbody></tbody></table>
       <div class="sd-empty" hidden><h3>Δεν βρέθηκαν μέλη</h3><p>Δοκιμάστε άλλη λέξη ή αφαιρέστε ένα φίλτρο.</p><button type="button" data-reset>Καθαρισμός φίλτρων</button></div></div>
       <div class="sd-foot noprint"><button type="button" data-popup="info">${icon('info')} Πηγές και παρατηρήσεις</button><button type="button" data-top>Επιστροφή στην αρχή ↑</button></div>
@@ -203,7 +224,7 @@ function wire(root, d, members) {
       if (select.value) tags[select.name] = select.parentNode.firstChild.textContent + ' · ' + select.selectedOptions[0].textContent;
     }
     const active = Object.entries(tags).filter(([, value]) => value);
-    $('#sd-active').innerHTML = active.map(([key, text]) => `<button type="button" data-remove="${key}" aria-label="Αφαίρεση φίλτρου ${esc(text)}">${esc(text)} ${icon('close')}</button>`).join('');
+    $('#sd-active').innerHTML = active.map(([key, text]) => `<button type="button" data-remove="${key}"${key === 'category' ? ` data-category="${esc(text)}"` : ''} aria-label="Αφαίρεση φίλτρου ${esc(text)}">${esc(text)} ${icon('close')}</button>`).join('');
     $('[data-reset]').disabled = !active.length && order.value === 'asc';
     body.innerHTML = rows.map((m, i) => memberRow(m, i, f)).join('');
   };

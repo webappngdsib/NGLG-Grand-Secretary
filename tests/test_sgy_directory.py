@@ -34,6 +34,20 @@ def test_sgy_directory_sign_in_and_filters(app):
     rows = page.locator('.sgyd tbody tr')
     expect(rows).to_have_count(3)
     expect(rows.first).to_contain_text('Άλφας')
+    def category_styles():
+        return rows.evaluate_all('''els => els.map(tr => {
+            const name = getComputedStyle(tr.querySelector('button'));
+            const frame = matchMedia('screen and (max-width:960px)').matches ? tr : tr.firstElementChild;
+            return [name.color, parseFloat(name.fontSize), Number(name.fontWeight),
+                    getComputedStyle(frame).borderLeftColor, getComputedStyle(frame).borderLeftStyle];
+        })''')
+
+    for media in ('print', 'screen'):
+        page.emulate_media(media=media)
+        office, elected, appointed = category_styles()
+        assert office[0] == office[3] == 'rgb(192, 25, 35)' and office[4] == 'solid'
+        assert elected[0] == 'rgb(16, 79, 196)' and elected[1] > office[1] == appointed[1]
+        assert appointed[0] == 'rgb(7, 88, 46)' and min(office[2], appointed[2]) >= 700
     page.fill('#sd-form [name=q]', 'δειγμα ΑΛΦΑΣ')
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text('Δεύτερη ιδιότητα')
@@ -62,6 +76,8 @@ def test_sgy_directory_sign_in_and_filters(app):
     for width in (320, 390, 768, 1024):
         page.set_viewport_size({'width': width, 'height': 850})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        assert rows.evaluate_all("els => els.every(el => el.getBoundingClientRect().height <= 62)")
+        assert category_styles()[0][3:] == ['rgb(192, 25, 35)', 'solid']
     page.set_viewport_size({'width': 390, 'height': 850})
     page.click('[data-index]')
     page.click('[data-letter="Β"]')
@@ -70,3 +86,23 @@ def test_sgy_directory_sign_in_and_filters(app):
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text('Βήτα')
     assert gh.read_json('data/sgy_directory.json') == data
+
+
+def test_home_and_portal_topics(app):
+    page = app.page
+    app.go('/portal')
+    sections = page.locator('.topic')
+    expected = ['sgy', 'members', 'letters', 'decrees', 'lodges', 'events', 'office', 'library', 'bodies']
+    assert sections.evaluate_all('els => els.map(e => e.dataset.topic)') == expected
+    assert not page.locator('.sgyd tbody tr').count()
+    app.connect_local().go('/')
+    assert sections.evaluate_all('els => els.map(e => e.dataset.topic)') == expected
+    assert page.locator('[data-topic=sgy] [data-tile]').evaluate_all('els => els.map(e => e.dataset.tile)') == ['sgy', 'sgy-report']
+    for key, path in [('sgy', '/sgy/directory'), ('members', '/members'), ('letters', '/letters'), ('decrees', '/decrees')]:
+        link = page.locator(f'[data-topic="{key}"] .topic-links a[href="#{path}"]')
+        assert link.count() == 1
+    for width in (320, 390, 800, 1440):
+        page.set_viewport_size({'width': width, 'height': 860})
+        page.select_option('[data-topic-jump]', 'decrees')
+        expect(page.locator('#topic-decrees')).to_be_focused()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')

@@ -3341,7 +3341,7 @@ def test_decree_number_editable_and_protocol_button(app):
     # πράσινο κουμπί «Πρωτ ΜΓραμμ Εξερχόμενα» στο Αρχείο, στο Νέο και στην Επεξεργασία
     app.connect_local()
     app.page.evaluate("""async () => { const {db} = await import('./core/store.js');
-      await db.save('x', (tx) => { tx.insert('decree_documents', { decree_no: 520, decree_year: 2026, decree_date: '2026-10-01', matter: 'υπάρχον', body: 'x', template_key: 'decree-general', rules: '{"action":"general"}' }); }); }""")
+      await db.save('x', (tx) => { tx.insert('decree_documents', { decree_no: 520, decree_year: new Date().getFullYear(), decree_date: `${new Date().getFullYear()}-01-01`, matter: 'υπάρχον', body: 'x', template_key: 'decree-general', rules: '{"action":"general"}' }); }); }""")
     app.go('/decrees')
     assert app.page.locator('a.btn.protogreen:has-text("Πρωτ ΜΓραμμ Εξερχόμενα")').count() == 1
     app.go('/decrees/new?kind=decree-general')

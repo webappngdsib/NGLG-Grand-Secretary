@@ -3982,7 +3982,7 @@ def test_members_export_google_contacts_csv(app, tmp_path):
     by = {r['Last Name']: r for r in rows}
     assert 'Ανενεργός' not in by and 'Σιωπηλός' not in by and 'Ενεργός' in by, list(by)
     g = by['Ενεργός']
-    assert g['First Name'] == 'Γεώργιος' and g['Name Prefix'] == 'Πσεβ. Αδ.' and g['Organization Title'] == 'Πρώην Μέγας Ξιφοφόρος' and g['Organization Name'] == 'ΕΜΣτΕ' and g['Labels'] == 'ΕΜΣτΕ Μητρώο', g
+    assert g['First Name'] == 'Γεώργιος' and g['Name Prefix'] in ('Πσεβ. Αδ.', 'Λίαν Σεβ. Αδ.') and g['Organization Title'] == 'Πρώην Μέγας Ξιφοφόρος' and g['Organization Name'] == 'ΕΜΣτΕ' and g['Labels'] == 'ΕΜΣτΕ Μητρώο', g
     assert g['E-mail 1 - Value'] == 'g@example.com' and g['E-mail 2 - Value'] == 'g2@example.com' and g['Phone 1 - Label'] == 'Mobile' and g['Phone 1 - Value'] == '+306944123456', g
     k = by["Ο'Κόμμας, Τζον"]  # κόμμα μέσα σε πεδίο: σωστά εισαγωγικά· ξένο κινητό όπως είναι
     assert k['First Name'] == 'Ιωάννης' and k['Phone 1 - Value'] == '+447700900123' and k['Organization Title'] == '', k

@@ -6,6 +6,7 @@
 // Ο πίνακας sgy_members (ιδιωτικό αποθετήριο δεδομένων) κρατά μόνο τις προσθήκες/αλλαγές/εξαιρέσεις.
 // Από εδώ: νέα Επιστολή προς ΣΓΥ (κατηγορία ΣΓΥ — Bcc όλα τα μέλη, πρωτόκολλο με το «Έτοιμο»), email και WhatsApp.
 import { db } from '../core/store.js';
+import { directoryPage, latestDirectory } from './sgy-directory.js';
 import { module, bind, go, flash, toast, confirmDo, table } from '../core/app.js';
 import { esc, fold, sortBy, protocolGreenBtn } from '../core/util.js';
 import { identify, canonicalId, regCode, digits10 } from '../core/people.js';
@@ -171,7 +172,7 @@ function sgyPage({ query = {} }, inRegistry = false) {
     title: inRegistry ? 'Μητρώο Μελών ΣΓΥ' : 'ΣΓΥ',
     html: `${back}<div class="hero"><div><h1>🏛 ${inRegistry ? 'Μητρώο Μελών ΣΓΥ' : 'ΣΓΥ — Συμβούλιο Γενικών Υποθέσεων'}</h1>
 <p class="muted opt2">${xs.length} μέλη · ${emails.length} με email · ${xs.filter((x) => waNo(x.m)).length} με κινητό. Εκ του αξιώματος (Καν. 216) και διοριζόμενα (Καν. 217) έρχονται αυτόματα από τα Διατάγματα και την Επετηρίδα· τα εκλεγόμενα (Καν. 218–219) προστίθενται εδώ.</p></div>
-<div class="toolbar sgy-top"><a class="btn primary" href="${sgyLetterUrl()}">✉ Νέα Επιστολή προς ΣΓΥ</a><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button><a class="btn" href="#/sgy/attendance">📋 Παρουσιολόγιο</a><button type="button" class="btn" data-act="wa">💬 WhatsApp σε όλους</button>${protocolGreenBtn()}</div></div>
+<div class="toolbar sgy-top"><a class="btn primary" href="#/sgy/directory">Αναζήτηση μελών</a><a class="btn primary" href="${sgyLetterUrl()}">✉ Νέα Επιστολή προς ΣΓΥ</a><button type="button" class="btn more-toggle">⚙ Περισσότερες επιλογές</button><a class="btn" href="#/sgy/attendance">📋 Παρουσιολόγιο</a><button type="button" class="btn" data-act="wa">💬 WhatsApp σε όλους</button>${protocolGreenBtn()}</div></div>
 <div class="opt2">${sgyCards()}</div>
 <div class="card noprint" id="sgyWa" hidden><h3 style="margin-top:0">💬 Μήνυμα WhatsApp προς τα μέλη του ΣΓΥ</h3><textarea id="sgyWaText" rows="4">Αγαπητέ Αδελφέ,\n\n</textarea>
 <p class="muted">Πατήστε ένα-ένα τα ονόματα: ανοίγει η συνομιλία με έτοιμο το μήνυμα (το WhatsApp δεν επιτρέπει μαζική αποστολή από σύνδεσμο).</p><div class="sgy-walist">${xs.filter((x) => usable(x) && waNo(x.m)).map((x) => `<a class="btn small wa-btn" target="_blank" rel="noopener" data-wa="${waNo(x.m)}" href="https://wa.me/${waNo(x.m)}">${esc(`${x.m.surname} ${x.m.first_name}`)}</a>`).join(' ')}</div></div>
@@ -288,10 +289,10 @@ function sgyCards() {
 }
 
 module({
-  id: 'sgy', routes: { '/sgy': (ctx) => sgyPage(ctx, false) },
+  id: 'sgy', routes: { '/sgy': (ctx) => sgyPage(ctx, false), '/sgy/directory': directoryPage },
   tile: { order: 15, render: () => {
-    const xs = sgyMembers(), ls = sgyLetters(), last = ls.find((l) => l.protocol_no);
-    return `<div class="dtile gold"><h3><a href="#/sgy">🏛 ΣΓΥ</a></h3><div class="big">${xs.length} <small>μέλη</small></div><div class="muted">${sgyEmails().length} με email${last ? ` · Τελευταία: ${esc(last.protocol_no)}` : ''}</div>
-<div class="acts"><a class="btn primary" href="${sgyLetterUrl()}">+ Επιστολή ΣΓΥ</a><a class="btn" href="#/sgy">Μέλη</a><a class="btn" href="#/sgy/attendance">Παρουσιολόγιο</a><a class="btn" href="#/letters?category=ΣΓΥ">Επιστολές</a><a class="btn" href="#/templates?category=ΣΓΥ">Πρότυπα</a></div></div>`;
+    const xs = sgyMembers(), ls = sgyLetters(), last = ls.find((l) => l.protocol_no), directory = latestDirectory();
+    return `<div class="dtile gold" data-tile="sgy"><h3><a href="#/sgy/directory">🏛 ΣΓΥ</a></h3><div class="big">${directory ? directory.members.length : xs.length} <small>${directory ? `μέλη · ${esc(directory.period)}` : 'μέλη'}</small></div><div class="muted">Επικοινωνία · ${sgyEmails().length} με email${last ? ` · Τελευταία: ${esc(last.protocol_no)}` : ''}</div>
+<div class="acts"><a class="btn primary" href="#/sgy/directory">Αναζήτηση μελών</a><a class="btn" href="#/sgy">Μέλη και επικοινωνία</a><a class="btn" href="${sgyLetterUrl()}">+ Επιστολή ΣΓΥ</a><a class="btn" href="#/sgy/attendance">Παρουσιολόγιο</a><a class="btn" href="#/letters?category=ΣΓΥ">Επιστολές</a><a class="btn" href="#/templates?category=ΣΓΥ">Πρότυπα</a></div></div>`;
   } },
 });

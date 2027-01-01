@@ -1,9 +1,21 @@
 // PDF από το επίσημο έντυπο (Επιστολή / Διάταγμα) μέσα στον browser — για αποθήκευση στο Drive χωρίς παράθυρο εκτύπωσης.
 // Βιβλιοθήκες τοπικά: vendor/html2canvas.min.js, vendor/jspdf.umd.min.js (καμία εξωτερική υπηρεσία).
 const loaded = {};
-export function loadScript(rel) {
+export function loadScript(rel, timeout = 0) {
   return (loaded[rel] ||= new Promise((ok, bad) => {
-    const s = Object.assign(document.createElement('script'), { src: new URL(rel, import.meta.url).href, onload: ok, onerror: () => bad(new Error('Δεν φορτώθηκε: ' + rel)) });
+    const s = document.createElement('script');
+    s.src = new URL(rel, import.meta.url).href;
+    // Μια αποτυχημένη λήψη δεν πρέπει να εμποδίζει την επόμενη προσπάθεια.
+    const fail = () => {
+      clearTimeout(timer);
+      s.onerror = s.onload = null;
+      s.remove();
+      delete loaded[rel];
+      bad(new Error('Δεν φορτώθηκε: ' + rel));
+    };
+    const timer = timeout ? setTimeout(fail, timeout) : null;
+    s.onerror = fail;
+    s.onload = () => { clearTimeout(timer); ok(); };
     document.head.appendChild(s);
   }));
 }

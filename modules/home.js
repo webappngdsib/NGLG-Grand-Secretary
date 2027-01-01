@@ -1,6 +1,7 @@
 // Αρχική σελίδα (πλακίδια όλων των ενοτήτων), επιλογή Υπογράφοντος και το κεντρικό μενού της εφαρμογής.
 // Το μενού ορίζεται μόνο εδώ, ώστε να φαίνεται και να αλλάζει σε ένα σημείο.
-import { module, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash } from '../core/app.js';
+import { module, chipTile, tilesHtml, bannersHtml, ACTORS, actor, setActor, bind, go, flash } from '../core/app.js';
+import { bindTopicJump } from '../core/topics.js';
 import { esc } from '../core/util.js';
 import { activeStewards, stewardsTileTable, STEWARDS_HREF } from './grand-stewards.js';
 let galaExportCode = '';
@@ -15,10 +16,10 @@ module({
   menu: [
     M('✉ Έγγραφα', 10, [
       ['# Επιστολές'], ['+ Νέα Επιστολή', '#/letters/new'], ['Αρχείο Επιστολών', '#/letters'], ['📎 Καταχώριση έτοιμης επιστολής (PDF)', '#/letter-import'], ['🏛 + Έγκριση Εσωτερικού Κανονισμού', '#/letters/new?template=kanonismos'],
-      ['# Διατάγματα'], ['+ Νέο Διάταγμα', '#/decrees/new'], ['Αρχείο Διαταγμάτων', '#/decrees'], ['📨 ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ', '#/intents'], ['👔 Οδηγός Ενδυμασίας (Dress Code) ↗', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/', true],
+      ['# Διατάγματα'], ['+ Νέο Διάταγμα', '#/decrees/new'], ['Αρχείο Διαταγμάτων', '#/decrees'], ['Ψηφιακό Έντυπο Διατάγματος', 'diatagma/'], ['📨 ΕΝΗΜΕΡΩΣΗ ΠΡΟΘΕΣΗΣ ΔΙΟΡΙΣΜΩΝ', '#/intents'], ['👔 Οδηγός Ενδυμασίας (Dress Code) ↗', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/', true],
       ['# Έντυπα & Πρωτόκολλο'], ['🎓 + Δίπλωμα Διδασκάλου Τέκτονος (A3)', '#/members/diploma'], ['Πρότυπα (Επιστολές & Διατάγματα)', '#/templates'], ['📖 Βιβλίο Πρωτοκόλλου', '#/database/protocol']], 'letters'),
     M('👥 Μέλη', 20, [
-      ['# Μητρώο'], ['Μητρώο Μελών', '#/members'], ['🪪 Κάρτα Μέλους', '#/members/card'],
+      ['# Μητρώο'], ['Μητρώο Μελών', '#/members'], ['🪪 Κάρτα Μέλους', '#/members/card'], ['Μεγάλοι Επιμελητές', '#/members/stewards'],
       ['# Επετηρίδα'], ['📜 Επετηρίδα (πίνακας)', '#/epeteirida/pinakas'], ['Ιστορικό αξιωμάτων', '#/epeteirida'], ['📚 ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ', '#/epeteirida-diatagmata'],
       ['# Διπλώματα Διδασκάλου'], ['🎓 Διπλώματα Διδασκάλου', '#/members/diplomas'], ['📖 Πρωτόκολλο Διπλωμάτων', '#/members/diplomas?tab=protocol'], ['🏛 Διπλώματα ανά Στοά', '#/members/diplomas?tab=lodges'], ['⬆ Φόρτωση Διπλωμάτων (Excel)', '#/members/diplomas?tab=import']], 'members'),
     M('🏛 Στοές', 22, [
@@ -27,12 +28,15 @@ module({
     M('📅 Επισκέψεις ΜΔ', 30, [
       ['# Ροή εργασίας'], ['① Πρόγραμμα Εγκαταστάσεων', '#/visits'], ['② Δηλώσεις Διάθεσης Μ. Αξιωματικών', '#/declarations'], ['③ Αποφάσεις Μ.Δ.', '#/visits/decisions'], ['④ Ενημέρωση Επαρχίας', '#/visits/publish'], ['⑤ Αναφορά επισκέψεων', '#/visits/report'],
       ['# Καταχώριση'], ['+ Νέα επίσκεψη', '#/visits/new'], ['Εκπρόσωποι ΜΔ', '#/reps'], ['Στοές χωρίς ημερομηνία Εγκατάστασης', '#/visits/missing']], 'visits'),
-    M('🏛 ΣΓΥ', 34, [['🏛 ΣΓΥ — Μέλη', '#/sgy'], ['🏛 Μητρώο Μελών ΣΓΥ', '#/members/sgy'], ['📋 Παρουσιολόγιο ΣΓΥ', '#/sgy/attendance'], ['-'], ['✉ Νέα Επιστολή προς ΣΓΥ', '#/letters/new?category=ΣΓΥ&to_name=' + encodeURIComponent('Προς τα Μέλη του Συμβουλίου Γενικών Υποθέσεων')], ['Επιστολές ΣΓΥ', '#/letters?category=ΣΓΥ'], ['-'], ['📑 Ροή Συνεδρίασης & Αναφορά ΜΓραμ ↗', 'https://dskiad.github.io/SGY-report-NGLG-/', true]], 'sgy'),
+    M('🏛 ΣΓΥ', 34, [
+      ['# Μέλη ΣΓΥ'], ['Αναζήτηση μελών ΣΓΥ', '#/sgy/directory'], ['Μέλη και επικοινωνία', '#/sgy'], ['Μητρώο Μελών ΣΓΥ', '#/members/sgy'],
+      ['# Συνεδριάσεις'], ['📋 Παρουσιολόγιο ΣΓΥ', '#/sgy/attendance'], ['📑 Ροή Συνεδρίασης & Αναφορά ΜΓραμ ↗', 'https://dskiad.github.io/SGY-report-NGLG-/', true],
+      ['# Επιστολές ΣΓΥ'], ['✉ Νέα Επιστολή προς ΣΓΥ', '#/letters/new?category=ΣΓΥ&to_name=' + encodeURIComponent('Προς τα Μέλη του Συμβουλίου Γενικών Υποθέσεων')], ['Επιστολές ΣΓΥ', '#/letters?category=ΣΓΥ'], ['Πρότυπα ΣΓΥ', '#/templates?category=ΣΓΥ']], 'sgy'),
     M('💶 Ταμείο', 36, [['📊 Σύνοψη εισφορών', '#/treasury'], ['🏛 Ανά Στοά', '#/treasury/lodges'], ['👤 Ανά μέλος', '#/treasury/members'], ['🗺 Ανά Επαρχία', '#/treasury/provinces'], ['-'], ['⚙ Ποσά & ειδικές Στοές', '#/treasury/settings']], 'treasury'),
     M('🎉 Επικοινωνία', 40, [['🎉 Εορτολόγιο & ευχές', '#/namedays'], ['📣 Ενημέρωση Μεγάλων Αξιωματικών', '#/notify-officers'], ['🚌 Κέρκυρα — Υπενθύμιση ΜΑΞ', '#/corfu'], ['🏨 Κέρκυρα — Φιλοξενία ΕΜΣτΕ (email)', '#/corfu-hosted'], ['👥 Επαφές & Ομάδες (Google)', '#/contacts'], ['Πρότζεκτ ΜΔ', '#/projects']], 'contact'),
     M('⚙ Σύστημα', 50, [
       ['# Ρυθμίσεις'], ['Ρυθμίσεις', '#/settings'], ['✍ Ποιος υπογράφει', '#/identity'], ['🗄 Βάση Δεδομένων', '#/database'], ['💾 Αντίγραφο & μεταφορά δεδομένων', '#/database/backup'], ['🩺 Έλεγχος εφαρμογής', '#/system'],
-      ['# Δημόσιες σελίδες'], ['Πρόγραμμα επισκέψεων ΜΔ ↗', 'programme/', true], ['Μεγάλη Συνέλευση 19/12 — Πρόγραμμα Φιλοξενίας ↗', 'grand-communication-2026/', true], ['Δηλώσεις Διάθεσης ↗', 'declarations/', true], ['Πύλη Γραμματέων Στοών ↗', 'lodge/', true], ['Γραμματείς Στοών — Επαρχίες ↗', 'secretaries/', true], ['Ψηφιακό Έντυπο Διατάγματος', 'diatagma/'], ['⚖ Καγκελαρία — Πατέντες & Αναγνώριση', 'chancellor/'], ['🏛 Πύλη (όλες οι εφαρμογές)', '#/portal']], 'system'),
+      ['# Δημόσιες σελίδες'], ['Πρόγραμμα επισκέψεων ΜΔ ↗', 'programme/', true], ['Μεγάλη Συνέλευση 19/12 — Πρόγραμμα Φιλοξενίας ↗', 'grand-communication-2026/', true], ['Δηλώσεις Διάθεσης ↗', 'declarations/', true], ['Πύλη Γραμματέων Στοών ↗', 'lodge/', true], ['Γραμματείς Στοών — Επαρχίες ↗', 'secretaries/', true], ['⚖ Καγκελαρία — Πατέντες & Αναγνώριση', 'chancellor/'], ['🏛 Πύλη (όλες οι εφαρμογές)', '#/portal']], 'system'),
     // γρήγορες ενέργειες (πάντα ορατές)
     { title: '📋 Αναφορά ΜΔ', order: 60, href: '#/visits/gm-programme', cls: 'navbtn' },
     { title: '🔒 Ενημέρωση ΜΔ', order: 61, href: '#/declarations?view=report', cls: 'navbtn' },
@@ -40,9 +44,10 @@ module({
   routes: {
     '/': () => ({
       title: 'Αρχική',
-      html: `<div class="hero home-hero"><div><h1>Μεγάλη Γραμματεία</h1><p>Όλη η δουλειά της Γραμματείας σε ένα σημείο — τι εκκρεμεί σε κάθε ενότητα και οι συχνές ενέργειες.</p></div>
-<div class="toolbar"><a class="btn primary" href="#/letters/new">+ Νέα Επιστολή</a><details class="archdrop"><summary class="btn">ΑΡΧΕΙΟ ΕΠΙΣΤΟΛΩΝ <span class="caret">▾</span></summary><div class="archdrop-menu"><a href="#/decrees">ΔΙΑΤΑΓΜΑΤΑ</a><a href="#/letters">ΕΠΙΣΤΟΛΕΣ</a></div></details><a class="btn" href="#/decrees/new">+ Νέο Διάταγμα</a><a class="btn" href="#/members/diploma">🎓 + Δίπλωμα Διδασκάλου Τέκτονος</a></div></div>${bannersHtml()}${tilesHtml()}`,
+      html: `<div class="hero home-hero"><div><h1>Μεγάλη Γραμματεία</h1><p>Επιλέξτε ενότητα ή ανοίξτε μια συχνή εργασία.</p></div>
+<div class="toolbar"><a class="btn primary" href="#/letters/new">+ Νέα Επιστολή</a><details class="archdrop"><summary class="btn">Αρχεία <span class="caret">▾</span></summary><div class="archdrop-menu"><a href="#/decrees">ΔΙΑΤΑΓΜΑΤΑ</a><a href="#/letters">ΕΠΙΣΤΟΛΕΣ</a></div></details><a class="btn" href="#/decrees/new">+ Νέο Διάταγμα</a><a class="btn" href="#/members/diploma">🎓 + Δίπλωμα Διδασκάλου Τέκτονος</a></div></div>${bannersHtml()}${tilesHtml()}`,
       mount(el) {
+        bindTopicJump(el);
         const input = el.querySelector('#gala-export-code');
         input.value = galaExportCode;
         input.addEventListener('input', () => { galaExportCode = input.value; });
@@ -58,7 +63,7 @@ module({
   },
 });
 
-// Πλακίδια 18–27 (μετά τη Συνέλευση): εξωτερικές σελίδες σε νέα καρτέλα — με τη σειρά της λίστας
+// Εξωτερικές σελίδες σε νέα καρτέλα. Η θέση τους στην Αρχική ορίζεται στο core/topics.js.
 export const EXTERNAL_TILES = [
   ['royal-arch', '👑 ROYAL ARCH', 'Royal Arch — τελευταίες ενημερώσεις', 'https://webappngdsib.github.io/RA/#latest-updates'],
   ['gm-dates', '📅 GM DATES', 'Ημερολόγιο Μεγάλου Διδασκάλου 2027', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'],
@@ -75,7 +80,7 @@ EXTERNAL_TILES.forEach(([key, title, sub, url], i) => module({
   tile: { order: 97 + i, render: () => `<div class="dtile" data-tile="${key}"><h3><a href="${url}" target="_blank" rel="noopener">${esc(title)}</a></h3><div class="muted">${esc(sub)}</div>
 <div class="acts"><a class="btn primary" href="${url}" target="_blank" rel="noopener">Άνοιγμα ↗</a></div></div>` },
 }));
-// Πλακίδιο 27 — GRAND STEWARDS: ο πίνακας των εν ενεργεία Μεγάλων Επιμελητών (όνομα, κινητό, email, τάξις, Στοά, Σεβάσμιος από)
+// GRAND STEWARDS: ο πίνακας των εν ενεργεία Μεγάλων Επιμελητών (όνομα, κινητό, email, τάξις, Στοά, Σεβάσμιος από)
 const GS_SITE = 'https://webappngdsib.github.io/';
 module({
   id: 'grand-stewards-site-tile',
@@ -138,7 +143,11 @@ function sgyRefresh() {
     if (!j || typeof j !== 'object') return;
     sgyLatest = j;
     const el = document.querySelector('[data-tile="sgy-report"]');
-    if (el) el.outerHTML = sgyTileHtml();
+    if (el) {
+      const open = el.open;
+      el.outerHTML = chipTile(sgyTileHtml());
+      if (open) document.querySelector('[data-tile="sgy-report"]').open = true;
+    }
   }).catch(() => {});
 }
 module({

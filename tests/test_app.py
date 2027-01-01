@@ -3598,7 +3598,7 @@ def test_home_sgy_tile_numbered_and_sgy_templates(app):
     assert tile.count() == 1 and tile.locator('a:has-text("+ Επιστολή ΣΓΥ")').count() == 1
     assert app.page.evaluate("() => getComputedStyle(document.querySelector('.dash .dtile:not(.topsecret) h3'), '::before').content") == 'counter(dt)'  # αρίθμηση
     app.page.set_viewport_size({'width': 390, 'height': 844})
-    cols = app.page.evaluate("() => getComputedStyle(document.querySelector('.dash')).gridTemplateColumns.split(' ').length")
+    cols = app.page.evaluate("() => getComputedStyle(document.querySelector('[data-topic=sgy] .dash')).gridTemplateColumns.split(' ').length")
     assert cols == 2, cols
     app.page.set_viewport_size({'width': 1280, 'height': 900})
     app.go('/templates?category=ΣΓΥ')
@@ -5253,6 +5253,8 @@ def test_home_sgy_report_tile_follows_latest_json(app):
     app.connect_local()
     app.go('/')
     t = app.page.locator('[data-tile="sgy-report"]')
+    expect(t).to_contain_text('Δευτέρα 7 Δεκεμβρίου 2026')
+    t.locator('summary').click()
     t.locator('text=Δευτέρα 7 Δεκεμβρίου 2026').wait_for()
     hrefs = t.locator('a').evaluate_all("as => as.map((a) => a.getAttribute('href'))")
     assert 'https://dskiad.github.io/SGY-report-NGLG-/Anafora_NEW.pdf' in hrefs
@@ -5266,6 +5268,8 @@ def test_home_sgy_report_tile_no_duplicate_live_button(app):
     app.connect_local()
     app.go('/')
     t = app.page.locator('[data-tile="sgy-report"]')
+    expect(t).to_contain_text('Δοκιμή')
+    t.locator('summary').click()
     t.locator('text=Δοκιμή').wait_for()
     hrefs = t.locator('.acts a').evaluate_all("as => as.map((a) => a.getAttribute('href'))")
     assert hrefs.count(live) == 1 and 'Ζωντανή σελίδα' not in t.text_content() and 'Αρχείο GitHub' in t.text_content()
@@ -5654,26 +5658,31 @@ def test_decree_dress_page_single_brother(app):
         x.dressRole(d(3, { action: 'award', award_office: 'Μέγας Ξιφοφόρος' }, [{}])), x.dressRole(d(4, { action: 'appoint' }, [{ office: 'Μέγας Ευχέτης' }])),
         x.dressRole(d(5, { action: 'appoint' }, [{ office: 'Μέγας Επιμελητής του Έτους' }])), x.dressRole(d(6, { action: 'appoint' }, [{ office: 'Μέγας Επιμελητής του Έτους', honorific: 'Σεβ. Αδ.' }]))]; }""")
     assert m == [['grand', 'grand_secretary'], ['province', 'pgm'], ['past', 'past_grand_officer'], ['grand', 'grand_chaplain'], ['stewards', 'steward_bro'], ['stewards', 'steward_wm']], m
-    # αρχική: πλακίδιο 15 «👔 Ενδυμασία» με τον Οδηγό Ενδυμασίας
+    # Τα πλακίδια αριθμούνται κατά ενότητα. Ταυτοποίηση από τη λειτουργία, ανεξάρτητα από την αρίθμηση.
     app.go('/')
-    tiles = app.page.locator('.dash > .dtile:not(.topsecret), .dash > details.dtile:not(.topsecret)')  # τα αριθμημένα πλακίδια 1–28
-    assert tiles.count() == 28 and '👔 Ενδυμασία' in tiles.nth(15).inner_text() and 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in tiles.nth(16).inner_text() and any('📜 Επετηρίδα' in tiles.nth(i).inner_text() for i in range(17)), [tiles.nth(i).inner_text()[:20] for i in range(tiles.count())]
-    assert 'ROYAL ARCH' in tiles.nth(17).inner_text() and 'GM DATES' in tiles.nth(18).inner_text()  # πλακίδια 18 και 19
+    tiles = app.page.locator('.topic .dash > details.dtile')
+    assert tiles.count() == 28
+    assert app.page.locator('.dash > .dtile:not(.topsecret)').count() == 28
+    assert app.page.locator('.topic[data-topic=members] .dash').get_by_text('📜 Επετηρίδα', exact=True).count() == 1
+    dress = app.page.locator('[data-topic=decrees] .dress-tile')
+    assert '👔 Ενδυμασία' in dress.inner_text()
+    assembly = app.page.locator('[data-topic=events] [data-tile=grand-lodge-2026]')
+    assert 'ΣΥΝΕΛΕΥΣΗ GALA- ΞΕΝ- ΜΕΤΑΚΙΝΗΣΗ' in assembly.inner_text()
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
            ('DRESS CODE', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/'), ('HISTORY OF NGLG', 'https://webappngdsib.github.io/ORIGIN-AND-REGULARITY-NGLG-CHANCELLOR/'),
            ('COLLECTION BANNERS', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'), ('AMITY PLANET', 'https://nglg-amity-planet.pages.dev/'), ('NGLG LIBRARY', 'https://library.nglgreece.org/')]
-    for i, (name, url) in enumerate(ext):  # πλακίδια 18–27
-        assert name in tiles.nth(17 + i).inner_text() and tiles.nth(17 + i).locator('a.dchip-open').get_attribute('href') == url, (i, name)
-    gs = tiles.nth(26)  # πλακίδιο 27: πίνακας Μεγάλων Επιμελητών + σύνδεσμος στη σελίδα Grand Stewards
+    for (name, url), topic in zip(ext, ('bodies', 'events', 'bodies', 'bodies', 'decrees', 'library', 'library', 'bodies', 'library'), strict=True):
+        tile = app.page.locator(f'[data-topic={topic}] .dtile').filter(has_text=name)
+        assert tile.count() == 1 and tile.locator('a.dchip-open').get_attribute('href') == url, name
+    gs = app.page.locator('[data-topic=members] [data-tile=grand-stewards-site]')
     assert 'GRAND STEWARDS' in gs.inner_text() and gs.locator('a.gs-site').get_attribute('href') == 'https://webappngdsib.github.io/' and gs.locator('a.dchip-open').get_attribute('href') == '#/members/stewards'
-    epd = tiles.nth(27)  # πλακίδιο 28: Επετηρίδα και Διατάγματα
+    epd = app.page.locator('[data-topic=decrees] [data-tile=epd]')
     assert 'ΕΠΕΤΗΡΙΔΑ ΚΑΙ ΔΙΑΤΑΓΜΑΤΑ' in epd.inner_text() and epd.locator('a.dchip-open').get_attribute('href') == '#/epeteirida-diatagmata'
     ts = app.page.locator('.dash > *').first  # TOP SECRET: πρώτο στην Αρχική, ολόκληρο κόκκινο με χρυσά γράμματα, χωρίς αριθμό (★)
     assert 'TOP SECRET' in ts.inner_text() and ts.locator('a.dchip-open').get_attribute('href') == 'https://webappngdsib.github.io/RA/briefing/' and ts.locator('a.dchip-open').get_attribute('target') == '_blank'
     assert ts.evaluate("(e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('h3')).color, getComputedStyle(e.querySelector('h3'), '::before').content]") == ['rgb(163, 22, 26)', 'rgb(243, 217, 139)', '"★"']
     assert app.page.evaluate("() => { const x = document.querySelectorAll('.dash > *')[1].querySelector('h3'); const c = getComputedStyle(x, '::before'); return c.content; }") == 'counter(dt)'  # τα υπόλοιπα κρατούν την αρίθμησή τους από το 1
-    assembly = tiles.nth(16)
     assembly.locator(':scope > summary').click()
     gala = assembly.locator('details.gala-category')
     assert gala.locator('summary').inner_text() == 'ΔΗΛΩΣΗ GALA'
@@ -5688,8 +5697,8 @@ def test_decree_dress_page_single_brother(app):
     quick.locator('dd').first.wait_for()
     assert quick.locator('dd').count() == 3
     assert assembly.evaluate('tile => tile.open')
-    assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/"]').count() >= 1
-    assert tiles.nth(15).locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/builder.html"]').count() == 1 and 'Builder' in tiles.nth(15).text_content()
+    assert dress.locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/"]').count() >= 1
+    assert dress.locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/builder.html"]').count() == 1 and 'Builder' in dress.text_content()
     # μενού και Πύλη: σύνδεσμος στον Οδηγό Ενδυμασίας (νέα καρτέλα)
     assert app.page.locator('a[href="https://webappngdsib.github.io/NGLG-DRESS-CODE/"][target=_blank]').count() >= 1
 
@@ -7309,7 +7318,7 @@ def test_home_gala_tile_opens_full_width(app):
     tile = app.page.locator('details.dchip[data-tile="grand-lodge-2026"]')
     tile.locator(':scope > summary').click()
     app.page.wait_for_selector('details.dchip[data-tile="grand-lodge-2026"][open] > .dchip-body')
-    w = app.page.evaluate("() => [document.querySelector('.dash').getBoundingClientRect().width, document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body').getBoundingClientRect().width, getComputedStyle(document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body')).gridTemplateColumns.split(' ').length]")
+    w = app.page.evaluate("() => [document.querySelector('[data-topic=events] .dash').getBoundingClientRect().width, document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body').getBoundingClientRect().width, getComputedStyle(document.querySelector('[data-tile=\"grand-lodge-2026\"] > .dchip-body')).gridTemplateColumns.split(' ').length]")
     assert w[1] >= w[0] - 4 and w[2] >= 3, w
 
 

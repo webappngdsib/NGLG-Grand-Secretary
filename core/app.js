@@ -1,6 +1,7 @@
 // Ο σκελετός της εφαρμογής: ενότητες (modules), διαδρομές (#/…), μενού, πλακίδια Αρχικής, μηνύματα, φόρμες.
 // Κάθε ενότητα δηλώνεται με app.module({...}) στο δικό της αρχείο· το μενού και η Αρχική χτίζονται αυτόματα,
 // οπότε για μια αλλαγή αρκεί να ανοίξει κανείς μόνο το αρχείο της ενότητας.
+import { topics, topicsHtml } from './topics.js';
 import { db } from './store.js';
 import { attachFormatBars } from './rich.js';
 import { esc } from './util.js';
@@ -16,13 +17,13 @@ export function module(def) {
     routes.push({ pattern, re, keys, handler, module: def.id });
   }
   for (const m of [].concat(def.menu || [])) menus.push({ order: 50, ...m, module: def.id });
-  if (def.tile) tiles.push({ order: 50, ...(typeof def.tile === 'function' ? { render: def.tile } : def.tile) });
+  if (def.tile) tiles.push({ id: def.id, order: 50, ...(typeof def.tile === 'function' ? { render: def.tile } : def.tile) });
   if (def.banner) banners.push(def.banner);
 }
 export const allRoutes = () => routes.map((r) => r.pattern);
 // Αρχική: κάθε πλακίδιο γίνεται συμπαγές «κουμπί-κατηγορία» (τίτλος + κύριος αριθμός) που ανοίγει από κάτω τις λεπτομέρειες
 // και τις ενέργειές του (droplist). Οι ενότητες γράφουν τα πλακίδιά τους όπως πριν· η μετατροπή γίνεται μόνο εδώ.
-function chipTile(html) {
+export function chipTile(html) {
   if (typeof document === 'undefined') return html;
   const t = document.createElement('template'); t.innerHTML = html.trim();
   const tile = t.content.firstElementChild;
@@ -44,7 +45,19 @@ function chipTile(html) {
   d.append(sum, body);
   return d.outerHTML;
 }
-export const tilesHtml = () => '<div class="dash">' + [...tiles].sort((a, b) => a.order - b.order).map((t) => { try { return chipTile(t.render() || ''); } catch (e) { console.error(e); return ''; } }).join('') + '</div>';
+export function tilesHtml() {
+  const remaining = new Map([...tiles].sort((a, b) => a.order - b.order).map(t => [t.id, t]));
+  function take(id) {
+    const tile = remaining.get(id);
+    if (!tile) return '';
+    remaining.delete(id);
+    try { return chipTile(tile.render() || ''); } catch (e) { console.error(e); return ''; }
+  }
+  const lead = `<div class="dash">${take('top-secret-tile')}</div>`;
+  const sections = topicsHtml(lead, t => t.tiles.map(take).join(''));
+  // Μια νέα ενότητα παραμένει διαθέσιμη ακόμη και πριν ενταχθεί σε ομάδα.
+  return sections + (remaining.size ? `<div class="dash">${[...remaining.keys()].map(take).join('')}</div>` : '');
+}
 export const bannersHtml = () => banners.map((b) => { try { return b() || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 // ---- Υπογράφων (Δημήτρης / Νικόλαος), αποθηκεύεται σε αυτή τη συσκευή ----
@@ -156,13 +169,31 @@ function wireNav(root) {
 }
 
 let renderSeq = 0;
+// Η επιστροφή μετά την είσοδο επιτρέπεται μόνο σε γνωστή εσωτερική σελίδα.
+const topicDestinations = new Set(topics.flatMap(t => t.links.map(([, href]) => href)));
+function topicDestination() {
+  let hash;
+  try { hash = decodeURI(location.hash); } catch { return ''; }
+  return topicDestinations.has(hash) ? hash : '';
+}
+let pendingTopic = topicDestination();
+export function afterLogin() {
+  const target = pendingTopic || '#/';
+  pendingTopic = '';
+  return target;
+}
 // Συνδεδεμένη συσκευή με email + κωδικό, αλλά χωρίς ενεργή συνεδρία → σελίδα εισόδου
 const sealedPending = () => { try { return JSON.parse(localStorage.getItem('nglg-connection') || 'null')?.kind === 'sealed'; } catch { return false; } };
 export async function render() {
   const seq = ++renderSeq;
   const { path, query } = parseHash();
   const root = document.getElementById('app');
-  if (!db.backend && path !== '/connect' && path !== '/portal' && path !== '/login') { location.hash = sealedPending() ? '#/login' : '#/connect'; return; }
+  if (!db.backend && path !== '/connect' && path !== '/portal' && path !== '/login') {
+    pendingTopic = topicDestination();
+    location.hash = sealedPending() ? '#/login' : '#/connect';
+    return;
+  }
+  if (db.backend || path === '/portal') pendingTopic = '';
   let r = null, params = {};
   for (const x of routes) { const m = x.re.exec(path); if (m) { r = x; x.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1]))); break; } }
   let out;

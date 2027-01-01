@@ -3958,6 +3958,36 @@ def test_namedays_bulk_send_skips_already_sent_elsewhere(app):
     assert 'Στάλθηκαν 1 από 2 · 1 παραλείφθηκαν' in app.page.inner_text('#gProg') and len(sent) == 1
 
 
+def test_members_export_google_contacts_csv(app, tmp_path):
+    """Μητρώο: «📇 Επαφές Google (CSV)» — όλες οι ενεργές επαφές με όνομα, επώνυμο, ανώτατο τίτλο, κινητό και email, σε μορφή Google Contacts."""
+    import csv
+    app.connect_local()
+    add_member(app, surname='Ενεργός', first='Γεώργιος', email='g@example.com', mobile='6944123456')
+    add_member(app, surname='Ανενεργός', first='Πέτρος', email='p@example.com', mobile='6944000009')
+    add_member(app, surname='Σιωπηλός', first='Νίκος', email='n@example.com', mobile='6944000010')
+    add_member(app, surname="Ο'Κόμμας, Τζον", first='Ιωάννης', email='j@example.com', mobile='+44 7700 900123')
+    app.page.evaluate("""async () => { const {db} = await import('./core/store.js'); const by = (s) => db.all('member_registry').find((x) => x.surname === s);
+      await db.save('x', (tx) => { tx.update('member_registry', by('Ανενεργός').id, { active: 0 }); tx.update('member_registry', by('Σιωπηλός').id, { no_contact: 1 });
+        tx.update('member_registry', by('Ενεργός').id, { title: 'Πσεβ. Αδ.', other_emails: 'g2@example.com' });
+        tx.insert('epeteirida', { aa: 5, active: 0, title: 'Πρώην Μέγας Ξιφοφόρος', rank: 'Πρώην Μέγας Ξιφοφόρος', full_name: 'Ενεργός Γεώργιος', decree_no: 414, decree_year: 2024, member_id: by('Ενεργός').id }); }); }""")
+    app.go('/members')
+    app.page.click('.members-top .more-toggle') if not app.page.is_visible('[data-act=googleCsv]') else None
+    with app.page.expect_download() as dl:
+        app.page.click('[data-act=googleCsv]')
+    f = tmp_path / 'g.csv'
+    dl.value.save_as(f)
+    raw = f.read_bytes()
+    assert raw.startswith(b'\xef\xbb\xbf') and dl.value.suggested_filename.startswith('EMSTE_EPAFES_GOOGLE_') and dl.value.suggested_filename.endswith('.csv')
+    rows = list(csv.DictReader(raw.decode('utf-8-sig').splitlines()))
+    by = {r['Last Name']: r for r in rows}
+    assert 'Ανενεργός' not in by and 'Σιωπηλός' not in by and 'Ενεργός' in by, list(by)
+    g = by['Ενεργός']
+    assert g['First Name'] == 'Γεώργιος' and g['Name Prefix'] == 'Πσεβ. Αδ.' and g['Organization Title'] == 'Πρώην Μέγας Ξιφοφόρος' and g['Organization Name'] == 'ΕΜΣτΕ' and g['Labels'] == 'ΕΜΣτΕ Μητρώο', g
+    assert g['E-mail 1 - Value'] == 'g@example.com' and g['E-mail 2 - Value'] == 'g2@example.com' and g['Phone 1 - Label'] == 'Mobile' and g['Phone 1 - Value'] == '+306944123456', g
+    k = by["Ο'Κόμμας, Τζον"]  # κόμμα μέσα σε πεδίο: σωστά εισαγωγικά· ξένο κινητό όπως είναι
+    assert k['First Name'] == 'Ιωάννης' and k['Phone 1 - Value'] == '+447700900123' and k['Organization Title'] == '', k
+
+
 def test_members_export_active_lodge_province(app, tmp_path):
     # Excel όλων των ενεργών: Όνομα · Επώνυμο · 1η Στοά · Αριθμός · Επαρχία· όχι διαγραμμένοι/ανενεργοί
     import openpyxl

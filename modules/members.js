@@ -339,7 +339,7 @@ ${MEMBER_FIELDS.map(([k, v]) => `<label class="chip"><input type="radio" name="f
 <div><label for="msq" id="msqlabel">2. ${esc(qlabel)}</label><input id="msq" name="q" value="${esc(q)}" autofocus autocomplete="off" type="${itype}" placeholder="${esc(ph)}"${field === 'lodge' ? ' list="lodgelist"' : ''}>
 <datalist id="lodgelist">${lodgesAll().map((l) => `<option value="${esc(l.number)} · ${esc(l.name)}">`).join('')}</datalist></div>
 <div class="msbtns"><button class="btn primary">Αναζήτηση</button>${q ? '<a class="btn" href="#/members">Καθαρισμός</a>' : ''}</div></form><p class="msresult">${summary}</p></div>${feeBox}
-${stBar}<div class="toolbar opt2"><small class="muted">Αποτελέσματα σελίδας (${xs.length}):</small>${exportBar()}<button type="button" class="btn" data-act="activeXlsx" title="Όλα τα ενεργά μέλη: Όνομα, Επώνυμο, 1η Στοά, Αριθμός, Επαρχία">⬇ Excel όλων των ενεργών (Στοά · Επαρχία)</button></div><div class="memtable">${table(['ID', 'Αρ. Μητρώου', 'Επώνυμο', 'Όνομα', 'Email', 'Κινητό', 'Βαθμός', 'Ανώτατο αξίωμα (Επετηρίδα)', 'Στοές', 'Ενεργός', 'Ενέργειες'], rows, q ? `Δεν βρέθηκε μέλος για «${q}» σε: ${flabel}. Δοκιμάστε «Όλα» ή λιγότερες λέξεις.` : 'Δεν υπάρχουν εγγραφές.')}</div>
+${stBar}<div class="toolbar opt2"><small class="muted">Αποτελέσματα σελίδας (${xs.length}):</small>${exportBar()}<button type="button" class="btn" data-act="activeXlsx" title="Όλα τα ενεργά μέλη: Όνομα, Επώνυμο, 1η Στοά, Αριθμός, Επαρχία">⬇ Excel όλων των ενεργών (Στοά · Επαρχία)</button><button type="button" class="btn" data-act="googleCsv" title="Όλες οι ενεργές επαφές για εισαγωγή στο Google Contacts: Όνομα, Επώνυμο, ανώτατος τίτλος, κινητό, email">📇 Επαφές Google (CSV)</button></div><div class="memtable">${table(['ID', 'Αρ. Μητρώου', 'Επώνυμο', 'Όνομα', 'Email', 'Κινητό', 'Βαθμός', 'Ανώτατο αξίωμα (Επετηρίδα)', 'Στοές', 'Ενεργός', 'Ενέργειες'], rows, q ? `Δεν βρέθηκε μέλος για «${q}» σε: ${flabel}. Δοκιμάστε «Όλα» ή λιγότερες λέξεις.` : 'Δεν υπάρχουν εγγραφές.')}</div>
 ${pager(xs.length, pg, PAGE, mk)}
 ${importBox()}`,
     mount(el) {
@@ -351,7 +351,8 @@ ${importBox()}`,
       onSubmit(el.querySelector('#ms'), (d) => go('/members', { q: d.q, field: d.field, ...(status ? { status } : {}) }));
       bind(el, { export: () => exportMembers() });
       bindExport(el, () => xs, [flabel && q ? `${flabel} ${q}` : '', (MEMBER_STATUS.find(([k]) => k === status) || [])[1] && status ? MEMBER_STATUS.find(([k]) => k === status)[1].replace(/[^\p{L}\s]/gu, '').trim() : ''].filter(Boolean).join(' · ') || 'Μητρώο Μελών');
-      bind(el, { async activeXlsx() { const n = await exportActiveMembers(); toast(`Excel: ${n} ενεργά μέλη.`); } });
+      bind(el, { async activeXlsx() { const n = await exportActiveMembers(); toast(`Excel: ${n} ενεργά μέλη.`); },
+        async googleCsv() { const n = await exportGoogleContacts(); toast(`CSV: ${n} επαφές — εισαγωγή στο contacts.google.com → «Εισαγωγή».`); } });
       mountImport(el);
     },
   };
@@ -590,6 +591,32 @@ export async function exportActiveMembers() {
   ws['!autofilter'] = { ref: `A1:E${rows.length + 1}` };
   const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'ΕΝΕΡΓΑ ΜΕΛΗ');
   X.writeFile(wb, `EMSTE_ENERGA_MELH_${today().replace(/-/g, '')}.xlsx`);
+  return rows.length;
+}
+// 📇 Επαφές για το Google Contacts (CSV): όλα τα ενεργά μέλη με όνομα, επώνυμο, ανώτατο τίτλο, κινητό και email.
+// Μορφή «Google CSV» (contacts.google.com → Εισαγωγή): μία γραμμή ανά Αδελφό (οι διπλές εγγραφές του ίδιου προσώπου ενώνονται),
+// χωρίς διαγραμμένους / «καμία επικοινωνία» / εκλιπόντες και χωρίς όσους δεν έχουν ούτε κινητό ούτε email.
+export const GOOGLE_CSV_HEAD = ['First Name', 'Last Name', 'Name Prefix', 'Organization Name', 'Organization Title', 'Labels', 'E-mail 1 - Label', 'E-mail 1 - Value', 'E-mail 2 - Label', 'E-mail 2 - Value', 'Phone 1 - Label', 'Phone 1 - Value', 'Phone 2 - Label', 'Phone 2 - Value', 'Notes'];
+// Κινητό σε διεθνή μορφή: 69… / 2… (10 ψηφία) → +30…· ήδη με κωδικό χώρας χωρίς «+» (π.χ. 35799…, 3069…, 4179…) → +…· ό,τι δεν αναγνωρίζεται μένει όπως είναι
+const gPhone = (v) => { const d = String(v || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d; if (/^00\d+/.test(d)) return `+${d.slice(2)}`;
+  if (/^69\d{8}$/.test(d) || /^2\d{9}$/.test(d)) return `+30${d}`; if (/^30(69\d{8}|2\d{9})$/.test(d)) return `+${d}`; if (/^[1-9]\d{10,13}$/.test(d) && !/^(69|2)/.test(d)) return `+${d}`; return d; };
+export function googleContactsRows() {
+  const seen = new Set(), out = [];
+  for (const m of sortBy(membersAll().filter((x) => statusOf(x) === 'active' && !noContact(x) && !isDeceased(x)), 'surname', 'first_name', 'id')) {
+    const p = person(m.id); if (!p || seen.has(p.id)) continue;
+    seen.add(p.id);
+    const mm = p.member, ep = epeteiridaOf(p.id)[0] || null, emails = p.emails.filter((e) => /@/.test(e)), phones = [...new Set(p.mobiles.map(gPhone).filter(Boolean))];
+    if (!emails.length && !phones.length) continue;
+    const prefix = String(mm.title || '').trim(), office = ep ? String(ep.rank || ep.title || '').trim() : '';
+    out.push([mm.first_name || '', mm.surname || '', prefix, 'ΕΜΣτΕ', office || (mm.degree ? String(mm.degree) : ''), 'ΕΜΣτΕ Μητρώο', emails[0] ? 'Home' : '', emails[0] || '', emails[1] ? 'Other' : '', emails[1] || '',
+      phones[0] ? 'Mobile' : '', phones[0] || '', phones[1] ? 'Other' : '', phones[1] || '', regCode(mm) ? `Αρ. Μητρώου ${regCode(mm)}` : '']);
+  }
+  return out;
+}
+export const csvText = (rows) => '\ufeff' + rows.map((r) => r.map((c) => { const v = String(c ?? ''); return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n') + '\r\n';
+export async function exportGoogleContacts() {
+  const rows = googleContactsRows(), { download } = await import('../core/util.js');
+  download(`EMSTE_EPAFES_GOOGLE_${today().replace(/-/g, '')}.csv`, csvText([GOOGLE_CSV_HEAD, ...rows]), 'text/csv;charset=utf-8');
   return rows.length;
 }
 // Λίστα PDF των μελών της σελίδας

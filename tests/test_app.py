@@ -5661,8 +5661,8 @@ def test_decree_dress_page_single_brother(app):
     # Τα πλακίδια αριθμούνται κατά ενότητα. Ταυτοποίηση από τη λειτουργία, ανεξάρτητα από την αρίθμηση.
     app.go('/')
     tiles = app.page.locator('.topic .dash > details.dtile')
-    assert tiles.count() == 28
-    assert app.page.locator('.dash > .dtile:not(.topsecret)').count() == 28
+    assert tiles.count() == 29
+    assert app.page.locator('.dash > .dtile:not(.topsecret)').count() == 29
     assert app.page.locator('.topic[data-topic=members] .dash').get_by_text('📜 Επετηρίδα', exact=True).count() == 1
     dress = app.page.locator('[data-topic=decrees] .dress-tile')
     assert '👔 Ενδυμασία' in dress.inner_text()
@@ -5671,8 +5671,9 @@ def test_decree_dress_page_single_brother(app):
     ext = [('ROYAL ARCH', 'https://webappngdsib.github.io/RA/#latest-updates'), ('GM DATES', 'https://webappngdsib.github.io/Grand-Chancellor/calendar-2027.html'),
            ('SAINT PATRICK', 'https://webappngdsib.github.io/St-Patrick/'), ('PILGRIM', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'),
            ('DRESS CODE', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/'), ('HISTORY OF NGLG', 'https://webappngdsib.github.io/ORIGIN-AND-REGULARITY-NGLG-CHANCELLOR/'),
+           ('MASONIC HISTORY', 'masonic-history/'),
            ('COLLECTION BANNERS', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'), ('AMITY PLANET', 'https://nglg-amity-planet.pages.dev/'), ('NGLG LIBRARY', 'https://library.nglgreece.org/')]
-    for (name, url), topic in zip(ext, ('bodies', 'events', 'bodies', 'bodies', 'decrees', 'library', 'library', 'bodies', 'library'), strict=True):
+    for (name, url), topic in zip(ext, ('bodies', 'events', 'bodies', 'bodies', 'decrees', 'library', 'library', 'library', 'bodies', 'library'), strict=True):
         tile = app.page.locator(f'[data-topic={topic}] .dtile').filter(has_text=name)
         assert tile.count() == 1 and tile.locator('a.dchip-open').get_attribute('href') == url, name
     gs = app.page.locator('[data-topic=members] [data-tile=grand-stewards-site]')
@@ -8035,3 +8036,15 @@ def test_mobile_epeteirida_lodges_greetings(app):
     assert app.page.evaluate("() => { const t = document.querySelector('.gtbl').getBoundingClientRect().top, d = document.querySelector('#greetTpl').getBoundingClientRect().top; return t < d; }")
     assert int(app.page.inner_text('#gN')) >= 1
     app.page.set_viewport_size({'width': 1280, 'height': 900})
+
+
+def test_masonic_history_page(browser, base_url):
+    """Αυτόνομη σελίδα masonic-history/: ο πίνακας και οι γραμμές σύνδεσης, χωρίς σφάλματα."""
+    page = browser.new_page(viewport={'width': 1800, 'height': 1200})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base_url + '/masonic-history/')
+    page.wait_for_function("document.querySelectorAll('#links > path').length === 19")
+    assert page.locator('.box').count() == 17 and page.locator('.med').count() == 17
+    assert not errors, errors
+    page.close()

@@ -71,6 +71,7 @@ export const EXTERNAL_TILES = [
   ['pilgrim', '🛡 PILGRIM PRECEPTORS', 'Masonic Order of Pilgrim Preceptors', 'https://webappngdsib.github.io/Masonic-Order-of-Pilgrim-Preceptors/'],
   ['dress-code', '👔 DRESS CODE', 'Οδηγός Ενδυμασίας (Dress Code)', 'https://webappngdsib.github.io/NGLG-DRESS-CODE/'],
   ['nglg-history', '📜 HISTORY OF NGLG', 'Origin and Regularity of the NGLG', 'https://webappngdsib.github.io/ORIGIN-AND-REGULARITY-NGLG-CHANCELLOR/'],
+  ['masonic-history', '🏛 MASONIC HISTORY', 'Τεκτονική καταγωγή της ΕΜΣτΕ — από το Λονδίνο (1717) στην Αθήνα (1986)', 'masonic-history/'],
   ['banners', '🚩 COLLECTION BANNERS', 'Beyond the Craft — συλλογή λαβάρων', 'https://webappngdsib.github.io/BEYOND-THE-CRAFT-BANNERS/'],
   ['amity-planet', '🌍 AMITY PLANET', 'NGLG Amity Planet', 'https://nglg-amity-planet.pages.dev/'],
   ['nglg-library', '📚 NGLG LIBRARY', 'Βιβλιοθήκη της ΕΜΣτΕ', 'https://library.nglgreece.org/'],

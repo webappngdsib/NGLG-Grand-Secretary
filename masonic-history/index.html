@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- Σταθερό πλάτος 1800px: στο κινητό φαίνεται ολόκληρος ο πίνακας και μεγεθύνεται με τα δάχτυλα -->
+<meta name="viewport" content="width=1800">
+<title>Masonic History · National Grand Lodge of Greece</title>
+<link rel="icon" href="../img/emblem.png">
+<style>
+@font-face{font-family:"Crimson Text";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/crimson-text-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Crimson Text";font-weight:600;font-style:italic;font-display:swap;src:url(fonts/crimson-text-latin-600-italic.woff2) format("woff2")}
+@font-face{font-family:"Crimson Text";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/crimson-text-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Crimson Text";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/crimson-text-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/source-sans-3-latin-400-italic.woff2) format("woff2")}
+:root{--navy:#14284b;--navy2:#1f3a66;--gold:#a8823a;--gold2:#c9a55c;--ink:#1d1d1f;--muted:#5a5f6b;--paper:#fbf8f1;--line:#d9d1bf;
+--eng:#7a1f2b;--engbg:#f7ecec;--cont:#2d5a3d;--contbg:#ecf3ee;--gr:#1f3a66;--grbg:#e9eef7;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1800px;margin:0 auto;background:var(--paper);font-family:"Source Sans 3",sans-serif;color:var(--ink)}
+.wrap{position:relative;padding:60px 70px 50px}
+header{text-align:center;border-bottom:3px double var(--gold);padding-bottom:26px;margin-bottom:22px}
+.eyebrow{font-size:20px;letter-spacing:6px;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font-family:"Crimson Text",serif;font-size:66px;color:var(--navy);line-height:1.05;margin:10px 0 8px;font-weight:700}
+.sub{font-size:24px;color:var(--muted)}
+.spine{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:18px auto 6px;font-size:19px;font-weight:600;color:var(--navy)}
+.spine span.n{background:#fff;border:1.5px solid var(--gold2);border-radius:20px;padding:5px 14px}
+.spine span.a{color:var(--gold);font-size:22px}
+.lanes{display:grid;grid-template-columns:130px 1fr 1fr 1fr;column-gap:96px}
+.lh{font-family:"Crimson Text",serif;font-size:30px;font-weight:700;text-align:center;padding:12px 8px;border-radius:8px 8px 0 0;color:#fff}
+.lh small{display:block;font-family:"Source Sans 3";font-size:16px;font-weight:400;letter-spacing:1px;opacity:.9}
+.lh.e{background:var(--eng)}.lh.c{background:var(--cont)}.lh.g{background:var(--gr)}
+.era{display:contents}
+.yr{font-family:"Crimson Text",serif;font-size:30px;font-weight:700;color:var(--gold);text-align:right;padding-top:26px;border-top:1px solid var(--line)}
+.yr small{display:block;font-family:"Source Sans 3";font-size:15px;color:var(--muted);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.cell{border-top:1px solid var(--line);padding:26px 0 26px;display:flex;flex-direction:column;gap:22px;position:relative}
+.cell.e{background:linear-gradient(var(--engbg),var(--engbg)) center/100% 100% no-repeat}
+.box{position:relative;background:#fff;border-radius:10px;padding:14px 18px 15px;box-shadow:0 2px 6px rgba(20,40,75,.10);border-left:7px solid;z-index:2}
+.e .box,.box.e{border-color:var(--eng)}.c .box,.box.c{border-color:var(--cont)}.g .box,.box.g{border-color:var(--gr)}
+.date{font-size:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)}
+.t{font-family:"Crimson Text",serif;font-size:27px;font-weight:700;line-height:1.1;color:var(--navy);margin:3px 0 5px}
+.d{font-size:17.5px;line-height:1.35;color:#333}
+.d b{color:var(--navy)}
+.box.small{padding:10px 16px}
+.box.small .t{font-size:23px}
+.box.key{background:var(--navy);color:#fff;border-color:var(--gold)}
+.box.key .t{color:#fff}.box.key .d{color:#e6e9f0}.box.key .d b{color:var(--gold2)}.box.key .date{color:var(--gold2)}
+.box.big{border:3px solid var(--gold);border-left-width:9px}
+.box.big .t{font-size:34px}
+.nglg{display:block}
+.recog{background:rgba(255,255,255,.97);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:14px 20px;z-index:2;position:relative}
+.recog h4{font-family:"Crimson Text",serif;font-size:24px;color:var(--navy);margin-bottom:6px}
+.recog table{width:100%;font-size:17px;border-collapse:collapse}
+.recog td{padding:5px 0;border-bottom:1px dotted var(--line)}
+.recog td:last-child{text-align:right;font-weight:700;color:var(--navy)}
+.pill{display:inline-block;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#f3ead6;color:#7a5a1c;margin-left:6px;vertical-align:middle}
+svg#links{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+.legend{display:flex;gap:40px;justify-content:center;align-items:center;margin:30px 0 18px;font-size:18px;color:var(--muted)}
+.legend i{display:inline-block;width:60px;height:0;border-top:3px solid var(--navy);vertical-align:middle;margin-right:10px}
+.legend i.p{border-top:3px dashed var(--gold)}
+.legend i.q{border-top:3px dotted #8a8f99}
+.notes{border-top:3px double var(--gold);padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;font-size:15.5px;line-height:1.4;color:var(--muted)}
+.notes b{color:var(--navy)}
+.foot{margin-top:16px;text-align:center;font-size:15px;color:var(--muted);letter-spacing:.5px}
+.irr{margin-top:10px;border:2px solid #b3121f;background:#fdecee;border-radius:8px;padding:9px 12px;color:#b3121f;font-size:16.5px;line-height:1.35}
+.irr b{color:#b3121f}.irr-h{font-weight:800;letter-spacing:1px;text-transform:uppercase;font-size:15px;margin-bottom:3px}
+.motto{display:inline-block;margin:2px 0 10px;padding:6px 16px;border:1.5px solid var(--gold2);border-radius:6px;color:var(--gold2);font-family:"Crimson Text",serif;font-size:24px;font-style:italic;font-weight:600}
+.lodges{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+.lodges span{background:rgba(255,255,255,.08);border:1px solid rgba(201,165,92,.6);border-radius:6px;padding:6px 8px;text-align:center;font-family:"Crimson Text",serif;font-size:20px;color:#fff}
+.lodges-h{margin-top:16px;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold2)}
+
+/* ---- 3D layer ---- */
+body{background:radial-gradient(ellipse at 50% 0%,#fffdf7 0%,#f6f0e2 55%,#ece3cf 100%)}
+.box{background:linear-gradient(180deg,#ffffff 0%,#f7f4ee 100%);box-shadow:0 1px 0 #fff inset,0 -2px 0 rgba(0,0,0,.04) inset,0 2px 3px rgba(20,40,75,.12),0 8px 18px rgba(20,40,75,.14),0 18px 34px -12px rgba(20,40,75,.22);border-radius:12px;padding-right:86px}
+.box.key{background:linear-gradient(160deg,#25427a 0%,#14284b 55%,#0d1c36 100%);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 3px 4px rgba(10,20,40,.25),0 12px 26px rgba(10,20,40,.30),0 26px 44px -14px rgba(10,20,40,.45)}
+.box::after{display:none;content:"";position:absolute;left:0;right:0;top:0;height:45%;border-radius:12px 12px 40% 40%/12px 12px 18px 18px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.box.key::after{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0))}
+.lh{position:relative;box-shadow:0 2px 0 rgba(255,255,255,.25) inset,0 -4px 0 rgba(0,0,0,.18) inset,0 10px 20px rgba(0,0,0,.22);text-shadow:0 2px 3px rgba(0,0,0,.35);border-radius:12px 12px 4px 4px}
+.lh.e{background:linear-gradient(180deg,#9a2a39,#6a1622)}.lh.c{background:linear-gradient(180deg,#3d7552,#244a32)}.lh.g{background:linear-gradient(180deg,#2c4f88,#172e55)}
+.cell.e{background:linear-gradient(90deg,rgba(122,31,43,.05),rgba(122,31,43,.11),rgba(122,31,43,.05))}
+.yr{display:flex;flex-direction:column;align-items:center;padding-top:22px}
+.coin{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Crimson Text",serif;font-weight:700;font-size:31px;color:#5a3f0e;
+background:radial-gradient(circle at 32% 28%,#fff6d8 0%,#f0d590 22%,#c9a55c 52%,#97722e 82%,#6e5120 100%);
+box-shadow:0 2px 0 rgba(255,255,255,.7) inset,0 -4px 8px rgba(80,55,10,.45) inset,0 6px 10px rgba(60,40,5,.35),0 14px 22px -6px rgba(60,40,5,.35);text-shadow:0 1px 0 rgba(255,240,200,.8);border:2px solid #b8913f}
+.yr small{text-align:center;margin-top:8px}
+.med{position:absolute;right:14px;top:14px;width:62px;height:62px;border-radius:50%;z-index:3;
+background:radial-gradient(circle at 35% 28%,#ffffff 0%,#e9edf5 35%,#b9c3d6 75%,#8995ad 100%);
+box-shadow:0 2px 0 #fff inset,0 -3px 6px rgba(20,40,75,.35) inset,0 4px 8px rgba(20,40,75,.35);display:flex;align-items:center;justify-content:center}
+.box.key .med{background:radial-gradient(circle at 35% 28%,#fff4d2 0%,#e8c97c 35%,#b58d3e 75%,#7d5d22 100%);box-shadow:0 2px 0 rgba(255,255,255,.7) inset,0 -3px 6px rgba(70,45,5,.5) inset,0 5px 10px rgba(0,0,0,.45)}
+.med svg{width:38px;height:38px;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6)) drop-shadow(0 -1px 0 rgba(0,0,0,.25))}
+.box.small{padding-right:78px}
+.box.small .med{width:52px;height:52px;top:10px}.box.small .med svg{width:31px;height:31px}
+.box.big .med{width:84px;height:84px}.box.big .med svg{width:52px;height:52px}
+.box.big{padding-right:110px}
+#nglg .med{width:120px;height:120px;right:26px;top:22px}#nglg .med svg{width:76px;height:76px}
+.irr{box-shadow:0 2px 0 #fff inset,0 6px 14px rgba(179,18,31,.25)}
+.lodges span{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 4px 8px rgba(0,0,0,.35)}
+.recog{box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(0,0,0,.35)}
+.spine span.n{background:linear-gradient(180deg,#fff,#f3ecdc);box-shadow:0 1px 0 #fff inset,0 3px 6px rgba(20,40,75,.18)}
+h1{text-shadow:0 1px 0 #fff,0 3px 6px rgba(20,40,75,.18)}
+</style></head>
+<body><div class="wrap" id="wrap">
+<header>
+  <div class="eyebrow">An Educational Lineage Chart</div>
+  <h1>The Masonic Roots of the National Grand Lodge of Greece</h1>
+  <div class="sub">From the first Grand Lodge in London (1717) and the United Grand Lodge of England (1813) to Athens (1986)</div>
+  <div class="spine">
+    <span class="n">London 1717</span><span class="a">→</span><span class="n">Paris 1732 / 1773</span><span class="a">→</span><span class="n">Milan 1805 · Turin 1859</span><span class="a">→</span><span class="n">Athens 1863 / 1867</span><span class="a">→</span><span class="n">Grand Lodge of Greece 1936</span><span class="a">→</span><span class="n">NGLG 1986</span>
+  </div>
+</header>
+
+<div class="lanes">
+  <div></div>
+  <div class="lh e">England &amp; the Home Grand Lodges<small>THE SOURCE</small></div>
+  <div class="lh c">Continental Transmission<small>FRANCE · ITALY</small></div>
+  <div class="lh g">Greece<small>IONIAN ISLANDS · ATHENS</small></div>
+
+  <!-- ERA 1 -->
+  <div class="yr"><div class="coin">1717</div><small>–1751</small></div>
+  <div class="cell e">
+    <div class="box key" id="pgl"><div class="date">24 June 1717 · London</div><div class="t">Premier Grand Lodge of England <span style="font-weight:400">(“Moderns”)</span></div><div class="d">Four London lodges meet at the <b>Goose &amp; Gridiron</b> tavern; <b>Anthony Sayer</b> elected first Grand Master — the world’s first Grand Lodge.</div></div>
+    <div class="box small" id="irsc"><div class="date">1725 · 1736</div><div class="t">Grand Lodges of Ireland &amp; Scotland</div><div class="d">With England, the three “Home Grand Lodges”.</div></div>
+  </div>
+  <div class="cell c">
+    <div class="box" id="paris"><div class="date">c.1725 · patent 1732 · Paris</div><div class="t">“Saint-Thomas au Louis d’Argent”</div><div class="d">First lodge in Paris, formed by English exiles; receives a patent from the <b>Grand Lodge of London</b> in 1732.</div></div>
+    <div class="box" id="gldf"><div class="date">24 June 1738</div><div class="t">First Grande Loge de France</div><div class="d"><b>Duc d’Antin</b> elected first French Grand Master; ritual follows the English Premier Grand Lodge.</div></div>
+  </div>
+  <div class="cell g"></div>
+
+  <!-- ERA 2 -->
+  <div class="yr"><div class="coin">1751</div><small>–1782</small></div>
+  <div class="cell e">
+    <div class="box" id="ant"><div class="date">17 July 1751 · London</div><div class="t">Antient Grand Lodge <span style="font-weight:400">(“Antients”)</span></div><div class="d">Rival Grand Lodge formed at the Turk’s Head Tavern, largely by Irish and Scottish Masons in London.</div></div>
+  </div>
+  <div class="cell c">
+    <div class="box" id="godf"><div class="date">1773 · Paris</div><div class="t">Grand Orient de France</div><div class="d">Successor body to the first Grande Loge de France.</div></div>
+    <div class="box small" id="verona"><div class="date">18th century · Verona / Padua</div><div class="t">Scottish (Rectified) Grand Lodge of Verona</div><div class="d">Rectified Scottish Rite; President <b>Markos Charvouris</b> of Kefalonia.</div></div>
+  </div>
+  <div class="cell g">
+    <div class="box" id="benef"><div class="date">13 June 1782 · Corfu</div><div class="t">Lodge “La Beneficenza”</div><div class="d">First lodge on Greek soil, warranted from Verona under Venetian rule. Closed when Venice suppressed Freemasonry (1785).</div></div>
+  </div>
+
+  <!-- ERA 3 -->
+  <div class="yr"><div class="coin">1805</div><small>–1843</small></div>
+  <div class="cell e">
+    <div class="box key big" id="ugle"><div class="date">27 December 1813 · Freemasons’ Hall</div><div class="t">United Grand Lodge of England</div><div class="d">Union of <b>Moderns</b> and <b>Antients</b> under two royal brothers: <b>Duke of Sussex</b> (Moderns) and <b>Duke of Kent</b> (Antients). <b>Sussex</b> becomes first Grand Master, 1813–1843.</div></div>
+  </div>
+  <div class="cell c">
+    <div class="box" id="goi"><div class="date">1805 · Milan</div><div class="t">Grand Orient of Italy</div><div class="d">Founded in Napoleonic Italy under French Masonic influence; <b>Eugène de Beauharnais</b> first Grand Master. Suppressed 1814; <b>reconstituted in Turin, 1859</b>.</div></div>
+  </div>
+  <div class="cell g">
+    <div class="box" id="romas"><div class="date">1806–1811 · Corfu</div><div class="t">Bienfaisance-Philogénie Réunies</div><div class="d">Count <b>Dionysios Romas</b> unites the Corfu lodges; in Nov 1811 he obtains charters from the <b>Grand Orient de France</b>.</div></div>
+    <div class="box" id="serene"><div class="date">26 April 1816 · Corfu</div><div class="t">Serene Grand Orient of Greece</div><div class="d">First Greek Grand body. Elects <b>HRH the Duke of Sussex</b>, Grand Master of UGLE, as its Grand Master. Administration lapses c.1843.</div></div>
+  </div>
+
+  <!-- ERA 4 -->
+  <div class="yr"><div class="coin">1859</div><small>–1872</small></div>
+  <div class="cell e">
+    <div class="box small" id="scot"><div class="date">18 October 1869 · Edinburgh</div><div class="t">St Andrew Lodge No. 48</div><div class="d"><b>Dimitrios Rhodocanakis</b> made a Mason under the <b>Grand Lodge of Scotland</b>.</div></div>
+  </div>
+  <div class="cell c"></div>
+  <div class="cell g">
+    <div class="box" id="pan"><div class="date">1863 · Athens</div><div class="t">Lodge “Panellinion”</div><div class="d">Constituted under the <b>Grand Orient of Italy</b>. By 1864 seven lodges work in Greece under Italian authority.</div></div>
+    <div class="box key" id="gog"><div class="date">February 1867 · Athens</div><div class="t">Grand Orient of Greece</div><div class="d">Lodges of Athens, Piraeus, Chalkis, Patras, Syros, Lamia &amp; Argos obtain independence from the Grand Orient of Italy — <b>the origin claimed by the NGLG (7 Feb 1867)</b>. First Grand Master <b>Dimitrios Rhodocanakis</b>, elected July 1872.</div></div>
+  </div>
+
+  <!-- ERA 5 -->
+  <div class="yr"><div class="coin">1936</div><small>–1945</small></div>
+  <div class="cell e"></div>
+  <div class="cell c"></div>
+  <div class="cell g">
+    <div class="box" id="glog"><div class="date">1936 → after WWII</div><div class="t">Grand Lodge of Greece</div><div class="d">Renamed “Grand Orient – Grand Lodge” in 1936; single title <b>“Grand Lodge”</b> after the Second World War.</div><div class="irr"><div class="irr-h">1993 – 1999 · Not regular in UGLE’s eyes</div>UGLE <b>withdrew mutual recognition</b> over irregular practices (political involvement, the obligation, and control by the Supreme Council 33°). In this period the Grand Lodge of Greece was <b>not recognised as regular by UGLE</b>.</div></div>
+  </div>
+
+  <!-- ERA 6 -->
+  <div class="yr" style="padding-top:34px"><div class="coin">1986</div><small>Today</small></div>
+  <div class="cell" style="grid-column:2/5;padding-top:30px">
+    <div class="nglg"><div class="box key big g" id="nglg"><div class="date">7 June 1986 · Athens</div><div class="t">National Grand Lodge of Greece</div><div class="motto">“The only continuous Regular Grand Lodge in Greece”</div><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:start"><div class="d" style="font-size:19px">Founded by <b>six lodges (c. 250 members)</b> formerly under the Grand Lodge of Greece. First Grand Master <b>Stephanos Paipetis</b>. Inauguration led by <b>RW Bro. William R. J. Eve</b>, Past Grand Deacon of UGLE and first Deputy Grand Master of the NGLG. Today led by <b>MW Bro. Ioannis Benetatos</b>, 14th Grand Master (since 18 May 2024).<div class="lodges-h">The six founding Lodges · 7 June 1986</div><div class="lodges"><span>Palaion Patron Germanos</span><span>Acropolis</span><span>Parthenon</span><span>Omonoia</span><span>Miaoulis</span><span>Pistis</span></div></div><div class="recog"><h4>Key recognitions by the Home Grand Lodges</h4>
+        <table>
+          <tr><td>Grand Lodge of Ireland</td><td>3 Oct 1994</td></tr>
+          <tr><td>Grand Lodge of Scotland</td><td>4 May 1995</td></tr>
+          <tr><td>United Grand Lodge of England <span class="pill">withdrawn 1999</span></td><td>1993/94 – 1999</td></tr>
+          <tr><td>UGLE Grand Lodge News, after meeting of</td><td>8 Sept 1999</td></tr>
+        </table>
+        <div class="d" style="margin-top:8px;font-size:15.5px;color:var(--muted)">NGLG follows UGLE’s <b>Basic Principles for Grand Lodge Recognition</b> (4 Sept 1929) and is recognised by 100+ Grand Lodges worldwide.</div>
+      </div></div></div></div>
+  </div>
+</div>
+
+<div class="legend"><span><i></i>Masonic descent, warrant or union</span><span><i class="p"></i>Direct personal / fraternal link</span><span><i class="q"></i>Continuity of tradition</span></div>
+
+<div class="notes">
+  <div><b>1717.</b> The traditional foundation date, from Anderson’s <i>Constitutions</i> of 1738; some recent historians argue the Grand Lodge took shape c.1721.</div>
+  <div><b>1867–1868.</b> Sources differ: the NGLG gives 7 Feb 1867; other accounts give 16 Feb 1867 for the petition (independence granted c. April 1867) and 1868 for the formal founding.</div>
+  <div><b>Verona → Corfu.</b> The 1782 warrant belongs to the Rectified Scottish Rite tradition (Directory of Lyon), a separate Continental branch from the English–French line.</div>
+  <div><b>UGLE &amp; Greece.</b> UGLE withdrew recognition from the Grand Lodge of Greece in 1993 and restored it in 2000; it recognised the NGLG from 1993/94 until 1999.</div>
+</div>
+<div class="foot">Motto wording from the NGLG Constitution · Sources: nglgreece.org (NGLG Origins &amp; Regularity, 2025) · grandlodge.gr · ugle.org.uk · Phoenixmasonry, “Freemasonry in Greece 1782–2003” · Grand Orient de France · Grande Oriente d’Italia<br>Prepared for the Office of the Grand Chancellor, National Grand Lodge of Greece · December 2026</div>
+
+<svg id="links"><defs><filter id="sh" filterUnits="userSpaceOnUse" x="0" y="0" width="1800" height="6000"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0d1c36" flood-opacity=".35"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#14284b"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8823a"/></marker>
+<marker id="aq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a8f99"/></marker>
+</defs></svg>
+</div>
+<script>
+
+const C='currentColor';
+const IC={
+ mug:'<path d="M10 14h22v26a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="C"/><path d="M32 20h5a6 6 0 0 1 0 12h-5" fill="none" stroke="C" stroke-width="4"/><path d="M10 14c0-5 4-7 8-6 2-4 8-4 10 0 4-1 6 2 4 6z" fill="C" opacity=".55"/>',
+ crown:'<path d="M6 36 4 14l11 9 9-15 9 15 11-9-2 22z" fill="C"/><rect x="6" y="38" width="36" height="6" rx="2" fill="C"/><circle cx="4" cy="12" r="3" fill="C"/><circle cx="24" cy="6" r="3" fill="C"/><circle cx="44" cy="12" r="3" fill="C"/>',
+ shield:'<path d="M24 4 42 10v14c0 11-8 18-18 22C14 42 6 35 6 24V10z" fill="C"/><path d="M24 12v26M14 22h20" stroke="#fff" stroke-width="3" opacity=".8"/>',
+ saltire:'<path d="M24 4 42 10v14c0 11-8 18-18 22C14 42 6 35 6 24V10z" fill="C"/><path d="M12 12l24 24M36 12 12 36" stroke="#fff" stroke-width="4" opacity=".9"/>',
+ columns:'<path d="M4 14 24 4l20 10z" fill="C"/><rect x="6" y="16" width="36" height="3" fill="C"/><rect x="9" y="21" width="5" height="18" fill="C"/><rect x="21.5" y="21" width="5" height="18" fill="C"/><rect x="34" y="21" width="5" height="18" fill="C"/><rect x="4" y="40" width="40" height="4" fill="C"/>',
+ fleur:'<path d="M24 4c-5 6-5 14 0 22 5-8 5-16 0-22z" fill="C"/><path d="M22 26c-6-1-14-4-16-12 6 0 12 4 14 10zM26 26c6-1 14-4 16-12-6 0-12 4-14 10z" fill="C"/><rect x="13" y="27" width="22" height="4" rx="2" fill="C"/><path d="M24 31v12M20 43c2-3 6-3 8 0" stroke="C" stroke-width="3" fill="none"/>',
+ star:'<path d="M24 3l5.6 13.4L44 18l-11 9.6L36.4 42 24 34.4 11.6 42 15 27.6 4 18l14.4-1.6z" fill="C"/>',
+ sun:'<circle cx="24" cy="24" r="9" fill="C"/><g stroke="C" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g>',
+ arch:'<path d="M6 44V22a18 18 0 0 1 36 0v22h-9V24a9 9 0 0 0-18 0v20z" fill="C"/><rect x="21" y="3" width="6" height="7" fill="C"/>',
+ scroll:'<path d="M12 8h26v28a6 6 0 0 1-6 6H10a6 6 0 0 0 6-6V12a4 4 0 0 0-4-4z" fill="C"/><path d="M18 16h14M18 22h14M18 28h10" stroke="#fff" stroke-width="2.5" opacity=".85"/><circle cx="10" cy="12" r="4" fill="C"/>',
+ rings:'<circle cx="17" cy="24" r="11" fill="none" stroke="C" stroke-width="5"/><circle cx="31" cy="24" r="11" fill="none" stroke="C" stroke-width="5"/>',
+ lighthouse:'<path d="M18 16h12l3 28H15z" fill="C"/><rect x="17" y="9" width="14" height="6" fill="C"/><path d="M24 2l6 6H18z" fill="C"/><path d="M4 10l12 2M44 10l-12 2" stroke="C" stroke-width="2.5" opacity=".6"/><path d="M17 24h14M16 33h16" stroke="#fff" stroke-width="2.5" opacity=".7"/>',
+ temple:'<path d="M3 15 24 5l21 10z" fill="C"/><rect x="5" y="17" width="38" height="3" fill="C"/><g fill="C"><rect x="7" y="22" width="4" height="16"/><rect x="15" y="22" width="4" height="16"/><rect x="22" y="22" width="4" height="16"/><rect x="29" y="22" width="4" height="16"/><rect x="37" y="22" width="4" height="16"/></g><rect x="3" y="39" width="42" height="5" fill="C"/>',
+ sqc:'<g fill="none" stroke="C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 9 38M24 5l15 33"/><path d="M8 26 24 42 40 26"/></g><circle cx="24" cy="5" r="3.5" fill="C"/>',
+ laurel:'<g fill="C"><path d="M24 44C12 38 8 26 10 10"/></g><g fill="none" stroke="C" stroke-width="3"><path d="M24 44C12 38 8 26 10 10M24 44c12-6 16-18 14-34"/></g><g fill="C"><ellipse cx="9" cy="16" rx="3" ry="6" transform="rotate(-20 9 16)"/><ellipse cx="11" cy="27" rx="3" ry="6" transform="rotate(-40 11 27)"/><ellipse cx="17" cy="37" rx="3" ry="6" transform="rotate(-60 17 37)"/><ellipse cx="39" cy="16" rx="3" ry="6" transform="rotate(20 39 16)"/><ellipse cx="37" cy="27" rx="3" ry="6" transform="rotate(40 37 27)"/><ellipse cx="31" cy="37" rx="3" ry="6" transform="rotate(60 31 37)"/></g><circle cx="24" cy="22" r="6" fill="C"/>'
+};
+const MAP={pgl:'mug',irsc:'shield',paris:'columns',gldf:'fleur',ant:'scroll',godf:'star',verona:'arch',benef:'lighthouse',ugle:'crown',goi:'star',romas:'rings',serene:'sun',scot:'saltire',pan:'columns',gog:'laurel',glog:'temple',nglg:'sqc'};
+for(const [id,k] of Object.entries(MAP)){const b=document.getElementById(id);const m=document.createElement('div');m.className='med';
+ const key=b.classList.contains('key');const col=key?'#3b2a08':'#1f3a66';
+ m.innerHTML=`<svg viewBox="0 0 48 48" style="color:${col}">${IC[k].replaceAll('"C"','"currentColor"')}</svg>`;b.appendChild(m);}
+
+const W=document.getElementById('wrap'),S=document.getElementById('links');
+function r(id){const e=document.getElementById(id).getBoundingClientRect(),w=W.getBoundingClientRect();return{l:e.left-w.left,t:e.top-w.top,r:e.right-w.left,b:e.bottom-w.top,cx:(e.left+e.right)/2-w.left,cy:(e.top+e.bottom)/2-w.top}}
+function pt(b,s,f){f=f??.5;if(s=='b')return[b.l+(b.r-b.l)*f,b.b];if(s=='t')return[b.l+(b.r-b.l)*f,b.t];if(s=='l')return[b.l,b.t+(b.b-b.t)*f];return[b.r,b.t+(b.b-b.t)*f]}
+function link(a,sa,b,sb,type,fa,fb,label,lf){
+ const A=pt(r(a),sa,fa),B=pt(r(b),sb,fb);let d;
+ const dx=Math.abs(B[0]-A[0]),dy=Math.abs(B[1]-A[1]);
+ if(sa=='b'&&sb=='t'){const m=(A[1]+B[1])/2;d=`M${A} C${A[0]},${m} ${B[0]},${m} ${B}`}
+ else{const k=Math.max(60,dx*.45);const c1=[A[0]+(sa=='r'?k:sa=='l'?-k:0),A[1]+(sa=='b'?k:sa=='t'?-k:0)],c2=[B[0]+(sb=='r'?k:sb=='l'?-k:0),B[1]+(sb=='b'?k:sb=='t'?-k:0)];d=`M${A} C${c1} ${c2} ${B}`}
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('fill','none');
+ const st={s:['#14284b','none','ar',3],p:['#a8823a','10 7','ag',3.2],q:['#8a8f99','3 6','aq',3]}[type];
+ p.setAttribute('stroke',st[0]);p.setAttribute('stroke-dasharray',st[1]);p.setAttribute('marker-end',`url(#${st[2]})`);p.setAttribute('stroke-width',st[3]);p.setAttribute('stroke-linecap','round');p.setAttribute('filter','url(#sh)');S.appendChild(p);
+ if(label){const L=p.getPointAtLength(p.getTotalLength()*(lf??.5));const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.textContent=label;t.setAttribute('x',L.x);t.setAttribute('y',L.y+5);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','15');t.setAttribute('font-weight','700');t.setAttribute('font-family','Source Sans 3');t.setAttribute('fill',st[0]=='#14284b'?'#14284b':st[0]);
+  S.appendChild(g);g.appendChild(t);const bb=t.getBBox();const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('x',bb.x-7);bg.setAttribute('y',bb.y-3);bg.setAttribute('width',bb.width+14);bg.setAttribute('height',bb.height+6);bg.setAttribute('rx',10);bg.setAttribute('fill','#fbf8f1');bg.setAttribute('stroke',st[0]);bg.setAttribute('stroke-width','1');g.insertBefore(bg,t);}
+}
+document.fonts.ready.then(()=>{
+S.setAttribute('width',W.offsetWidth);S.setAttribute('height',W.offsetHeight);
+link('pgl','r','paris','l','s',.3,.3,'patent 1732');
+link('paris','b','gldf','t','s');
+link('gldf','b','godf','t','s');
+link('pgl','b','irsc','t','s',.3,.3);
+link('pgl','l','ugle','l','s',.7,.25);
+link('ant','b','ugle','t','s',.5,.5);
+link('godf','l','goi','l','s',.6,.3,'French',.5);
+link('verona','r','benef','l','s',.4,.7,'warrant 1782',.5);
+link('benef','b','romas','t','q',.5,.5);
+link('godf','r','romas','l','s',.3,.3,'charters 1811',.72);
+link('romas','b','serene','t','s');
+link('ugle','r','serene','l','p',.7,.7,'Duke of Sussex · GM',.42);
+link('goi','r','pan','l','s',.8,.4,'warrant 1863',.62);
+link('serene','b','pan','t','q',.85,.85);
+link('pan','b','gog','t','s',.5,.5);
+link('scot','r','gog','l','p',.5,.8,'Rhodocanakis · 1st GM',.45);
+link('gog','b','glog','t','s');
+link('glog','b','nglg','t','s',.5,.84,'six lodges · 1986',.45);
+link('ugle','l','nglg','l','p',.85,.3,'W. R. J. Eve, PGD UGLE',.5);
+});
+</script>
+</body></html>

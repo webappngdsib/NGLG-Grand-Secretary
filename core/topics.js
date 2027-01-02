@@ -55,7 +55,7 @@ export const topics = [
   },
   {
     id: 'library', title: 'Σύνταγμα, βιβλιοθήκη και ιστορία',
-    tiles: ['constitution-tile', 'nglg-library-tile', 'nglg-history-tile', 'banners-tile'], links: [],
+    tiles: ['constitution-tile', 'nglg-library-tile', 'nglg-history-tile', 'masonic-history-tile', 'banners-tile'], links: [],
   },
   {
     id: 'bodies', title: 'Άλλα Σώματα και Γραφεία',
